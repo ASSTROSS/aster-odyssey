@@ -1,4 +1,7 @@
 import type { MissionLevel } from '../game/types';
+import { PACK_1 } from './missionsPack1';
+import { PACK_2 } from './missionsPack2';
+import { PACK_3 } from './missionsPack3';
 
 export const MISSION_LEVELS: MissionLevel[] = [
   // =========================================================================
@@ -786,6 +789,12 @@ export const MISSION_LEVELS: MissionLevel[] = [
       },
     ],
   },
+  // =========================================================================
+  // TRAINING PACKS A-F (levels 5-10)
+  // =========================================================================
+  ...PACK_1,
+  ...PACK_2,
+  ...PACK_3,
 ];
 
 export function getMissionLevelById(levelId: string): MissionLevel | undefined {

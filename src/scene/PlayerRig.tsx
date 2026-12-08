@@ -33,11 +33,13 @@ import {
 interface PlayerRigProps {
   levelId: LevelId;
   reducedMotion: boolean;
+  inputLocked: boolean;
   avatarId: AvatarId;
   customPhotoUrl?: string | null;
   /** Input sources (keyboard, touch); a direction is active if any source holds it. */
   inputs: readonly RefObject<InputState>[];
   onNearbyChange: (id: HotspotId | null) => void;
+  onMovementChange?: (moving: boolean) => void;
 }
 
 /**
@@ -47,10 +49,12 @@ interface PlayerRigProps {
 export default function PlayerRig({
   levelId,
   reducedMotion,
+  inputLocked,
   avatarId,
   customPhotoUrl,
   inputs,
   onNearbyChange,
+  onMovementChange,
 }: PlayerRigProps) {
   const groupRef = useRef<Group>(null);
   const motionRef = useRef<AstronautMotion>({ moving: false });
@@ -59,35 +63,69 @@ export default function PlayerRig({
   const nearbyRef = useRef<HotspotId | null>(null);
   const snapCameraRef = useRef(true);
   const mergedInputRef = useRef<InputState>(createInputState());
+  const onMovementChangeRef = useRef(onMovementChange);
+  const lastEmittedMovingRef = useRef(false);
+
+  useEffect(() => {
+    onMovementChangeRef.current = onMovementChange;
+  }, [onMovementChange]);
+
+  const emitMovementChange = (moving: boolean) => {
+    if (lastEmittedMovingRef.current !== moving) {
+      lastEmittedMovingRef.current = moving;
+      onMovementChangeRef.current?.(moving);
+    }
+  };
 
   // A new level starts back at the spawn point; the map itself is reused.
   useEffect(() => {
     positionRef.current = { ...PLAYER_SPAWN };
     headingRef.current = PLAYER_SPAWN_HEADING;
     snapCameraRef.current = true;
+    emitMovementChange(false);
   }, [levelId]);
+
+  useEffect(() => {
+    if (inputLocked) {
+      emitMovementChange(false);
+    }
+  }, [inputLocked]);
+
+  useEffect(() => {
+    return () => {
+      emitMovementChange(false);
+    };
+  }, []);
 
   useFrame((state, delta) => {
     const merged = mergedInputRef.current;
     merged.up = merged.down = merged.left = merged.right = false;
-    for (const source of inputs) {
-      const s = source.current;
-      merged.up ||= s.up;
-      merged.down ||= s.down;
-      merged.left ||= s.left;
-      merged.right ||= s.right;
+    if (!inputLocked) {
+      for (const source of inputs) {
+        const s = source.current;
+        merged.up ||= s.up;
+        merged.down ||= s.down;
+        merged.left ||= s.left;
+        merged.right ||= s.right;
+      }
     }
 
     const direction = screenToWorld(readInputVector(merged));
     const moving = direction.x !== 0 || direction.z !== 0;
+    const prev = positionRef.current;
     const next = resolveCollisions(
-      stepPosition(positionRef.current, direction, PLAYER_SPEED, delta),
+      stepPosition(prev, direction, PLAYER_SPEED, delta),
       OBSTACLES,
       PLAYER_RADIUS,
       PLAYER_BOUNDS,
     );
+    const dx = next.x - prev.x;
+    const dz = next.z - prev.z;
+    const actuallyMoving = !inputLocked && moving && dx * dx + dz * dz > 1e-6;
+
     positionRef.current = next;
     motionRef.current.moving = moving;
+    emitMovementChange(actuallyMoving);
 
     if (moving) {
       const targetHeading = Math.atan2(direction.x, direction.z);

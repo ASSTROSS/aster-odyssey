@@ -72,9 +72,9 @@ export interface MissionEvent {
 
 export interface MissionLevel {
   id: LevelId;
-  levelNumber: 1 | 2 | 3 | 4;
-  title: 'First Day on Mars' | 'Power Crisis' | 'Oxygen Emergency' | 'Mars Survival Challenge';
-  difficulty: 'Beginner' | 'Intermediate' | 'Intermediate–Advanced' | 'Capstone';
+  levelNumber: number;
+  title: string;
+  difficulty: 'Beginner' | 'Intermediate' | 'Advanced' | 'Capstone' | (string & {});
   estimatedMinutes: string;
   tagline: string;
   story: string;
@@ -125,8 +125,8 @@ export interface ResourceComparisonRow {
 
 export interface MissionBriefReport {
   levelId: LevelId;
-  levelNumber: 1 | 2 | 3 | 4;
-  missionTitle: MissionLevel['title'];
+  levelNumber: number;
+  missionTitle: string;
   status: MissionCompletionStatus;
   isStabilizationProtocol: boolean;
   headlineMessage: string;

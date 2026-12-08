@@ -1,31 +1,30 @@
 :root {
-  font-family: Inter, ui-rounded, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  color: #f4f5ff;
-  background: #080d2d;
+  font-family: Inter, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+  color: #e6edf3;
+  background: #0d1117;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --space-navy: #11184e;
-  --royal-blue: #28558b;
-  --rocket-orange: #ff913d;
-  --star-yellow: #ffd34e;
-  --cosmic-white: #f4f5ff;
-  --sky-blue: #55bdeb;
+  --space-navy: #161b22;
+  --royal-blue: #21262d;
+  --rocket-orange: #e07b39;
+  --star-yellow: #d29922;
+  --cosmic-white: #e6edf3;
+  --sky-blue: #8b98a9;
 }
-
 * { box-sizing: border-box; }
 html, body, #root { min-width: 320px; min-height: 100%; }
-html { background: #080d2d; }
+html { background: #0d1117; }
 body { margin: 0; min-height: 100vh; overflow-x: hidden; }
 button, a { font: inherit; }
 button { border: 0; }
-button:focus-visible, a:focus-visible { outline: 4px solid var(--star-yellow); outline-offset: 3px; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--star-yellow); outline-offset: 2px; }
 button:disabled { cursor: not-allowed; }
 a { color: inherit; }
 img, svg { display: block; max-width: 100%; }
 h1, h2, h3, p { margin-top: 0; }
 #root { min-height: 100vh; }
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;

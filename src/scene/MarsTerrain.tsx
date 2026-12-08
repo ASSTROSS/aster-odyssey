@@ -3,7 +3,7 @@ import { BufferAttribute, Color, PlaneGeometry } from 'three';
 import { MAP_HALF_SIZE, ROCKS } from './sceneConfig';
 
 const TERRAIN_SIZE = 96;
-const TERRAIN_SEGMENTS = 64;
+const TERRAIN_SEGMENTS = 96;
 /** Ground stays flat inside this square half-size so the playable area is level. */
 const FLAT_HALF_SIZE = MAP_HALF_SIZE + 3;
 
@@ -21,6 +21,38 @@ function terrainNoise(x: number, z: number): number {
   );
 }
 
+/** Fine-grain ripples that break up the flat interior without moving gameplay height. */
+function microRelief(x: number, z: number): number {
+  return (
+    Math.sin(x * 2.1 + 0.4) * Math.cos(z * 1.7 + 1.1) * 0.06
+    + Math.sin((x * 0.8 - z * 1.3) * 2.4) * 0.03
+  );
+}
+
+/** Impact craters carved into the hills, deterministic and outside the playable square. */
+const CRATERS: readonly { x: number; z: number; radius: number; depth: number }[] = [
+  { x: 26, z: 18, radius: 7, depth: 2.4 },
+  { x: -30, z: 24, radius: 9, depth: 3.1 },
+  { x: 22, z: -28, radius: 5.5, depth: 1.9 },
+  { x: -24, z: -30, radius: 8, depth: 2.7 },
+  { x: 38, z: -8, radius: 4.5, depth: 1.4 },
+  { x: -40, z: 6, radius: 6, depth: 2.0 },
+];
+
+function craterDepth(x: number, z: number): number {
+  let depth = 0;
+  for (const crater of CRATERS) {
+    const d = Math.hypot(x - crater.x, z - crater.z);
+    if (d > crater.radius) continue;
+    // Smooth bowl: deepest at the centre, raised rim at the edge.
+    const t = d / crater.radius;
+    const bowl = Math.cos(t * Math.PI) * 0.5 + 0.5;
+    const rim = Math.exp(-Math.pow((t - 0.85) * 4, 2)) * 0.35;
+    depth = Math.max(depth, crater.depth * (bowl * 0.85 + rim));
+  }
+  return depth;
+}
+
 function buildTerrainGeometry(): PlaneGeometry {
   const geometry = new PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE, TERRAIN_SEGMENTS, TERRAIN_SEGMENTS);
   geometry.rotateX(-Math.PI / 2);
@@ -33,12 +65,16 @@ function buildTerrainGeometry(): PlaneGeometry {
     const z = position.getZ(i);
     const n = terrainNoise(x, z);
     const edge = Math.max(Math.abs(x), Math.abs(z)) - FLAT_HALF_SIZE;
-    const height = edge > 0 ? edge * 0.55 * (0.8 + 0.35 * n) : 0;
+    let height = edge > 0 ? edge * 0.55 * (0.8 + 0.35 * n) : 0;
+    if (edge > 0) height = Math.max(0, height - craterDepth(x, z));
+    height += microRelief(x, z);
     position.setY(i, height);
 
-    const t = Math.min(1, Math.max(0, 0.5 + n * 0.45));
+    const t = Math.min(1, Math.max(0, 0.5 + n * 0.45 + microRelief(x, z) * 2));
     color.copy(GROUND_DARK).lerp(GROUND_BASE, t);
     if (height > 0) color.lerp(GROUND_LIGHT, Math.min(1, height / 10));
+    const cratered = craterDepth(x, z);
+    if (cratered > 0) color.lerp(GROUND_DARK, Math.min(0.5, cratered / 4));
     colors[i * 3] = color.r;
     colors[i * 3 + 1] = color.g;
     colors[i * 3 + 2] = color.b;

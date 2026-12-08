@@ -6,11 +6,13 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
 import { OrthographicCamera } from "@react-three/drei";
 import type { HotspotId, LevelId, SceneStatus } from "../game/types";
 import MarsBase from "./MarsBase";
+import MarsEnvironment from "./MarsEnvironment";
 import MarsTerrain from "./MarsTerrain";
+import MarsTerrainDetails from "./MarsTerrainDetails";
 import PlayerRig from "./PlayerRig";
 import SceneAtmosphere from "./SceneAtmosphere";
 import SceneErrorBoundary from "./SceneErrorBoundary";
@@ -33,6 +35,8 @@ export interface MarsSceneProps {
   highlightedHotspot?: HotspotId;
   onInspect?: (hotspotId: HotspotId) => void;
   reducedMotion?: boolean;
+  inputLocked?: boolean;
+  onMovementChange?: (moving: boolean) => void;
 }
 
 const containerStyle: CSSProperties = {
@@ -83,6 +87,26 @@ const keyCapStyle: CSSProperties = {
 const FALLBACK_TEXT = "Mars base preview unavailable";
 
 /**
+ * One-time pass that flags every mesh in the scene (terrain, base, landmarks,
+ * props, astronaut) to cast and receive shadows from the directional sun.
+ * Rendered last so it runs after all siblings have mounted.
+ */
+function EnableShadowCasting() {
+  const scene = useThree((state) => state.scene);
+  useEffect(() => {
+    scene.traverse((object) => {
+      const mesh = object as { isMesh?: boolean; name?: string; castShadow?: boolean; receiveShadow?: boolean };
+      if (mesh.isMesh) {
+        const skip = mesh.name === "contact-shadow" || mesh.name === "sky-dome";
+        mesh.castShadow = !skip;
+        mesh.receiveShadow = !skip;
+      }
+    });
+  }, [scene]);
+  return null;
+}
+
+/**
  * Reusable interactive 3D Mars base shared by all four levels.
  * Presentational only: it never imports the game store, chooses options or
  * applies resource effects. Pressing E near a system (or clicking one) calls
@@ -96,6 +120,8 @@ export default function MarsScene({
   highlightedHotspot,
   onInspect,
   reducedMotion = false,
+  inputLocked = false,
+  onMovementChange,
 }: MarsSceneProps) {
   const [webGLAvailable] = useState(detectWebGL);
   const [nearby, setNearby] = useState<HotspotId | null>(null);
@@ -108,16 +134,23 @@ export default function MarsScene({
     onInspectRef.current = onInspect;
   }, [onInspect]);
 
+  useEffect(() => {
+    if (inputLocked) {
+      Object.assign(touchRef.current, createInputState());
+    }
+  }, [inputLocked]);
+
   const inspect = useCallback((id: HotspotId) => {
+    if (inputLocked) return;
     onInspectRef.current?.(id);
-  }, []);
+  }, [inputLocked]);
 
   const inspectNearby = useCallback(() => {
     const id = nearbyRef.current;
     if (id) inspect(id);
   }, [inspect]);
 
-  const keyboardRef = useSceneKeyboard(inspectNearby);
+  const keyboardRef = useSceneKeyboard(inspectNearby, inputLocked);
   const inputs = useMemo(() => [keyboardRef, touchRef], [keyboardRef]);
 
   const handleNearbyChange = useCallback((id: HotspotId | null) => {
@@ -127,9 +160,9 @@ export default function MarsScene({
 
   const handleTouchDirection = useCallback(
     (direction: keyof InputState, pressed: boolean) => {
-      touchRef.current[direction] = pressed;
+      touchRef.current[direction] = inputLocked ? false : pressed;
     },
-    [],
+    [inputLocked],
   );
 
   if (!webGLAvailable) {
@@ -160,6 +193,7 @@ export default function MarsScene({
         }
       >
         <Canvas
+          shadows
           dpr={[1, 1.75]}
           gl={{ antialias: true, powerPreference: "high-performance" }}
           style={{ position: "absolute", inset: 0 }}
@@ -177,6 +211,8 @@ export default function MarsScene({
           />
           <SceneAtmosphere status={status} reducedMotion={reducedMotion} />
           <MarsTerrain />
+          <MarsTerrainDetails reducedMotion={reducedMotion} />
+          <MarsEnvironment reducedMotion={reducedMotion} />
           <MarsBase
             status={status}
             highlightedHotspot={highlightedHotspot}
@@ -189,9 +225,12 @@ export default function MarsScene({
             reducedMotion={reducedMotion}
             avatarId={avatarId}
             customPhotoUrl={customPhotoUrl}
+            inputLocked={inputLocked}
             inputs={inputs}
             onNearbyChange={handleNearbyChange}
+            onMovementChange={onMovementChange}
           />
+          <EnableShadowCasting />
         </Canvas>
       </SceneErrorBoundary>
 
@@ -222,6 +261,7 @@ export default function MarsScene({
           onDirection={handleTouchDirection}
           onInspect={inspectNearby}
           canInspect={nearby !== null}
+          inputLocked={inputLocked}
         />
       )}
     </div>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { avatarDefinitions, getAvatarDefinition, type AvatarId } from '../../pages/__stubs__/avatarAdapter'
 import { useAvatarSelection } from '../../pages/useAvatarSelection'
+import { ArrowRightIcon, CheckIcon } from './icons'
 import { AvatarPreview } from './AvatarPreview'
 import { CustomCharacterModal } from './CustomCharacterModal'
 
@@ -58,18 +59,18 @@ export function AvatarPicker({ initialAvatarId, onConfirm, onCancel }: AvatarPic
           <header className="avatar-picker__header">
             <span className="eyebrow">CADET CREW ROSTER</span>
             <h2 id="avatar-picker-title">Choose Your Astronaut</h2>
-            <p id="avatar-picker-description">Pick an explorer or customize your own spacesuit with camera or photo to represent you at Aster Base.</p>
+            <p id="avatar-picker-description">Pick an explorer or add a local photo to your own spacesuit at ASTER BASE.</p>
             <div className="avatar-custom-hero-banner">
               <div className="avatar-custom-hero-text">
                 <strong>Want to see YOUR face inside the astronaut helmet?</strong>
-                <span>Open your camera or pick a picture to play as yourself on Mars!</span>
+                <span>The camera is optional and starts only after permission. Photos stay in this browser.</span>
               </div>
               <button
                 type="button"
                 className="primary-button avatar-custom-btn"
                 onClick={() => setIsCustomizing(true)}
               >
-                📸 {customPhotoUrl ? 'Update Face Photo' : 'Open Camera / Photo'}
+                {customPhotoUrl ? 'Update Face Photo' : 'Open Camera / Photo'}
               </button>
             </div>
           </header>
@@ -107,9 +108,9 @@ export function AvatarPicker({ initialAvatarId, onConfirm, onCancel }: AvatarPic
                   </span>
                   <span className="avatar-card__status">
                     {isCustom && !customPhotoUrl
-                      ? '📷 Setup Photo'
+                      ? 'Setup Photo'
                       : isSelected
-                      ? '✓ Selected'
+                      ? (<><CheckIcon size={12} /> Selected</>)
                       : 'Choose astronaut'}
                   </span>
                 </button>
@@ -117,10 +118,10 @@ export function AvatarPicker({ initialAvatarId, onConfirm, onCancel }: AvatarPic
             })}
           </div>
 
-          <div className="avatar-picker__note"><span aria-hidden="true">✦</span> Real-time camera & photo visors are rendered across both HUDs and interactive 3D Mars exploration.</div>
+          <div className="avatar-picker__note">Your selected astronaut appears in menus, the HUD, and 3D Mars exploration. Custom photos remain local to this browser.</div>
           <div className="avatar-picker__actions">
             <button type="button" className="secondary-button" onClick={onCancel}>Back</button>
-            <button type="button" className="primary-button" onClick={() => onConfirm(draftAvatarId)}>Confirm {selected.displayName} <span aria-hidden="true">→</span></button>
+            <button type="button" className="primary-button" onClick={() => onConfirm(draftAvatarId)}>Confirm {selected.displayName} <ArrowRightIcon /></button>
           </div>
         </section>
       </div>

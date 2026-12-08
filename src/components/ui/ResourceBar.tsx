@@ -1,4 +1,5 @@
 import { resourceMeta, type ResourceKey } from '../../game/uiAdapter'
+import { ResourceGlyph } from './icons'
 
 interface ResourceBarProps {
   resourceKey: ResourceKey
@@ -14,7 +15,7 @@ export function ResourceBar({ resourceKey, value, compact = false }: ResourceBar
   return (
     <div className={`resource-bar resource-bar--${health} ${compact ? 'resource-bar--compact' : ''}`}>
       <div className="resource-bar__heading">
-        <span className="resource-bar__icon" aria-hidden="true">{meta.icon}</span>
+        <span className="resource-bar__icon" aria-hidden="true"><ResourceGlyph resourceKey={resourceKey} /></span>
         <span className="resource-bar__label">{meta.label}</span>
         <strong>{value}</strong>
       </div>
@@ -28,7 +29,7 @@ export function ResourceBar({ resourceKey, value, compact = false }: ResourceBar
       >
         <span className="resource-bar__fill" style={{ width: `${value}%` }} />
       </div>
-      {!compact && <span className="resource-bar__state"><span aria-hidden="true">●</span> {healthLabel}</span>}
+      {!compact && <span className="resource-bar__state"><span className="resource-bar__dot" aria-hidden="true" /> {healthLabel}</span>}
     </div>
   )
 }

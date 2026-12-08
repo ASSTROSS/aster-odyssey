@@ -11,6 +11,13 @@ import { DecisionPanel } from "../components/ui/DecisionPanel";
 import { AvatarIdentity } from "../components/ui/AvatarIdentity";
 import { TaskPrompt } from "../components/ui/TaskPrompt";
 import { AstroChatbot } from "../components/ui/AstroChatbot";
+import { AudioSettings } from "../components/ui/AudioSettings";
+import { BRAND } from "../components/ui/brand";
+import {
+  BotIcon,
+  SparkIcon,
+} from "../components/ui/icons";
+import { installGlobalAudio, playSound, useGameplayAudio } from "../audio";
 import { generateContextualHint } from "../science/astroBotService";
 // import MarsScene from './__stubs__/MarsSceneAdapter'
 import MarsScene from "../scene/MarsScene";
@@ -32,6 +39,11 @@ const gameplayKeys = new Set([
   "arrowleft",
   "arrowright",
 ]);
+
+// App imports this page statically, so this runs at app start. It attaches the
+// passive gesture/visibility/menu-click listeners once (idempotent). Nothing plays
+// until the first user gesture. Move this to App.tsx if its owner prefers.
+installGlobalAudio();
 
 export function GameplayPage() {
   const store = useGameStore((state) => state);
@@ -84,6 +96,12 @@ export function GameplayPage() {
       window.removeEventListener("keydown", blockGameplayInput, true);
   }, [isInspectionUnlocked]);
 
+  // Sound only observes the game; it never changes resources or decisions.
+  const { observeRoot: observeAudioRoot, onMovementChange } = useGameplayAudio({
+    sceneStatus: event?.sceneStatus ?? "normal",
+    inputLocked: isInspectionUnlocked || isChatOpen,
+  });
+
   if (!level || !event) {
     return (
       <div className="page error-panel">
@@ -96,6 +114,7 @@ export function GameplayPage() {
   }
 
   const inspect = (hotspot: HotspotId) => {
+    playSound("inspect-system");
     const labels: Record<HotspotId, string> = {
       habitat:
         "The sealed habitat keeps safe air and temperature around the crew.",
@@ -151,6 +170,7 @@ export function GameplayPage() {
 
   return (
     <div
+      ref={observeAudioRoot}
       className={`gameplay-page ${isInspectionUnlocked ? "gameplay-page--context-open" : ""}`}
     >
       <section className="gameplay-stage" aria-label="Mars mission gameplay">
@@ -166,6 +186,9 @@ export function GameplayPage() {
             status={event.sceneStatus}
             highlightedHotspot={event.hotspotId}
             onInspect={inspect}
+            inputLocked={isInspectionUnlocked || isChatOpen}
+            // Footsteps follow the scene's real-displacement signal (see src/scene/sceneCallbacks.ts).
+            onMovementChange={onMovementChange}
           />
         </div>
 
@@ -173,17 +196,19 @@ export function GameplayPage() {
           <button
             className="gameplay-back-button"
             type="button"
+            data-audio="nav"
             onClick={store.returnToLibrary}
           >
-            <span aria-hidden="true">←</span>
+            <span aria-hidden="true" />
             <span>Mission Library</span>
           </button>
-          <span className="fallback-badge">UI SCENE FALLBACK</span>
+          <span className="fallback-badge">3D MARS LINK</span>
           <div className="gameplay-cadet">
             <AvatarIdentity avatarId={selectedAvatarId} label="Exploring as" />
             <span className="signal">
-              <i /> ASTER BASE ONLINE
+              <i /> {BRAND.siteName} · LOCAL SESSION
             </span>
+            <AudioSettings />
             <button
               type="button"
               className="astrobot-command-btn"
@@ -198,10 +223,10 @@ export function GameplayPage() {
                 setChatInitialPrompt(hintQuery);
                 setIsChatOpen(true);
               }}
-              title="Open AstroBot AI Science Guide"
+              title={`Open ${BRAND.assistantName} science guide`}
             >
-              <span className="astrobot-btn-icon">🤖</span>
-              <span><strong>AstroBot AI</strong><small>Mission Hint & Data</small></span>
+              <span className="astrobot-btn-icon"><BotIcon /></span>
+              <span><strong>{BRAND.assistantName}</strong><small>Source-linked mission guide</small></span>
             </button>
           </div>
         </header>
@@ -266,7 +291,7 @@ export function GameplayPage() {
               setIsChatOpen(true);
             }}
           >
-            💡 Ask AstroBot for Hint
+            <SparkIcon /> Ask AstroBot for Hint
           </button>
         </div>
 
@@ -309,7 +334,7 @@ export function GameplayPage() {
                     setIsChatOpen(true);
                   }}
                 >
-                  🤖 Consult AstroBot before deciding
+                  <BotIcon /> Consult AstroBot before deciding
                 </button>
               </div>
               <p className="task-contract-note">

@@ -1,7 +1,20 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { AstroChatbot } from "../components/ui/AstroChatbot";
 import { AvatarIdentity } from "../components/ui/AvatarIdentity";
 import { AvatarPicker } from "../components/ui/AvatarPicker";
+import { BRAND } from "../components/ui/brand";
+import {
+  ArrowRightIcon,
+  AstronautIcon,
+  BotIcon,
+  PlanetIcon,
+  RocketIcon,
+  ShieldIcon,
+  SignalIcon,
+  SparkIcon,
+  SunIcon,
+} from "../components/ui/icons";
 import {
   isLevelUnlocked,
   missionLevels,
@@ -9,7 +22,20 @@ import {
 } from "../game/uiAdapter";
 import { useAvatarSelection } from "./useAvatarSelection";
 
-const missionIcons = ["🚀", "☀️", "O₂", "🛡️"];
+const missionIcons: ReactNode[] = [
+  <RocketIcon key="rocket" />,
+  <SunIcon key="sun" />,
+  <>O₂</>,
+  <ShieldIcon key="shield" />,
+  <SunIcon key="dust" />,
+  <SparkIcon key="storm" />,
+  <PlanetIcon key="moon" />,
+  <AstronautIcon key="asteroid" />,
+  <SignalIcon key="comms" />,
+  <ShieldIcon key="debris" />,
+];
+
+const orderLabel = (order: number) => String(order).padStart(2, "0");
 
 export function MissionLibraryPage() {
   const selectLevel = useGameStore((state) => state.selectLevel);
@@ -22,10 +48,10 @@ export function MissionLibraryPage() {
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
-            ⌁
+            <SignalIcon />
           </span>
           <span>
-            ASTER BASE<small>MISSION NETWORK</small>
+            {BRAND.siteName}<small>{BRAND.networkLabel}</small>
           </span>
         </div>
         <div className="library-topbar-actions">
@@ -35,14 +61,14 @@ export function MissionLibraryPage() {
             onClick={() => setIsChatOpen(true)}
             title="Ask AstroBot anything about space before your mission"
           >
-            <span>🤖 Space AI Academy</span>
-            <small>Knowledge Desk</small>
+            <span><BotIcon /> {BRAND.assistantName}</span>
+            <small>Source-linked space guide</small>
           </button>
           <AvatarIdentity avatarId={selectedAvatarId} label="Mission cadet" />
         </div>
       </header>
       <section className="page-intro">
-        <span className="eyebrow">CHOOSE YOUR NEXT CHALLENGE</span>
+        <span className="eyebrow">TRAINING PROGRAM</span>
         <h1>Mission Library</h1>
         <p>
           Begin with Mission 01. Complete each training mission to unlock the
@@ -62,12 +88,42 @@ export function MissionLibraryPage() {
             className="primary-button library-ask-ai-btn"
             onClick={() => setIsChatOpen(true)}
           >
-            <span>🤖 Ask AstroBot Anything</span>
-            <small>Collect Space Badges!</small>
+            <span><BotIcon /> Ask AstroBot</span>
+            <small>Earn space badges</small>
           </button>
         </div>
       </section>
       {/* <p className="progression-fixture-note" role="note">Training progress is currently provided by an in-session UI adapter until Malak’s approved progression API is integrated.</p> */}
+      <section className="exclusive-mission" aria-labelledby="exclusive-mission-title">
+        <div className="exclusive-mission__visual" aria-hidden="true">
+          <span className="exclusive-mission__badge">EXCLUSIVE MISSION</span>
+          <div className="exclusive-mission__orbit">
+            <span className="exclusive-mission__planet" />
+            <span className="exclusive-mission__ship"><RocketIcon /></span>
+          </div>
+        </div>
+        <div className="exclusive-mission__body">
+          <span className="eyebrow">TEAM SPACE-MISSION SIMULATOR</span>
+          <h2 id="exclusive-mission-title">Xploration</h2>
+          <p>
+            Plan a mission, build its spacecraft, launch it, and investigate
+            what went wrong in this exclusive external mission.
+          </p>
+          <div className="exclusive-mission__meta" aria-label="Mission details">
+            <span>SOLO / TEAM</span>
+            <span>PLAN · BUILD · LAUNCH</span>
+          </div>
+          <a
+            className="card-button exclusive-mission__launch"
+            href="https://mission-control-phi-orpin.vercel.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Launch exclusive Xploration mission"
+          >
+            Launch Mission <ArrowRightIcon />
+          </a>
+        </div>
+      </section>
       <section
         className="mission-grid"
         aria-label="Mission progression"
@@ -88,7 +144,7 @@ export function MissionLibraryPage() {
               key={level.id}
             >
               <div className="mission-card__visual">
-                <span className="mission-card__number">0{level.order}</span>
+                <span className="mission-card__number">{orderLabel(level.order)}</span>
                 <span className="mission-card__icon" aria-hidden="true">
                   {missionIcons[index]}
                 </span>
@@ -97,9 +153,7 @@ export function MissionLibraryPage() {
                   TARGET
                 </span>
                 {!unlocked && (
-                  <span className="mission-card__lock" aria-hidden="true">
-                    ⌾
-                  </span>
+                  <span className="mission-card__lock" aria-hidden="true" />
                 )}
               </div>
               <div className="mission-card__body">
@@ -124,7 +178,7 @@ export function MissionLibraryPage() {
                 </div>
                 {!unlocked && (
                   <p className="mission-unlock-copy">
-                    Complete Mission 0{previousLevel?.order ?? level.order - 1}{" "}
+                    Complete Mission {orderLabel(previousLevel?.order ?? level.order - 1)}{" "}
                     · {previousLevel?.title ?? "the previous mission"} to
                     unlock.
                   </p>
@@ -141,7 +195,7 @@ export function MissionLibraryPage() {
                     : completed
                       ? "Replay Mission"
                       : "Start Mission"}{" "}
-                  <span aria-hidden="true">{!unlocked ? "⌾" : "→"}</span>
+                  <span aria-hidden="true">{!unlocked ? null : <ArrowRightIcon />}</span>
                 </button>
               </div>
             </article>
@@ -166,7 +220,7 @@ export function MissionLibraryPage() {
         isOpen={isChatOpen}
         onClose={() => setIsChatOpen(false)}
         mode="pre-mission"
-        currentMissionContext="Mission Library Space Academy"
+        currentMissionContext={`${BRAND.siteName} Mission Library`}
       />
     </div>
   );

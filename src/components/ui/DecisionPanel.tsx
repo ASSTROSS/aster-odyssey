@@ -1,4 +1,5 @@
 import type { MissionEvent, DecisionRecord } from '../../game/uiAdapter'
+import { ArrowRightIcon, SparkIcon } from './icons'
 
 interface DecisionPanelProps {
   event: MissionEvent
@@ -30,13 +31,13 @@ export function DecisionPanel({ event, lastDecision, isAwaitingContinue, onChoos
 
       {lastDecision && (
         <div className="consequence-card" role="status" aria-live="polite">
-          <span aria-hidden="true">✦</span>
+          <span aria-hidden="true"><SparkIcon /></span>
           <div><strong>PIP’s mission note</strong><p>{lastDecision.consequence}</p></div>
         </div>
       )}
 
       <button type="button" className="primary-button decision-continue" disabled={!isAwaitingContinue} onClick={onContinue}>
-        Continue Mission <span aria-hidden="true">→</span>
+        Continue Mission <ArrowRightIcon />
       </button>
     </section>
   )

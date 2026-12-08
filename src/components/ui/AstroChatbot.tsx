@@ -1,10 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   askAstroBot,
   SPACE_BADGES,
   type BotResponse,
   type SpaceBadge,
 } from '../../science/astroBotService'
+import { BRAND } from './brand'
+import {
+  ArrowRightIcon,
+  AstronautIcon,
+  BotIcon,
+  CheckIcon,
+  LeafIcon,
+  PlanetIcon,
+  RocketIcon,
+  ShieldIcon,
+  SignalIcon,
+  SparkIcon,
+  SunIcon,
+} from './icons'
 
 export interface ChatMessage {
   id: string
@@ -15,6 +29,21 @@ export interface ChatMessage {
 }
 
 const BADGES_KEY = 'mars-base:collected-badges:v1'
+
+const badgeGlyphs: Record<string, ReactNode> = {
+  'planetary-scout': <PlanetIcon key="planet" />,
+  'rocket-engineer': <RocketIcon key="rocket" />,
+  'astronaut-cadet': <AstronautIcon key="astronaut" />,
+  'solar-physicist': <SunIcon key="sun" />,
+  'deep-space': <SparkIcon key="spark" />,
+  'cosmic-observer': <SignalIcon key="signal" />,
+  'space-biologist': <LeafIcon key="leaf" />,
+  'life-support': <ShieldIcon key="shield" />,
+}
+
+function BadgeGlyph({ badgeId }: { badgeId: string }) {
+  return <>{badgeGlyphs[badgeId] ?? <SparkIcon />}</>
+}
 
 function getStoredBadges(): string[] {
   try {
@@ -56,8 +85,8 @@ export function AstroChatbot({
       sender: 'bot',
       text:
         mode === 'pre-mission'
-          ? '🌟 Welcome to the Space Academy Knowledge Desk, Cadet! Ask me anything about planets, rockets, black holes, the James Webb telescope, or how astronauts live in space. Explore and ask questions to collect all 8 Space Knowledge Badges!'
-          : 'Greetings Cadet! I am AstroBot, your NASA flight science guide. Ask me any space questions or click a mission hint button while you explore Aster Base on Mars!',
+          ? `Welcome, Cadet! ${BRAND.assistantName} here. Ask about planets, rockets, black holes, telescopes, or life in space. Answers use a source-linked knowledge library, with an offline fallback.`
+          : `Greetings Cadet! I am ${BRAND.assistantName}, your source-linked mission science guide. Ask a space question or request a hint while you explore ${BRAND.siteName} on Mars.`,
       timestamp: 'NOW',
     },
   ])
@@ -170,17 +199,17 @@ export function AstroChatbot({
         {/* Header */}
         <header className="astro-chatbot-header">
           <div className="astro-chatbot-brand">
-            <span className="astro-chatbot-avatar">🤖</span>
+            <span className="astro-chatbot-avatar"><BotIcon size={20} /></span>
             <div>
               <div className="astro-chatbot-title-row">
                 <h2 id="astro-chat-title">
-                  {mode === 'pre-mission' ? 'Space Academy AI Desk' : 'AstroBot AI Assistant'}
+                  {BRAND.assistantName}
                 </h2>
-                <span className="astro-status-badge">ONLINE · NASA GROUNDED</span>
+                <span className="astro-status-badge">SOURCE-LINKED GUIDE</span>
               </div>
               <small className="astro-chatbot-sub">
                 {mode === 'pre-mission'
-                  ? 'Ask anything about space, rockets, black holes & planets'
+                  ? `Space learning companion for ${BRAND.descriptor}`
                   : `Telemetry Context: ${currentMissionContext}`}
               </small>
             </div>
@@ -198,7 +227,7 @@ export function AstroChatbot({
         {/* Space Cadet Knowledge Badges Bar */}
         <div className="astro-badges-bar">
           <div className="astro-badges-summary">
-            <span className="astro-badges-icon">🏆</span>
+            <span className="astro-badges-icon"><SparkIcon /></span>
             <strong>Space Knowledge Badges:</strong>
             <span className="astro-badges-count">
               {collectedBadges.length} / {SPACE_BADGES.length} Collected
@@ -230,10 +259,10 @@ export function AstroChatbot({
                     }}
                     title={isUnlocked ? badge.description : `Click to ask AstroBot about ${badge.name}!`}
                   >
-                    <span className="astro-badge-avatar">{badge.icon}</span>
+                    <span className="astro-badge-avatar"><BadgeGlyph badgeId={badge.id} /></span>
                     <div className="astro-badge-info">
                       <strong>{badge.name}</strong>
-                      <small>{isUnlocked ? '✓ Collected' : 'Tap to unlock'}</small>
+                      <small>{isUnlocked ? (<><CheckIcon size={12} /> Collected</>) : 'Tap to unlock'}</small>
                     </div>
                   </div>
                 )
@@ -245,16 +274,16 @@ export function AstroChatbot({
         {/* Newly Unlocked Badge Toast */}
         {newlyUnlockedBadge && (
           <div className="astro-unlocked-toast">
-            <span>🎉 NEW KNOWLEDGE BADGE UNLOCKED!</span>
+            <span>NEW KNOWLEDGE BADGE UNLOCKED</span>
             <strong>
-              {newlyUnlockedBadge.icon} {newlyUnlockedBadge.name}
+              <BadgeGlyph badgeId={newlyUnlockedBadge.id} /> {newlyUnlockedBadge.name}
             </strong>
             <button
               type="button"
               className="toast-dismiss-btn"
               onClick={() => setNewlyUnlockedBadge(null)}
             >
-              ✓
+              <CheckIcon size={14} />
             </button>
           </div>
         )}
@@ -268,56 +297,56 @@ export function AstroChatbot({
                 className="astro-chip"
                 onClick={() => handleSend('What is a black hole and what happens if you fall in?')}
               >
-                🌌 Black Holes
+                <PlanetIcon size={14} /> Black Holes
               </button>
               <button
                 type="button"
                 className="astro-chip"
                 onClick={() => handleSend('How do rockets launch into space and reach escape velocity?')}
               >
-                🚀 How Rockets Work
+                <RocketIcon size={14} /> How Rockets Work
               </button>
               <button
                 type="button"
                 className="astro-chip"
                 onClick={() => handleSend('How do astronauts eat, sleep, and exercise in microgravity?')}
               >
-                🧑‍🚀 Astronaut Life
+                <AstronautIcon size={14} /> Astronaut Life
               </button>
               <button
                 type="button"
                 className="astro-chip"
                 onClick={() => handleSend('What are the most extreme planets in our Solar System?')}
               >
-                🪐 Extreme Planets
+                <PlanetIcon size={14} /> Extreme Planets
               </button>
               <button
                 type="button"
                 className="astro-chip"
                 onClick={() => handleSend('What has the James Webb Space Telescope discovered?')}
               >
-                🔭 James Webb Telescope
+                <SignalIcon size={14} /> James Webb Telescope
               </button>
               <button
                 type="button"
                 className="astro-chip"
-                onClick={() => handleSend('What is the Sun doing right now?')}
+                onClick={() => handleSend('What are solar flares and coronal mass ejections?')}
               >
-                ☀️ Solar Storms
+                <SunIcon size={14} /> Solar Storms
               </button>
               <button
                 type="button"
                 className="astro-chip"
                 onClick={() => handleSend('Could life exist on moons like Europa or Mars?')}
               >
-                🧬 Alien Life & Moons
+                <LeafIcon size={14} /> Alien Life &amp; Moons
               </button>
               <button
                 type="button"
                 className="astro-chip"
                 onClick={() => handleSend('How do humans make oxygen and clean water on Mars?')}
               >
-                🛡️ Mars Life Support
+                <ShieldIcon size={14} /> Mars Life Support
               </button>
             </>
           ) : (
@@ -331,35 +360,35 @@ export function AstroChatbot({
                   )
                 }
               >
-                💡 Mission Hint
+                <SparkIcon size={14} /> Mission Hint
               </button>
               <button
                 type="button"
                 className="astro-chip"
-                onClick={() => handleSend('What is the Sun doing right now?')}
+                onClick={() => handleSend('What do saved NASA solar activity snapshots show?')}
               >
-                ☀️ Live Solar Activity
+                <SunIcon size={14} /> Saved Solar Activity
               </button>
               <button
                 type="button"
                 className="astro-chip"
                 onClick={() => handleSend('How does NASA MOXIE make breathable oxygen on Mars?')}
               >
-                💨 Oxygen on Mars
+                <ShieldIcon size={14} /> Oxygen on Mars
               </button>
               <button
                 type="button"
                 className="astro-chip"
                 onClick={() => handleSend('How do astronauts protect against cosmic radiation?')}
               >
-                🛡️ Radiation Shielding
+                <ShieldIcon size={14} /> Radiation Shielding
               </button>
               <button
                 type="button"
                 className="astro-chip"
                 onClick={() => handleSend('How does Martian hydroponics grow food without soil?')}
               >
-                🌱 Martian Greenhouse
+                <LeafIcon size={14} /> Martian Greenhouse
               </button>
             </>
           )}
@@ -381,12 +410,12 @@ export function AstroChatbot({
                 </div>
                 <p className="astro-message-text">{msg.text}</p>
 
-                {/* Bot Grounded Citations & Jargon */}
+                {/* Bot citations and science terms */}
                 {msg.responseDetails && (
                   <div className="astro-message-extra">
                     {msg.responseDetails.jargon.length > 0 && (
                       <div className="astro-jargon-box">
-                        <span className="astro-extra-title">🪐 SCIENCE TERMS</span>
+                        <span className="astro-extra-title"><SparkIcon size={12} /> SCIENCE TERMS</span>
                         <div className="astro-jargon-tags">
                           {msg.responseDetails.jargon.map((item, i) => (
                             <span key={i} className="astro-jargon-pill">
@@ -400,7 +429,7 @@ export function AstroChatbot({
                     {msg.responseDetails.sources.length > 0 && (
                       <div className="astro-sources-box">
                         <span className="astro-extra-title">
-                          📡 {msg.responseDetails.live ? 'LIVE NASA DATA' : 'OFFICIAL NASA SOURCE'}
+                          <SignalIcon size={12} /> SOURCES PROVIDED
                         </span>
                         <div className="astro-sources-list">
                           {msg.responseDetails.sources.map((src, i) => (
@@ -427,7 +456,7 @@ export function AstroChatbot({
           {isThinking && (
             <div className="astro-message-row astro-message-row--bot">
               <div className="astro-message-bubble astro-thinking-bubble">
-                <span className="astro-pulse" /> AstroBot is querying NASA mission files...
+                <span className="astro-pulse" /> {BRAND.assistantName} is searching the source library...
               </div>
             </div>
           )}
@@ -460,7 +489,7 @@ export function AstroChatbot({
             className="primary-button astro-chat-submit"
             disabled={!inputText.trim() || isThinking}
           >
-            Ask <span aria-hidden="true">→</span>
+            Ask <ArrowRightIcon size={14} />
           </button>
         </form>
       </section>

@@ -1,7 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import {
+  BackSide,
   Color,
+  ShaderMaterial,
   type AmbientLight,
   type BufferGeometry,
   type DirectionalLight,
@@ -30,7 +32,8 @@ const TRANSITION_LAMBDA = 2.5;
 
 /**
  * Sky, fog and lighting driven purely by `status`. Visual only — no gameplay logic.
- * One ambient + one directional light (plus a soft hemisphere fill), no shadow maps.
+ * One ambient + one shadow-casting directional light (plus a soft hemisphere
+ * fill) and a gradient sky dome.
  */
 export default function SceneAtmosphere({ status, reducedMotion }: SceneAtmosphereProps) {
   // Initial values only; later status changes are blended imperatively in useFrame.
@@ -39,6 +42,37 @@ export default function SceneAtmosphere({ status, reducedMotion }: SceneAtmosphe
   const fogRef = useRef<Fog>(null);
   const ambientRef = useRef<AmbientLight>(null);
   const sunRef = useRef<DirectionalLight>(null);
+
+  // Gradient sky dome — horizon matches the fog colour, zenith a deepened variant.
+  const domeMaterial = useMemo(() => {
+    const sky = new Color(initial.sky);
+    return new ShaderMaterial({
+      uniforms: {
+        top: { value: sky.clone().multiplyScalar(0.55) },
+        bottom: { value: sky.clone() },
+      },
+      side: BackSide,
+      depthWrite: false,
+      fog: false,
+      vertexShader: /* glsl */ `
+        varying vec3 vWorldPos;
+        void main() {
+          vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 top;
+        uniform vec3 bottom;
+        varying vec3 vWorldPos;
+        void main() {
+          float h = clamp(normalize(vWorldPos).y * 0.5 + 0.5, 0.0, 1.0);
+          float t = pow(h, 0.9);
+          gl_FragColor = vec4(mix(bottom, top, t), 1.0);
+        }
+      `,
+    });
+  }, [initial]);
 
   useFrame((_, delta) => {
     const visual = STATUS_VISUALS[status];
@@ -61,6 +95,9 @@ export default function SceneAtmosphere({ status, reducedMotion }: SceneAtmosphe
       sun.color.lerp(colors.sun, k);
       sun.intensity += (visual.sunIntensity - sun.intensity) * k;
     }
+    const dome = domeMaterial.uniforms;
+    dome.bottom.value.lerp(colors.sky, k);
+    dome.top.value.copy(colors.sky).multiplyScalar(0.55);
   });
 
   return (
@@ -69,7 +106,27 @@ export default function SceneAtmosphere({ status, reducedMotion }: SceneAtmosphe
       <fog ref={fogRef} attach="fog" args={[initial.sky, initial.fogNear, initial.fogFar]} />
       <ambientLight ref={ambientRef} color={initial.ambientColor} intensity={initial.ambientIntensity} />
       <hemisphereLight args={['#ffe9d6', '#7a3a24', 0.35]} />
-      <directionalLight ref={sunRef} position={[10, 18, 6]} color={initial.sunColor} intensity={initial.sunIntensity} />
+      <directionalLight
+        ref={sunRef}
+        position={[14, 22, 10]}
+        color={initial.sunColor}
+        intensity={initial.sunIntensity}
+        castShadow
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+        shadow-camera-left={-26}
+        shadow-camera-right={26}
+        shadow-camera-top={26}
+        shadow-camera-bottom={-26}
+        shadow-camera-near={1}
+        shadow-camera-far={90}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.02}
+      />
+      {/* Sky dome — inverted sphere, drawn first, behind everything. */}
+      <mesh name="sky-dome" frustumCulled={false} renderOrder={-1} material={domeMaterial}>
+        <sphereGeometry args={[130, 24, 12]} />
+      </mesh>
       <DustParticles active={STATUS_VISUALS[status].dust} reducedMotion={reducedMotion} />
     </>
   );

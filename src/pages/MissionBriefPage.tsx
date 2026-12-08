@@ -1,5 +1,13 @@
 import { ResourceBar } from "../components/ui/ResourceBar";
 import { ReportTimeline } from "../components/ui/ReportTimeline";
+import { DebriefScore } from "../components/ui/DebriefScore";
+import { ResourceTrendChart } from "../components/ui/ResourceTrendChart";
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  ResourceGlyph,
+  SparkIcon,
+} from "../components/ui/icons";
 import {
   isLevelUnlocked,
   missionLevels,
@@ -42,13 +50,13 @@ export function MissionBriefPage() {
     <div className="brief-page page">
       <header className="brief-hero">
         <span className="brief-stars" aria-hidden="true">
-          ✦ ✧ ✦
+          <SparkIcon /><SparkIcon /><SparkIcon />
         </span>
         <span className="eyebrow">TRANSMISSION RECEIVED · ASTER BASE</span>
         <h1>MISSION BRIEF</h1>
         <p>{report.title}</p>
         <div className="completion-badge">
-          <span aria-hidden="true">✓</span>
+          <span aria-hidden="true"><CheckIcon /></span>
           <div>
             <strong>
               {report.status === "reviewed"
@@ -60,7 +68,7 @@ export function MissionBriefPage() {
             <small>
               {report.status === "reviewed"
                 ? nextLevel
-                  ? `Mission 0${nextLevel.order} is now ready to play.`
+                  ? `Mission ${String(nextLevel.order).padStart(2, "0")} is now ready to play.`
                   : "The four-mission training campaign is complete."
                 : report.status === "stabilized"
                   ? "The crew stabilized the base. Review your decisions and continue training."
@@ -71,6 +79,34 @@ export function MissionBriefPage() {
       </header>
 
       <div className="brief-content">
+        <section className="brief-section" aria-labelledby="debrief-score-title">
+          <h2 id="debrief-score-title" className="visually-hidden">Mission score</h2>
+          <DebriefScore
+            score={report.planningScore}
+            finalResources={report.ended}
+            decisionCount={report.decisions.length}
+            isStabilization={report.isStabilization}
+          />
+        </section>
+
+        <section
+          className="brief-section"
+          aria-labelledby="timeline-chart-title"
+        >
+          <div className="section-heading">
+            <span className="section-kicker">RESOURCE TIMELINE</span>
+            <h2 id="timeline-chart-title">How every system moved</h2>
+            <p>
+              Each point is the state after one mission event. The dashed red
+              line is the critical 30 threshold.
+            </p>
+          </div>
+          <ResourceTrendChart
+            started={report.started}
+            decisions={report.decisions}
+          />
+        </section>
+
         <section
           className="brief-section resource-comparison"
           aria-labelledby="resources-review-title"
@@ -95,7 +131,7 @@ export function MissionBriefPage() {
               return (
                 <div className="comparison-row" key={key}>
                   <div>
-                    <span aria-hidden="true">{resourceMeta[key].icon}</span>
+                    <span aria-hidden="true"><ResourceGlyph resourceKey={key} /></span>
                     <strong>{resourceMeta[key].label}</strong>
                   </div>
                   <ResourceBar
@@ -144,7 +180,7 @@ export function MissionBriefPage() {
             {facts.map((fact) => (
               <article className="science-card" key={fact.id}>
                 <span className="science-card__icon" aria-hidden="true">
-                  ✦
+                  <SparkIcon />
                 </span>
                 <h3>{fact.title}</h3>
                 <p>{fact.childFriendlyText}</p>
@@ -153,7 +189,7 @@ export function MissionBriefPage() {
                   <p>{fact.advancedText}</p>
                 </details>
                 <a href={fact.sourceUrl} target="_blank" rel="noreferrer">
-                  Learn more at NASA <span aria-hidden="true">↗</span>
+                  Learn more at NASA <ArrowRightIcon />
                 </a>
               </article>
             ))}
@@ -161,7 +197,7 @@ export function MissionBriefPage() {
         </section>
 
         <section className="strategy-card">
-          <span aria-hidden="true">💡</span>
+          <span aria-hidden="true"><SparkIcon /></span>
           <div>
             <span className="section-kicker">TRY THIS NEXT TIME</span>
             <h2>Think like a systems engineer</h2>
@@ -175,14 +211,14 @@ export function MissionBriefPage() {
             className="secondary-button"
             onClick={returnToLibrary}
           >
-            ← Mission Library
+            Mission Library
           </button>
           <button
             type="button"
             className="secondary-button"
             onClick={restartLevel}
           >
-            ↻ Replay Mission
+            Replay Mission
           </button>
           {nextLevel && nextLevelUnlocked && (
             <button
@@ -190,7 +226,7 @@ export function MissionBriefPage() {
               className="primary-button"
               onClick={() => selectLevel(nextLevel.id)}
             >
-              Next Mission: {nextLevel.title} →
+              Next Mission: {nextLevel.title} <ArrowRightIcon />
             </button>
           )}
         </nav>
