@@ -1,75 +1,59 @@
-# React + TypeScript + Vite
+# Aster Base | Junior Astronaut Mission Trainer
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A browser-based space mission simulator where cadets investigate mission
+problems, make science-informed decisions, manage crew and spacecraft
+resources, and review the results in a mission debrief.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Story-driven space missions covering Mars operations, space weather, lunar
+  exploration, asteroid sampling, communications, and orbital safety.
+- Interactive Mars-base exploration and mission decisions with resource
+  consequences.
+- AstroBot, an in-app science assistant that can use the optional
+  `/api/v1/ask-astro-bot` service and falls back to the bundled, cited science
+  knowledge when that service is unavailable.
+- A separate **Xploration: Mars Relay Recovery** exclusive mission. It is
+  single-player, available independently of campaign unlocks, and uses the
+  same gameplay, AstroBot, and debrief flow as the other missions.
+- Saved mission progress and replay support.
 
-## React Compiler
+## Run locally
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Install dependencies, then start the Vite development server:
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Open the local URL printed by Vite in your browser.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Quality checks
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm test
+npm run lint
+npm run build
 ```
+
+`npm run build` type-checks the TypeScript project and creates the production
+site in `dist/`.
+
+## Browser QA
+
+The optional browser QA script can be run with:
+
+```bash
+npm run qa:browser
+```
+
+It requires Chrome or Edge. If the browser is not in a standard location, set
+`CHROME_PATH` to its executable path before running the command.
+
+## Technology
+
+- React and TypeScript
+- Vite
+- Zustand
+- Three.js with React Three Fiber
