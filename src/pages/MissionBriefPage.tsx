@@ -16,6 +16,7 @@ import {
   useGameStore,
   type ResourceKey,
 } from "../game/uiAdapter";
+import { XPLORATION_MISSION_ID } from "../data/xplorationMission";
 
 const resourceOrder = Object.keys(resourceMeta) as ResourceKey[];
 
@@ -34,10 +35,14 @@ export function MissionBriefPage() {
         </button>
       </div>
     );
-  const currentIndex = missionLevels.findIndex(
+  const campaignLevels = missionLevels.filter(
+    (level) => level.id !== XPLORATION_MISSION_ID,
+  );
+  const currentIndex = campaignLevels.findIndex(
     (level) => level.id === report.levelId,
   );
-  const nextLevel = missionLevels[currentIndex + 1];
+  const nextLevel =
+    currentIndex >= 0 ? campaignLevels[currentIndex + 1] : undefined;
   const nextLevelUnlocked = nextLevel
     ? isLevelUnlocked(nextLevel.id, completedLevelIds)
     : false;
@@ -69,7 +74,9 @@ export function MissionBriefPage() {
               {report.status === "reviewed"
                 ? nextLevel
                   ? `Mission ${String(nextLevel.order).padStart(2, "0")} is now ready to play.`
-                  : "The four-mission training campaign is complete."
+                  : report.levelId === XPLORATION_MISSION_ID
+                    ? "The exclusive mission is complete. Replay it or return to Mission Library."
+                    : "The training campaign is complete."
                 : report.status === "stabilized"
                   ? "The crew stabilized the base. Review your decisions and continue training."
                   : "The crew still needs support. Review the mission and try a different strategy."}

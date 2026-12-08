@@ -20,6 +20,7 @@ import {
   missionLevels,
   useGameStore,
 } from "../game/uiAdapter";
+import { XPLORATION_MISSION_ID } from "../data/xplorationMission";
 import { useAvatarSelection } from "./useAvatarSelection";
 
 const missionIcons: ReactNode[] = [
@@ -43,6 +44,11 @@ export function MissionLibraryPage() {
   const { selectedAvatarId, selectAvatar } = useAvatarSelection();
   const [isChangingAvatar, setIsChangingAvatar] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const exclusiveCompleted = completedLevelIds.includes(XPLORATION_MISSION_ID);
+  const campaignLevels = missionLevels.filter(
+    (level) => level.id !== XPLORATION_MISSION_ID,
+  );
+
   return (
     <div className="library-page page">
       <header className="topbar">
@@ -103,25 +109,25 @@ export function MissionLibraryPage() {
           </div>
         </div>
         <div className="exclusive-mission__body">
-          <span className="eyebrow">TEAM SPACE-MISSION SIMULATOR</span>
+          <span className="eyebrow">SOLO MARS RELAY SIMULATOR</span>
           <h2 id="exclusive-mission-title">Xploration</h2>
           <p>
-            Plan a mission, build its spacecraft, launch it, and investigate
-            what went wrong in this exclusive external mission.
+            Design a Mars relay, launch it, and troubleshoot a lost rover
+            signal in this original mission built into Aster Base.
           </p>
           <div className="exclusive-mission__meta" aria-label="Mission details">
-            <span>SOLO / TEAM</span>
+            <span>SINGLE PLAYER</span>
             <span>PLAN · BUILD · LAUNCH</span>
           </div>
-          <a
+          <button
             className="card-button exclusive-mission__launch"
-            href="https://mission-control-phi-orpin.vercel.app/"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Launch exclusive Xploration mission"
+            onClick={() => selectLevel(XPLORATION_MISSION_ID)}
+            type="button"
+            aria-label={`${exclusiveCompleted ? "Replay" : "Launch"} exclusive Xploration mission`}
           >
-            Launch Mission <ArrowRightIcon />
-          </a>
+            {exclusiveCompleted ? "Replay Mission" : "Launch Mission"}{" "}
+            <ArrowRightIcon />
+          </button>
         </div>
       </section>
       <section
@@ -129,10 +135,10 @@ export function MissionLibraryPage() {
         aria-label="Mission progression"
         aria-live="polite"
       >
-        {missionLevels.map((level, index) => {
+        {campaignLevels.map((level, index) => {
           const completed = completedLevelIds.includes(level.id);
           const unlocked = isLevelUnlocked(level.id, completedLevelIds);
-          const previousLevel = missionLevels[index - 1];
+          const previousLevel = campaignLevels[index - 1];
           const stateLabel = completed
             ? "Completed · Replay available"
             : unlocked

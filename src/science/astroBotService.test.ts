@@ -38,6 +38,17 @@ describe('AstroBot evidence routing', () => {
     expect(response.sources[0]?.url).toContain('environmental-control-and-life-support')
   })
 
+  it('gives Xploration mission context grounded Mars relay guidance offline', async () => {
+    useOfflineBackend()
+    const response = await askAstroBot(
+      'Xploration: Mars relay communications. Check rover telemetry and line of sight before acting.',
+    )
+
+    expect(response.backend).toBe('client-kb')
+    expect(response.answer).toMatch(/next contact window/i)
+    expect(response.sources[0]?.url).toBe('https://www.nasa.gov/deep-space-network/')
+  })
+
   it('acknowledges uncertainty for unsupported questions', async () => {
     useOfflineBackend()
     const response = await askAstroBot('Can jazz hamsters repair purple time?')

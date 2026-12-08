@@ -57,6 +57,32 @@ export const GENERAL_SPACE_KNOWLEDGE: {
   jargon: string[]
 }[] = [
   {
+    keywords: [
+      'communications',
+      'communication',
+      'relay spacecraft',
+      'communication relay',
+      'deep space network',
+      'dsn',
+      'line of sight',
+      'contact window',
+      'rover telemetry',
+      'antenna',
+      'occultation',
+    ],
+    badgeId: 'planetary-scout',
+    title: 'Planning Mars Relay Communications',
+    answer:
+      'NASA’s Deep Space Network uses large radio antennas at several Earth stations to communicate with distant spacecraft. A rover and relay also need a clear line of sight; terrain and orbital geometry can block a signal even when the hardware is healthy. Mission controllers compare timestamps with route and orbit data to predict the next contact window. In this training mission, check that evidence before increasing transmitter power or replacing equipment.',
+    source: 'NASA — Deep Space Network',
+    url: 'https://www.nasa.gov/deep-space-network/',
+    jargon: [
+      'LINE OF SIGHT: An unobstructed path between a transmitter and receiver.',
+      'CONTACT WINDOW: A predicted period when spacecraft can communicate.',
+      'TELEMETRY: Measurements sent by a spacecraft about its condition.',
+    ],
+  },
+  {
     keywords: ['black hole', 'singularity', 'event horizon', 'spaghettification', 'wormhole'],
     badgeId: 'deep-space',
     title: 'Black Holes & The Fabric of Spacetime',

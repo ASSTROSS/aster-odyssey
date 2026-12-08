@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MISSION_LEVELS } from '../data/levels';
+import { XPLORATION_MISSION_ID } from '../data/xplorationMission';
 import { applyEffects, hasExhaustedResource } from './resourceEngine';
 import { isLevelUnlocked, sanitizeCompletedLevelIds } from './progression';
 import type { GameStore, LevelId, Resources } from './types';
@@ -94,6 +95,14 @@ describe('progression validation', () => {
     expect(sanitizeCompletedLevelIds([level2.id, level3.id, 'bad', 12])).toEqual([]);
     expect(sanitizeCompletedLevelIds([level1.id, level3.id, level1.id])).toEqual([level1.id]);
   });
+
+  it('keeps the exclusive Xploration mission available outside campaign unlocks', () => {
+    expect(isLevelUnlocked(XPLORATION_MISSION_ID, [])).toBe(true);
+    expect(sanitizeCompletedLevelIds([XPLORATION_MISSION_ID])).toEqual([
+      XPLORATION_MISSION_ID,
+    ]);
+    expect(isLevelUnlocked(level2.id, [XPLORATION_MISSION_ID])).toBe(false);
+  });
 });
 
 describe('game store mission transitions', () => {
@@ -105,6 +114,23 @@ describe('game store mission transitions', () => {
     expect(useGameStore.getState().selectedLevelId).toBeNull();
     useGameStore.getState().selectLevel(MISSION_LEVELS[0].id);
     expect(useGameStore.getState().selectedLevelId).toBe(MISSION_LEVELS[0].id);
+  });
+
+  it('runs and records Xploration as a solo bonus mission before the campaign', async () => {
+    const { useGameStore } = await loadFreshStore();
+    useGameStore.getState().selectLevel(XPLORATION_MISSION_ID);
+
+    expect(useGameStore.getState().currentLevel?.title).toBe(
+      'Xploration: Mars Relay Recovery',
+    );
+    completeActiveMission(useGameStore);
+
+    expect(useGameStore.getState().isMissionComplete).toBe(true);
+    expect(useGameStore.getState().missionBrief?.choiceHistory).toHaveLength(4);
+    expect(useGameStore.getState().completedLevelIds).toEqual([
+      XPLORATION_MISSION_ID,
+    ]);
+    expect(isLevelUnlocked(MISSION_LEVELS[1].id, useGameStore.getState().completedLevelIds)).toBe(false);
   });
 
   it('plays all four missions, unlocks sequentially, and preserves replay progress', async () => {
