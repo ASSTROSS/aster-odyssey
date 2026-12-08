@@ -1,5 +1,10 @@
 # Aster Base | Junior Astronaut Mission Trainer
 
+## Project Links
+
+- **Repository:** [junior-astronaut-mission-trainer on GitHub](https://github.com/MohamedAttaMohamed/junior-astronaut-mission-trainer)
+- **Deployment:** [Open the temporary Vercel preview](https://flying-citrine-fc0amzz.tmp.now) — this anonymous preview expires 60 minutes after deployment and may no longer be available.
+
 Aster Base is a browser-based space mission training game. Play as a cadet
 supporting crews and spacecraft through engineering emergencies: inspect the
 system related to each objective, compare response options, and manage the
