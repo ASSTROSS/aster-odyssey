@@ -1,22 +1,37 @@
 # Aster Base | Junior Astronaut Mission Trainer
 
-A browser-based space mission simulator where cadets investigate mission
-problems, make science-informed decisions, manage crew and spacecraft
-resources, and review the results in a mission debrief.
+Aster Base is a browser-based space mission training game. Play as a cadet
+supporting crews and spacecraft through engineering emergencies: inspect the
+system related to each objective, compare response options, and manage the
+resources that keep a mission safe. Each decision has a consequence, and the
+mission debrief explains how your choices changed the final system state.
 
-## Features
+The campaign explores Mars habitat operations, dust and space weather, lunar
+ice, asteroid sampling, communications, and orbital safety. The **Xploration:
+Mars Relay Recovery** exclusive mission is a separate single-player scenario:
+plan relay coverage, manage spacecraft power, and restore a rover link using
+mission evidence.
 
-- Story-driven space missions covering Mars operations, space weather, lunar
-  exploration, asteroid sampling, communications, and orbital safety.
-- Interactive Mars-base exploration and mission decisions with resource
-  consequences.
-- AstroBot, an in-app science assistant that can use the optional
-  `/api/v1/ask-astro-bot` service and falls back to the bundled, cited science
-  knowledge when that service is unavailable.
-- A separate **Xploration: Mars Relay Recovery** exclusive mission. It is
-  single-player, available independently of campaign unlocks, and uses the
-  same gameplay, AstroBot, and debrief flow as the other missions.
-- Saved mission progress and replay support.
+## What you can do
+
+- Explore an interactive 3D Mars-base scene and inspect mission systems.
+- Manage oxygen, water, food, energy, radiation protection, and temperature
+  control through a sequence of choices.
+- Ask AstroBot for space-science explanations and mission hints. It uses an
+  optional connected service when available and falls back to bundled
+  source-linked knowledge.
+- Review decision history, resource changes, science references, and
+  suggestions in the debrief.
+- Replay completed missions. Xploration is available independently of campaign
+  unlocks.
+
+## Guides
+
+- [Player user guide](docs/USER_GUIDE.md): starting a mission, controls,
+  decisions, AstroBot, and debriefs.
+- [Technical overview](docs/TECHNICAL_OVERVIEW.md): application structure,
+  game-state flow, mission data, persistence, AstroBot, and development
+  commands.
 
 ## Run locally
 
