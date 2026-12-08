@@ -12,6 +12,29 @@ Mars Relay Recovery** exclusive mission is a separate single-player scenario:
 plan relay coverage, manage spacecraft power, and restore a rover link using
 mission evidence.
 
+## About the Project
+
+Aster Base is an educational game concept that introduces space science and
+mission engineering through guided, hands-on decisions. It gives players the
+role of a mission cadet: observe a problem, inspect the relevant system, weigh
+possible responses, and learn from the outcome. AstroBot and linked science
+references connect the fictional scenarios to real space-science concepts.
+
+The game is a learning simulation, not a spacecraft control system or a source
+of live mission telemetry. Its resource levels and mission events are
+simplified for play and discussion.
+
+## The Idea
+
+Space missions depend on connected systems, limited resources, evidence, and
+careful timing. Aster Base turns those ideas into short interactive scenarios
+where each choice has a visible trade-off. Instead of treating a wrong answer
+as a dead end, the game explains its consequence and invites players to review
+the evidence, try another approach, and compare the results in the debrief.
+
+The goal is to make exploration feel approachable while encouraging curiosity,
+problem-solving, and systems thinking.
+
 ## What you can do
 
 - Explore an interactive 3D Mars-base scene and inspect mission systems.
