@@ -4,7 +4,8 @@ import { create } from "zustand";
 import { useGameStore as useEngineStore } from "./useGameStore";
 import { MISSION_LEVELS } from "../data/levels";
 import { SCIENCE_FACTS } from "../science/scienceFacts";
-import { isLevelUnlocked } from "./progression";
+import { XPLORATION_MISSION_ID } from "../data/xplorationMission";
+import { isLevelUnlocked, sanitizeCompletedLevelIds } from "./progression";
 
 import type {
   MissionLevel as EngineLevel,
@@ -19,7 +20,7 @@ import type {
 } from "./types";
 
 // Navigation is separate from the actual game engine.
-export type ScreenId = "home" | "library" | "gameplay" | "brief";
+export type ScreenId = "home" | "library" | "gameplay" | "brief" | "xploration";
 
 const useNavigationStore = create<{ screen: ScreenId }>(() => ({
   screen: "home",
@@ -240,6 +241,7 @@ interface AdapterState {
   continueMission: () => void;
   returnToLibrary: () => void;
   restartLevel: () => void;
+  markExclusiveComplete: () => void;
 }
 
 export function useGameStore<T>(selector: (state: AdapterState) => T): T {
@@ -267,6 +269,11 @@ export function useGameStore<T>(selector: (state: AdapterState) => T): T {
 
         if (!isLevelUnlocked(id, completed)) return;
 
+        if (id === XPLORATION_MISSION_ID) {
+          useNavigationStore.setState({ screen: "xploration" });
+          return;
+        }
+
         engine.selectLevel(id);
         useNavigationStore.setState({ screen: "gameplay" });
       },
@@ -289,6 +296,16 @@ export function useGameStore<T>(selector: (state: AdapterState) => T): T {
       restartLevel: () => {
         engine.restartLevel();
         useNavigationStore.setState({ screen: "gameplay" });
+      },
+
+      markExclusiveComplete: () => {
+        const current = useEngineStore.getState().completedLevelIds;
+        useEngineStore.setState({
+          completedLevelIds: sanitizeCompletedLevelIds([
+            ...current,
+            XPLORATION_MISSION_ID,
+          ]),
+        });
       },
     };
 
