@@ -4,6 +4,10 @@
   <br />
   <br />
 
+  <p>
+    <a href="https://aster-odyssey.vercel.app"><img src="https://img.shields.io/badge/▶_PLAY_LIVE_NOW-aster--odyssey.vercel.app-EA580C?style=for-the-badge&logo=vercel&logoColor=white" alt="Play Live on Vercel" /></a>
+  </p>
+
   <!-- Tech & Mission Badges -->
   <p>
     <img src="https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React 19" />
@@ -119,7 +123,7 @@ Aster Base includes a **10-level progressive campaign** (unlocking in order with
 | **08** | **The Unstable Visitor** | 🔵 Advanced | Build a 3D shape model of spinning asteroid *Kestrel-9* & pick a safe sample site | NASA OSIRIS-REx (Bennu) & Hayabusa2 |
 | **09** | **Lost in Communication** | 🔵 Advanced | Diagnose deep-space blackout geometry & forecast the next relay window | NASA Deep Space Network, MRO & TDRS |
 | **10** | **The Invisible Traffic** | 🔴 Capstone | Assess orbital debris conjunction odds & balance avoidance fuel vs. risk | NASA CARA & Orbital Debris Program |
-| **★** | **Xploration: Mars Relay Recovery** | 🟣 Exclusive Solo | Independent single-player mission: design a Mars relay & recover a rover's data | Relay orbit geometry & blackout triage |
+| **★** | **Xploration: Mission Control** | 🟣 Exclusive Mode | Full 3D spacecraft builder, 4 flight roles, Go/No-Go poll, delayed radio ops & NASA fault diagnostics (6 missions) | Spacecraft systems, DSN & real fault postmortems |
 
 <img src="./docs/mission-divider.svg" alt="" width="100%" />
 
