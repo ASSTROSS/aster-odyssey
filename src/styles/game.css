@@ -2714,13 +2714,17 @@
 .mission-card--8 .mission-card__visual { background: radial-gradient(circle at 65% 40%, rgba(139, 152, 170, 0.16), transparent 38%), linear-gradient(145deg, #2a2e35, #161b22); }
 .mission-card--9 .mission-card__visual { background: radial-gradient(circle at 50% 40%, rgba(88, 166, 255, 0.18), transparent 42%), linear-gradient(145deg, #262d38, #161b22); }
 .mission-card--10 .mission-card__visual { background: radial-gradient(circle at 55% 45%, rgba(63, 185, 80, 0.14), transparent 40%), linear-gradient(145deg, #232e2a, #161b22); }
+.mission-card--11 .mission-card__visual { background: radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.2), transparent 42%), linear-gradient(145deg, #222c3c, #161b22); }
+.mission-card--12 .mission-card__visual { background: radial-gradient(circle at 50% 35%, rgba(224, 123, 57, 0.3), transparent 44%), linear-gradient(145deg, #43221c, #161b22); }
 
 .mission-card--5 .mission-card__visual::after,
 .mission-card--6 .mission-card__visual::after,
 .mission-card--7 .mission-card__visual::after,
 .mission-card--8 .mission-card__visual::after,
 .mission-card--9 .mission-card__visual::after,
-.mission-card--10 .mission-card__visual::after {
+.mission-card--10 .mission-card__visual::after,
+.mission-card--11 .mission-card__visual::after,
+.mission-card--12 .mission-card__visual::after {
   border-radius: 50%;
   bottom: -35px;
   background: #3b4148;
@@ -2729,9 +2733,12 @@
 
 .mission-card__icon svg { width: 42px; height: 42px; }
 .mission-card--6 .mission-card__icon svg,
-.mission-card--10 .mission-card__icon svg { color: #c9d1d9; }
-.mission-card--5 .mission-card__icon svg { color: #d29922; }
-.mission-card--7 .mission-card__icon svg { color: #8b98a9; }
+.mission-card--10 .mission-card__icon svg,
+.mission-card--11 .mission-card__icon svg { color: #c9d1d9; }
+.mission-card--5 .mission-card__icon svg,
+.mission-card--12 .mission-card__icon svg { color: #e07b39; }
+.mission-card--7 .mission-card__icon svg,
+.mission-card--9 .mission-card__icon svg { color: #8b98a9; }
 
 .mission-grid { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
 
