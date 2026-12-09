@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./docs/hero-banner.svg" alt="Aster Base — 3D Mars and Deep-Space Mission Trainer" width="100%" />
+  <img src="./docs/hero-banner.svg" alt="Aster Odyssey — 3D Mars and Deep-Space Simulation" width="100%" />
 
   <br />
   <br />
@@ -15,7 +15,7 @@
   </p>
 
   <p>
-    <a href="https://github.com/ASSTROSS/aster-base-mission-trainer"><img src="https://img.shields.io/badge/Org-ASSTROSS-0B1F3A?style=flat-square&logo=github&logoColor=38BDF8" alt="ASSTROSS Organization" /></a>
+    <a href="https://github.com/ASSTROSS/aster-odyssey"><img src="https://img.shields.io/badge/Org-ASSTROSS-0B1F3A?style=flat-square&logo=github&logoColor=38BDF8" alt="ASSTROSS Organization" /></a>
     <img src="https://img.shields.io/badge/Missions-10%20Campaign%20%2B%201%20Solo-EA580C?style=flat-square" alt="11 Missions" />
     <img src="https://img.shields.io/badge/NASA%20Data-DONKI%20%7C%20OSDR%20%7C%20RadLab-0369A1?style=flat-square&logo=nasa&logoColor=white" alt="NASA Data Grounded" />
     <img src="https://img.shields.io/badge/Audio-Perseverance%20Mars%20Wind%20%2B%20WebAudio-7C3AED?style=flat-square" alt="NASA Mars Wind Audio" />
@@ -37,7 +37,7 @@
 
 ## 🚀 Mission Overview
 
-**Aster Base** is a browser-based **3D Mars & Deep-Space Mission Trainer** built by **ASSTROSS**. Step into the boots of a mission cadet operating out of **Aster Base** on Mars — walk through an interactive 3D Martian habitat, inspect glowing life-support modules, read real telemetry, and make high-stakes engineering decisions where every choice creates visible trade-offs.
+**Aster Odyssey** (set at **Aster Base**) is an interactive **3D Mars & Deep-Space Mission Simulation** built by **ASSTROSS**. Step into the boots of a mission cadet operating out of **Aster Base** on Mars — walk through an interactive 3D Martian habitat, inspect glowing life-support modules, read real telemetry, and make high-stakes engineering decisions where every choice creates visible trade-offs.
 
 Instead of treating a mistake as a dead end, every decision feeds into a complete **Mission Debrief** with resource trend charts, decision timelines, and real NASA science citations — turning complex systems engineering into hands-on discovery.
 
@@ -181,8 +181,8 @@ flowchart LR
 
 ### 1. Clone & Install
 ```bash
-git clone https://github.com/ASSTROSS/aster-base-mission-trainer.git
-cd aster-base-mission-trainer
+git clone https://github.com/ASSTROSS/aster-odyssey.git
+cd aster-odyssey
 npm install
 ```
 
@@ -214,7 +214,7 @@ npm run qa:browser
 <summary><strong>Click to expand repository layout</strong></summary>
 
 ```text
-aster-base-mission-trainer/
+aster-odyssey/
 ├── docs/
 │   ├── *.svg                   # Custom animated SVG banners & HUD visuals
 │   ├── TECHNICAL_OVERVIEW.md   # Architecture, state flow & data contracts
