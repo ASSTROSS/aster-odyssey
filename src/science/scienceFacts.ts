@@ -1,6 +1,7 @@
 import { PACK_1_FACTS } from '../data/missionsPack1';
 import { PACK_2_FACTS } from '../data/missionsPack2';
 import { PACK_3_FACTS } from '../data/missionsPack3';
+import { PACK_4_FACTS } from '../data/missionsPack4';
 import type { ScienceFact } from '../game/types';
 
 export const SIMULATION_DISCLAIMER =
@@ -64,7 +65,7 @@ export const SCIENCE_FACTS: Record<string, ScienceFact> = {
 };
 
 
-Object.assign(SCIENCE_FACTS, PACK_1_FACTS, PACK_2_FACTS, PACK_3_FACTS);
+Object.assign(SCIENCE_FACTS, PACK_1_FACTS, PACK_2_FACTS, PACK_3_FACTS, PACK_4_FACTS);
 
 export function resolveScienceFacts(factIds: string[]): ScienceFact[] {
   const uniqueIds = Array.from(new Set(factIds));
