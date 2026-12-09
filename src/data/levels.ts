@@ -2,9 +2,13 @@ import type { MissionLevel } from '../game/types';
 import { PACK_1 } from './missionsPack1';
 import { PACK_2 } from './missionsPack2';
 import { PACK_3 } from './missionsPack3';
+import {
+  MISSION_BIO_DOME_LOOP,
+  MISSION_CANYON_ROVER_RESCUE,
+} from './missionsPack4';
 import { XPLORATION_MISSION } from './xplorationMission';
 
-export const MISSION_LEVELS: MissionLevel[] = [
+const CORE_MISSIONS: MissionLevel[] = [
   // =========================================================================
   // LEVEL 1 — FIRST DAY ON MARS (Beginner)
   // =========================================================================
@@ -568,7 +572,7 @@ export const MISSION_LEVELS: MissionLevel[] = [
     pipOpening:
       'This is our capstone shift, Cadet! Solar radiation, water recycling, and power fluctuations are arriving together. Stay calm, protect the crew first, and watch how all six bars connect!',
     pipClosing:
-      'You protected Aster Base through four difficult missions. Every resource connects to another — that’s what makes teamwork and science so important. Let’s send your Mission Brief to Earth!',
+      'You protected Aster Base through every challenge of the campaign. Every resource connects to another — that’s what makes teamwork and science so important. Let’s send your final Mission Brief to Earth!',
     learningObjectives: [
       'Manage cascading dependencies across all six habitat resources simultaneously.',
       'Prioritize immediate crew radiation protection before secondary tasks.',
@@ -746,7 +750,7 @@ export const MISSION_LEVELS: MissionLevel[] = [
         prompt:
           'The high-gain dish is aligned with Earth! How should we transmit our Aster Base telemetry and Mission Brief?',
         pipIntro:
-          'Let’s send our Mission Brief to Earth and review everything you accomplished across all four missions!',
+          'Let’s send our final Mission Brief to Earth and review everything you accomplished across the entire Aster Base campaign!',
         sceneStatus: 'restored',
         highlightModule: 'communications',
         diagnosticHint:
@@ -790,13 +794,53 @@ export const MISSION_LEVELS: MissionLevel[] = [
       },
     ],
   },
-  // =========================================================================
-  // TRAINING PACKS A-F (levels 5-10)
-  // =========================================================================
-  ...PACK_1,
-  ...PACK_2,
-  ...PACK_3,
-  XPLORATION_MISSION,
+];
+
+// =========================================================================
+// WORKFLOW & DIFFICULTY-ORDERED 12-MISSION CAMPAIGN + EXCLUSIVE XPLORATION
+// Act I   (01-02): Beginner             — Base Foundations & Bio-Dome Loop
+// Act II  (03-06): Intermediate         — Mars Crises, Space Weather & Moon
+// Act III (07-10): Interm.-Adv/Advanced — Leaks, Asteroids, Rescue & Comms
+// Act IV  (11-12): Capstone             — Orbital Debris & Survival Finale
+// =========================================================================
+const [
+  coreFirstDay,
+  corePowerCrisis,
+  coreOxygenEmergency,
+  coreSurvivalChallenge,
+] = CORE_MISSIONS;
+const [packSilentDust, packInvisibleStorm] = PACK_1;
+const [packHiddenIce, packUnstableVisitor] = PACK_2;
+const [packLostComm, packInvisibleTraffic] = PACK_3;
+
+const ORDERED_CAMPAIGN_MISSIONS: MissionLevel[] = [
+  // Act I — Beginner (Foundations)
+  coreFirstDay,
+  MISSION_BIO_DOME_LOOP,
+  // Act II — Intermediate (Mars Operations, Space Weather & Lunar Prospecting)
+  corePowerCrisis,
+  packSilentDust,
+  packInvisibleStorm,
+  packHiddenIce,
+  // Act III — Intermediate-Advanced & Advanced (Critical Systems & Deep Space)
+  coreOxygenEmergency,
+  packUnstableVisitor,
+  MISSION_CANYON_ROVER_RESCUE,
+  packLostComm,
+  // Act IV — Capstone (Orbital Command & Mars Survival Grand Finale)
+  packInvisibleTraffic,
+  coreSurvivalChallenge,
+].map((mission, index) => ({
+  ...mission,
+  levelNumber: index + 1,
+}));
+
+export const MISSION_LEVELS: MissionLevel[] = [
+  ...ORDERED_CAMPAIGN_MISSIONS,
+  {
+    ...XPLORATION_MISSION,
+    levelNumber: ORDERED_CAMPAIGN_MISSIONS.length + 1,
+  },
 ];
 
 export function getMissionLevelById(levelId: string): MissionLevel | undefined {
