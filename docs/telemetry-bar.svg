@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 132" width="100%" role="img" aria-label="Aster Base 6-System Life Support Telemetry HUD">
+  <defs>
+    <linearGradient id="hudBg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#070d1f"/>
+      <stop offset="50%" stop-color="#0d1730"/>
+      <stop offset="100%" stop-color="#070d1f"/>
+    </linearGradient>
+    <linearGradient id="barO2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="barH2O" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="100%" stop-color="#2dd4bf"/>
+    </linearGradient>
+    <linearGradient id="barFood" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#16a34a"/>
+      <stop offset="100%" stop-color="#4ade80"/>
+    </linearGradient>
+    <linearGradient id="barEnergy" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#facc15"/>
+    </linearGradient>
+    <linearGradient id="barRad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#c084fc"/>
+    </linearGradient>
+    <linearGradient id="barTemp" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#fb923c"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="4" y="4" width="1192" height="124" rx="14" fill="url(#hudBg)" stroke="#1e3a5f" stroke-width="1.4"/>
+
+  <!-- Header Strip -->
+  <text x="24" y="28" fill="#7dd3fc" font-family="'Consolas','SFMono-Regular',monospace" font-size="11.5" font-weight="700" letter-spacing="1.6">ASTER BASE // LIVE 6-SYSTEM RESOURCE TELEMETRY MODEL</text>
+  <circle cx="1164" cy="23" r="4" fill="#22c55e">
+    <animate attributeName="opacity" values="1;0.25;1" dur="1.6s" repeatCount="indefinite"/>
+  </circle>
+  <text x="1152" y="27" text-anchor="end" fill="#86efac" font-family="'Consolas','SFMono-Regular',monospace" font-size="11" font-weight="700">NOMINAL</text>
+
+  <!-- 6 Resource Cards -->
+  <!-- 1. Oxygen -->
+  <g transform="translate(24, 44)">
+    <rect width="178" height="68" rx="10" fill="#0f1d3a" stroke="#38bdf8" stroke-opacity="0.35"/>
+    <text x="14" y="24" fill="#e2e8f0" font-family="'Segoe UI',system-ui,sans-serif" font-size="13" font-weight="700">OXYGEN</text>
+    <text x="164" y="24" text-anchor="end" fill="#38bdf8" font-family="'Consolas',monospace" font-size="13" font-weight="700">92%</text>
+    <rect x="14" y="38" width="150" height="10" rx="5" fill="#1e293b"/>
+    <rect x="14" y="38" width="138" height="10" rx="5" fill="url(#barO2)">
+      <animate attributeName="width" values="124;142;132;138" dur="4.2s" repeatCount="indefinite"/>
+    </rect>
+    <text x="14" y="61" fill="#64748b" font-family="'Consolas',monospace" font-size="9.5">ECLSS AIR LOOP</text>
+  </g>
+
+  <!-- 2. Water -->
+  <g transform="translate(216, 44)">
+    <rect width="178" height="68" rx="10" fill="#0f1d3a" stroke="#2dd4bf" stroke-opacity="0.35"/>
+    <text x="14" y="24" fill="#e2e8f0" font-family="'Segoe UI',system-ui,sans-serif" font-size="13" font-weight="700">WATER</text>
+    <text x="164" y="24" text-anchor="end" fill="#2dd4bf" font-family="'Consolas',monospace" font-size="13" font-weight="700">86%</text>
+    <rect x="14" y="38" width="150" height="10" rx="5" fill="#1e293b"/>
+    <rect x="14" y="38" width="129" height="10" rx="5" fill="url(#barH2O)">
+      <animate attributeName="width" values="118;134;122;129" dur="4.8s" repeatCount="indefinite"/>
+    </rect>
+    <text x="14" y="61" fill="#64748b" font-family="'Consolas',monospace" font-size="9.5">CLOSED RECYCLER</text>
+  </g>
+
+  <!-- 3. Food -->
+  <g transform="translate(408, 44)">
+    <rect width="178" height="68" rx="10" fill="#0f1d3a" stroke="#4ade80" stroke-opacity="0.35"/>
+    <text x="14" y="24" fill="#e2e8f0" font-family="'Segoe UI',system-ui,sans-serif" font-size="13" font-weight="700">FOOD</text>
+    <text x="164" y="24" text-anchor="end" fill="#4ade80" font-family="'Consolas',monospace" font-size="13" font-weight="700">79%</text>
+    <rect x="14" y="38" width="150" height="10" rx="5" fill="#1e293b"/>
+    <rect x="14" y="38" width="118" height="10" rx="5" fill="url(#barFood)">
+      <animate attributeName="width" values="108;126;114;118" dur="5.1s" repeatCount="indefinite"/>
+    </rect>
+    <text x="14" y="61" fill="#64748b" font-family="'Consolas',monospace" font-size="9.5">BIO-DOME CROPS</text>
+  </g>
+
+  <!-- 4. Energy -->
+  <g transform="translate(600, 44)">
+    <rect width="178" height="68" rx="10" fill="#0f1d3a" stroke="#facc15" stroke-opacity="0.35"/>
+    <text x="14" y="24" fill="#e2e8f0" font-family="'Segoe UI',system-ui,sans-serif" font-size="13" font-weight="700">ENERGY</text>
+    <text x="164" y="24" text-anchor="end" fill="#facc15" font-family="'Consolas',monospace" font-size="13" font-weight="700">84%</text>
+    <rect x="14" y="38" width="150" height="10" rx="5" fill="#1e293b"/>
+    <rect x="14" y="38" width="126" height="10" rx="5" fill="url(#barEnergy)">
+      <animate attributeName="width" values="105;136;118;126" dur="3.9s" repeatCount="indefinite"/>
+    </rect>
+    <text x="14" y="61" fill="#64748b" font-family="'Consolas',monospace" font-size="9.5">SOLAR + BATTERIES</text>
+  </g>
+
+  <!-- 5. Radiation Protection -->
+  <g transform="translate(792, 44)">
+    <rect width="178" height="68" rx="10" fill="#0f1d3a" stroke="#c084fc" stroke-opacity="0.35"/>
+    <text x="14" y="24" fill="#e2e8f0" font-family="'Segoe UI',system-ui,sans-serif" font-size="13" font-weight="700">RAD SHIELD</text>
+    <text x="164" y="24" text-anchor="end" fill="#c084fc" font-family="'Consolas',monospace" font-size="13" font-weight="700">90%</text>
+    <rect x="14" y="38" width="150" height="10" rx="5" fill="#1e293b"/>
+    <rect x="14" y="38" width="135" height="10" rx="5" fill="url(#barRad)">
+      <animate attributeName="width" values="120;140;128;135" dur="4.5s" repeatCount="indefinite"/>
+    </rect>
+    <text x="14" y="61" fill="#64748b" font-family="'Consolas',monospace" font-size="9.5">SOLAR STORM GUARD</text>
+  </g>
+
+  <!-- 6. Thermal Control -->
+  <g transform="translate(984, 44)">
+    <rect width="192" height="68" rx="10" fill="#0f1d3a" stroke="#fb923c" stroke-opacity="0.35"/>
+    <text x="14" y="24" fill="#e2e8f0" font-family="'Segoe UI',system-ui,sans-serif" font-size="13" font-weight="700">THERMAL</text>
+    <text x="178" y="24" text-anchor="end" fill="#fb923c" font-family="'Consolas',monospace" font-size="13" font-weight="700">88%</text>
+    <rect x="14" y="38" width="164" height="10" rx="5" fill="#1e293b"/>
+    <rect x="14" y="38" width="144" height="10" rx="5" fill="url(#barTemp)">
+      <animate attributeName="width" values="130;152;138;144" dur="4.6s" repeatCount="indefinite"/>
+    </rect>
+    <text x="14" y="61" fill="#64748b" font-family="'Consolas',monospace" font-size="9.5">HABITAT REGULATION</text>
+  </g>
+</svg>
