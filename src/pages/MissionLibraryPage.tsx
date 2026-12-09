@@ -24,17 +24,26 @@ import { XPLORATION_MISSION_ID } from "../data/xplorationMission";
 import { useAvatarSelection } from "./useAvatarSelection";
 
 const missionIcons: ReactNode[] = [
-  <RocketIcon key="rocket" />,
-  <SunIcon key="sun" />,
+  <RocketIcon key="first-day" />,
+  <SparkIcon key="bio-dome" />,
+  <SunIcon key="power-crisis" />,
+  <SunIcon key="silent-dust" />,
+  <SparkIcon key="invisible-storm" />,
+  <PlanetIcon key="hidden-ice" />,
   <>O₂</>,
-  <ShieldIcon key="shield" />,
-  <SunIcon key="dust" />,
-  <SparkIcon key="storm" />,
-  <PlanetIcon key="moon" />,
   <AstronautIcon key="asteroid" />,
+  <RocketIcon key="canyon-rescue" />,
   <SignalIcon key="comms" />,
   <ShieldIcon key="debris" />,
+  <ShieldIcon key="capstone-survival" />,
 ];
+
+const workflowActLabel = (order: number) => {
+  if (order <= 2) return "ACT I · FOUNDATIONS";
+  if (order <= 6) return "ACT II · FIELD OPS";
+  if (order <= 10) return "ACT III · ADVANCED OPS";
+  return "ACT IV · CAPSTONE";
+};
 
 const orderLabel = (order: number) => String(order).padStart(2, "0");
 
@@ -165,7 +174,9 @@ export function MissionLibraryPage() {
               </div>
               <div className="mission-card__body">
                 <div className="mission-card__meta">
-                  <span>LEVEL {level.order}</span>
+                  <span>
+                    LEVEL {orderLabel(level.order)} · {workflowActLabel(level.order)}
+                  </span>
                   <span
                     className={`difficulty difficulty--${level.difficulty.toLowerCase()}`}
                   >
