@@ -20,7 +20,7 @@
 
   <p>
     <a href="https://github.com/ASSTROSS/aster-odyssey"><img src="https://img.shields.io/badge/Org-ASSTROSS-0B1F3A?style=flat-square&logo=github&logoColor=38BDF8" alt="ASSTROSS Organization" /></a>
-    <img src="https://img.shields.io/badge/Missions-10%20Campaign%20%2B%201%20Solo-EA580C?style=flat-square" alt="11 Missions" />
+    <img src="https://img.shields.io/badge/Missions-12%20Campaign%20%2B%20Exclusive-EA580C?style=flat-square" alt="12 Campaign Missions + Exclusive Mode" />
     <img src="https://img.shields.io/badge/NASA%20Data-DONKI%20%7C%20OSDR%20%7C%20RadLab-0369A1?style=flat-square&logo=nasa&logoColor=white" alt="NASA Data Grounded" />
     <img src="https://img.shields.io/badge/Audio-Perseverance%20Mars%20Wind%20%2B%20WebAudio-7C3AED?style=flat-square" alt="NASA Mars Wind Audio" />
   </p>
@@ -30,7 +30,7 @@
     <a href="#-mission-overview"><strong>Overview</strong></a> &nbsp;·&nbsp;
     <a href="#-key-features"><strong>Features</strong></a> &nbsp;·&nbsp;
     <a href="#-life-support--resource-engine"><strong>6 Systems</strong></a> &nbsp;·&nbsp;
-    <a href="#-11-mission-curriculum"><strong>11 Missions</strong></a> &nbsp;·&nbsp;
+    <a href="#-12-mission-curriculum"><strong>12 Missions</strong></a> &nbsp;·&nbsp;
     <a href="#-nasa-data--mars-audio"><strong>NASA Data</strong></a> &nbsp;·&nbsp;
     <a href="#-architecture"><strong>Architecture</strong></a> &nbsp;·&nbsp;
     <a href="#-quick-start"><strong>Quick Start</strong></a>
@@ -78,8 +78,8 @@ Instead of treating a mistake as a dead end, every decision feeds into a complet
       Review every decision in an interactive <strong>Mission Brief</strong> featuring resource trend charts, before/after deltas, curated NASA science facts, and actionable tips for your next run.
     </td>
     <td width="50%" valign="top">
-      <h3>🛰️ 10-Mission Campaign + Solo Bonus</h3>
-      Progress sequentially through 10 space-engineering scenarios spanning Mars, the Moon, asteroids, and orbital traffic — plus jump anytime into the standalone <strong>Xploration: Mars Relay Recovery</strong> mission.
+      <h3>🛰️ 12-Mission Campaign + Exclusive Mission Control</h3>
+      Progress cleanly across 4 difficulty acts (Beginner → Intermediate → Advanced → Capstone) spanning Mars, the Moon, asteroids, and orbital traffic — plus jump anytime into the full 3D <strong>Xploration: Mission Control</strong> spacecraft builder.
     </td>
   </tr>
 </table>
@@ -107,23 +107,25 @@ Every decision in Aster Base ripples across **six interconnected survival system
 
 <img src="./docs/mission-divider.svg" alt="" width="100%" />
 
-## 🗺️ 11-Mission Curriculum
+## 🗺️ 12-Mission Curriculum
 
-Aster Base includes a **10-level progressive campaign** (unlocking in order with local progress persistence) plus an **always-unlocked solo exclusive mission**:
+Aster Base features a **12-level progressive 4-Act campaign** ordered strictly by difficulty and systems-engineering workflow (`Beginner → Intermediate → Intermediate–Advanced → Advanced → Capstone`) plus the **always-unlocked Exclusive Xploration: Mission Control** simulator:
 
-| # | Mission | Difficulty | Domain & Scenario | NASA Science Grounding |
-| :-: | :--- | :---: | :--- | :--- |
-| **01** | **First Day on Mars** | 🟢 Beginner | Calibrate Aster Base O₂, water recycler & greenhouse before Martian nightfall | Mars atmosphere, ECLSS, space crops |
-| **02** | **Power Crisis** | 🟡 Intermediate | Survive a Martian dust storm cutting solar power & thermal regulation | Martian dust storms, thermal control |
-| **03** | **Oxygen Emergency** | 🟠 Interm.–Adv. | Diagnose a slow airlock manifold leak, isolate bulkheads & seal permanently | Cabin pressure & ECLSS leak response |
-| **04** | **Mars Survival Challenge** | 🔴 Capstone | Coordinate all 6 systems through simultaneous radiation, power & water alerts | Solar particle shielding & Earth comms |
-| **05** | **The Silent Killer: Dust** | 🟡 Intermediate | Analyze rover telemetry & atmospheric dust opacity (τ) to save a scout rover | Opportunity & InSight solar dust studies |
-| **06** | **The Invisible Storm** | 🟡 Intermediate | Cross-check conflicting space-weather sensors & time Safe Mode for a solar flare | NASA CCMC DONKI & energetic particles |
-| **07** | **The Hidden Ice** | 🟡 Intermediate | Prospect for water ice in permanently shadowed Lunar South Pole craters | NASA LRO, LCROSS & SOFIA lunar ice |
-| **08** | **The Unstable Visitor** | 🔵 Advanced | Build a 3D shape model of spinning asteroid *Kestrel-9* & pick a safe sample site | NASA OSIRIS-REx (Bennu) & Hayabusa2 |
-| **09** | **Lost in Communication** | 🔵 Advanced | Diagnose deep-space blackout geometry & forecast the next relay window | NASA Deep Space Network, MRO & TDRS |
-| **10** | **The Invisible Traffic** | 🔴 Capstone | Assess orbital debris conjunction odds & balance avoidance fuel vs. risk | NASA CARA & Orbital Debris Program |
-| **★** | **Xploration: Mission Control** | 🟣 Exclusive Mode | Full 3D spacecraft builder, 4 flight roles, Go/No-Go poll, delayed radio ops & NASA fault diagnostics (6 missions) | Spacecraft systems, DSN & real fault postmortems |
+| # | Act | Mission | Difficulty | Domain & Scenario | NASA Science Grounding |
+| :-: | :--- | :--- | :---: | :--- | :--- |
+| **01** | Act I · Foundations | **First Day on Mars** | 🟢 Beginner | Calibrate Aster Base O₂, water recycler & greenhouse before Martian nightfall | Mars atmosphere, ECLSS, space crops |
+| **02** | Act I · Foundations | **Greenhouse & Water Loop** | 🟢 Beginner | Close the loop between hydroponic bio-dome transpiration, greywater & LED power | NASA Veggie (`VEG-04`), hydroponics & ECLSS |
+| **03** | Act II · Field Ops | **Power Crisis** | 🟡 Intermediate | Survive a Martian dust storm cutting solar power & thermal regulation | Martian dust storms, thermal control |
+| **04** | Act II · Field Ops | **The Silent Killer: Dust** | 🟡 Intermediate | Analyze rover telemetry & atmospheric dust opacity (τ) to save a scout rover | Opportunity & InSight solar dust studies |
+| **05** | Act II · Field Ops | **The Invisible Storm** | 🟡 Intermediate | Cross-check conflicting space-weather sensors & time Safe Mode for a solar flare | NASA CCMC DONKI & energetic particles |
+| **06** | Act II · Field Ops | **The Hidden Ice** | 🟡 Intermediate | Prospect for water ice in permanently shadowed Lunar South Pole craters | NASA LRO, LCROSS & SOFIA lunar ice |
+| **07** | Act III · Advanced Ops | **Oxygen Emergency** | 🟠 Interm.–Adv. | Diagnose a slow airlock manifold leak, isolate bulkheads & seal permanently | Cabin pressure & ECLSS leak response |
+| **08** | Act III · Advanced Ops | **The Unstable Visitor** | 🔵 Advanced | Build a 3D shape model of spinning asteroid *Kestrel-9* & pick a safe sample site | NASA OSIRIS-REx (Bennu) & Hayabusa2 |
+| **09** | Act III · Advanced Ops | **Canyon Rover Rescue** | 🔵 Advanced | Extract a shadowed canyon rover across a 14-minute Earth light delay via AutoNav | Perseverance Enhanced AutoNav & light delay |
+| **10** | Act III · Advanced Ops | **Lost in Communication** | 🔵 Advanced | Diagnose deep-space blackout geometry & forecast the next relay window | NASA Deep Space Network, MRO & TDRS |
+| **11** | Act IV · Capstone | **The Invisible Traffic** | 🔴 Capstone | Assess orbital debris conjunction odds & balance avoidance fuel vs. risk | NASA CARA & Orbital Debris Program |
+| **12** | Act IV · Capstone | **Mars Survival Challenge** | 🔴 Capstone | Grand Finale: coordinate all 6 systems through simultaneous radiation, power & water alerts | Solar particle shielding & Earth comms |
+| **★** | Exclusive Mode | **Xploration: Mission Control** | 🟣 Exclusive | Full 3D spacecraft builder, 4 flight roles, Go/No-Go poll, delayed radio ops & NASA fault diagnostics (6 missions) | Spacecraft systems, DSN & real fault postmortems |
 
 <img src="./docs/mission-divider.svg" alt="" width="100%" />
 
