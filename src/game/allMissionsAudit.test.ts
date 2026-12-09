@@ -31,9 +31,30 @@ afterEach(() => {
 describe('Full Mission Audit — Sequence, Data Integrity & Playthrough', () => {
   const campaignLevels = MISSION_LEVELS.filter((l) => l.id !== XPLORATION_MISSION_ID);
 
-  it('has strictly consecutive campaign levels 1..10 with unique IDs and valid metadata', () => {
-    expect(campaignLevels).toHaveLength(10);
-    expect(campaignLevels.map((l) => l.levelNumber)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  it('has strictly consecutive campaign levels 1..12 ordered by difficulty progression with unique IDs and valid metadata', () => {
+    expect(campaignLevels).toHaveLength(12);
+    expect(campaignLevels.map((l) => l.levelNumber)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
+    ]);
+
+    const difficultyRank: Record<string, number> = {
+      Beginner: 1,
+      Intermediate: 2,
+      'Intermediate–Advanced': 3,
+      Advanced: 4,
+      Capstone: 5,
+    };
+
+    for (let i = 1; i < campaignLevels.length; i += 1) {
+      const prevRank = difficultyRank[campaignLevels[i - 1].difficulty];
+      const currRank = difficultyRank[campaignLevels[i].difficulty];
+      expect(prevRank, `Unknown difficulty: ${campaignLevels[i - 1].difficulty}`).toBeDefined();
+      expect(currRank, `Unknown difficulty: ${campaignLevels[i].difficulty}`).toBeDefined();
+      expect(
+        currRank,
+        `Mission ${campaignLevels[i].levelNumber} (${campaignLevels[i].title}, ${campaignLevels[i].difficulty}) is easier than previous mission ${campaignLevels[i - 1].title} (${campaignLevels[i - 1].difficulty})`,
+      ).toBeGreaterThanOrEqual(prevRank);
+    }
 
     const levelIds = new Set<string>();
     const eventIds = new Set<string>();
@@ -92,7 +113,7 @@ describe('Full Mission Audit — Sequence, Data Integrity & Playthrough', () => 
     }
   });
 
-  it('plays through all 10 campaign missions sequentially 1 -> 10 with clean unlocks and zero crashes', async () => {
+  it('plays through all 12 campaign missions sequentially 1 -> 12 with clean unlocks and zero crashes', async () => {
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
       value: new MemoryStorage(),
@@ -135,7 +156,7 @@ describe('Full Mission Audit — Sequence, Data Integrity & Playthrough', () => 
       }
     }
 
-    expect(useGameStore.getState().completedLevelIds).toHaveLength(10);
+    expect(useGameStore.getState().completedLevelIds).toHaveLength(12);
   });
 
   it('verifies all 6 Xploration Mission Control objectives are winnable at 100% science within recommended budget', () => {
