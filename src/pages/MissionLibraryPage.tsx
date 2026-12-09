@@ -109,15 +109,16 @@ export function MissionLibraryPage() {
           </div>
         </div>
         <div className="exclusive-mission__body">
-          <span className="eyebrow">SOLO MARS RELAY SIMULATOR</span>
+          <span className="eyebrow">3D SPACECRAFT BUILDER &amp; MISSION CONTROL</span>
           <h2 id="exclusive-mission-title">Xploration</h2>
           <p>
-            Design a Mars relay, launch it, and troubleshoot a lost rover
-            signal in this original mission built into Aster Base.
+            Plan it. Build it. Launch it. Find out why it broke. Assemble a live
+            3D spacecraft across 4 Mission Control roles, poll Go/No-Go, run
+            delayed deep-space radio ops, and debug real NASA fault cards.
           </p>
           <div className="exclusive-mission__meta" aria-label="Mission details">
-            <span>SINGLE PLAYER</span>
-            <span>PLAN · BUILD · LAUNCH</span>
+            <span>SOLO · PASS &amp; PLAY</span>
+            <span>PLAN · BUILD · LAUNCH · DEBRIEF</span>
           </div>
           <button
             className="card-button exclusive-mission__launch"
