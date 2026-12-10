@@ -188,13 +188,31 @@ export function OrbitIcon({ size, className, title }: IconProps) {
   )
 }
 
+export function WaterDropIcon({ size, className, title }: IconProps) {
+  return (
+    <svg {...base(size, className, title)}>
+      <path d="M8 1.8C6 4.8 3.5 7.4 3.5 10a4.5 4.5 0 0 0 9 0c0-2.6-2.5-5.2-4.5-8.2Z" />
+      <path d="M6.2 10.6a1.8 1.8 0 0 0 1.8 1.6" />
+    </svg>
+  )
+}
+
+export function ThermometerIcon({ size, className, title }: IconProps) {
+  return (
+    <svg {...base(size, className, title)}>
+      <path d="M6.5 9.2V3.5a1.5 1.5 0 0 1 3 0v5.7a2.8 2.8 0 1 1-3 0Z" />
+      <circle cx="8" cy="11.5" r="0.9" fill="currentColor" />
+    </svg>
+  )
+}
+
 const resourceGlyphs: Record<string, React.ReactNode> = {
-  oxygen: <>O₂</>,
-  water: <>H₂O</>,
+  oxygen: <OxygenIcon />,
+  water: <WaterDropIcon />,
   food: <LeafIcon />,
   energy: <SunIcon />,
   radiationProtection: <ShieldIcon />,
-  temperature: <SparkIcon />,
+  temperature: <ThermometerIcon />,
 }
 
 export function ResourceGlyph({ resourceKey }: { resourceKey: string }) {
