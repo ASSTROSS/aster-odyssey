@@ -58,8 +58,8 @@ Instead of treating a mistake as a dead end, every decision feeds into a complet
       Explore Aster Base in real time with <strong>Three.js & React Three Fiber</strong>. Navigate Martian terrain, habitats, solar arrays, greenhouse domes, and comms dishes with dynamic weather states (calm, dust storm, oxygen alert, radiation alert, restored).
     </td>
     <td width="50%" valign="top">
-      <h3>🤖 AstroBot AI Science Advisor</h3>
-      Ask <strong>AstroBot</strong> about space science, habitat systems, or mission hints at any time. Connects to an optional backend service (<code>POST /api/v1/ask-astro-bot</code>) and seamlessly falls back to a bundled, source-linked space-science knowledge corpus.
+      <h3>🤖 AstroBot AI 2.0 Copilot (EN / عربي)</h3>
+      Bilingual AI space copilot with <strong>Live Telemetry Diagnostics</strong>, cascading risk prediction, <strong>Xploration Spacecraft Audits</strong>, <strong>Voice Mic &amp; Read-Aloud</strong>, an interactive <strong>Space AI Quiz</strong>, and a built-in Vercel Gemini Serverless API (<code>POST /api/v1/ask-astro-bot</code>) with instant NASA knowledge fallback.
     </td>
   </tr>
   <tr>
