@@ -369,15 +369,15 @@ Rules:
       },
     });
 
-    const candidateEndpoints = [
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
-      ...(apiKey.startsWith('AQ.')
-        ? ['https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent']
-        : []),
+    const candidateModels = [
+      'gemini-3.5-flash-lite',
+      'gemini-3-flash-preview',
+      'gemini-2.5-flash',
     ];
 
     try {
-      for (const endpoint of candidateEndpoints) {
+      for (const modelId of candidateModels) {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent`;
         const geminiRes = await fetch(endpoint, {
           method: 'POST',
           headers: {
@@ -405,7 +405,7 @@ Rules:
         if (typeof parsed.answer === 'string' && parsed.answer.trim().length > 0) {
           return new Response(
             JSON.stringify({
-              provider: 'gemini-2.5-flash',
+              provider: modelId,
               answer: parsed.answer,
               sources: validSources.length > 0 ? validSources : DEFAULT_NASA_SOURCES,
               jargon: Array.isArray(parsed.jargon) ? parsed.jargon.slice(0, 3) : [],
