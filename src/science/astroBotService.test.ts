@@ -295,4 +295,61 @@ describe('AstroBot AI 2.0 Copilot upgrades', () => {
     expect(garbledAr.answer).toMatch(/هل تقصد/)
     expect(garbledAr.followUps?.length).toBeGreaterThanOrEqual(3)
   })
+
+  it('escalates unfamiliar open-knowledge questions to /api/v1/ask-astro-bot instead of repeating canned fallbacks', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        answer:
+          'الأمير سلطان بن سلمان آل سعود هو أول رائد فضاء عربي ومسلم، شارك في مهمة مكوك الفضاء ديسكفري STS-51-G عام 1985.',
+        sources: [
+          {
+            title: 'سلطان بن سلمان آل سعود',
+            dataset: 'الموسوعة العلمية المفتوحة (ويكيبيديا)',
+            url: 'https://ar.wikipedia.org/wiki/%D8%B3%D9%84%D8%B7%D8%A7%D9%86_%D8%A8%D9%86_%D8%B3%D9%84%D9%85%D8%A7%D9%86_%D8%A2%D9%84_%D8%B3%D8%B9%D9%88%D8%AF',
+          },
+        ],
+        jargon: ['STS-51-G: مهمة مكوك الفضاء ديسكفري عام 1985'],
+        followUps: ['احكيلي عن: هزاع المنصوري', 'احكيلي عن: سلطان النيادي'],
+      }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const res = await askAstroBot('من هو أول رائد فضاء عربي؟')
+    expect(fetchMock).toHaveBeenCalled()
+    expect(res.backend).toBe('connected-service')
+    expect(res.language).toBe('ar')
+    expect(res.answer).toMatch(/سلطان بن سلمان/)
+    expect(res.sources[0]?.url).toContain('wikipedia.org')
+    expect(res.followUps?.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('uses conversation history for follow-ups ("اشرحلي اكتر") and avoids repeating the same fallback or answer', async () => {
+    useOfflineBackend()
+
+    const firstMars = await askAstroBot('احكيلي عن المريخ وحرارته وجاذبيته')
+    expect(firstMars.answer).toMatch(/225|38%/)
+
+    const followUp = await askAstroBot('اشرحلي اكتر', 'Mars Base Aster Alpha', {
+      language: 'ar',
+      history: [
+        { sender: 'cadet', text: 'احكيلي عن المريخ وحرارته وجاذبيته' },
+        { sender: 'bot', text: firstMars.answer },
+      ],
+    })
+    expect(followUp.language).toBe('ar')
+    expect(followUp.answer).not.toBe(firstMars.answer)
+    expect(followUp.sources.length).toBeGreaterThan(0)
+
+    // Two different unrecognized offline Arabic prompts must dynamically rotate topics from KNOWLEDGE_AR
+    const miss1 = await askAstroBot('كشخسبت قظضصث')
+    const miss2 = await askAstroBot('ضصثقف غعهخحج', 'Mars Base Aster Alpha', {
+      language: 'ar',
+      history: [
+        { sender: 'cadet', text: 'كشخسبت قظضصث' },
+        { sender: 'bot', text: `${miss1.answer} ${(miss1.followUps ?? []).join(' ')}` },
+      ],
+    })
+    expect(miss1.followUps).not.toEqual(miss2.followUps)
+  })
 })

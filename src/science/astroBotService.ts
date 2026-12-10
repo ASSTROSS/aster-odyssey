@@ -1772,22 +1772,290 @@ function extractRelevantJargon(text: string, language: BotLanguage = 'en'): stri
   return found.slice(0, 3)
 }
 
-/**
- * Ask AstroBot AI 2.0 with seamless hybrid fallback:
- * 1. Tries the connected Vercel AI Serverless Service at /api/v1/ask-astro-bot (Gemini LLM + NASA grounding).
- * 2. If offline/unconfigured or unsourced, uses the bilingual Client AI Copilot + NASA source library + Live Telemetry Diagnostics.
- */
-export async function askAstroBot(
-  question: string,
-  missionContext: string = 'Mars Base Aster Alpha',
-  options?: AskAstroBotOptions,
-): Promise<BotResponse> {
-  const detectedLang: BotLanguage = options?.language ?? (hasArabic(question) ? 'ar' : 'en')
+function asksForMoreDetails(text: string): boolean {
+  const norm = normalizeForMatching(text)
+  const wordCount = norm.split(/\s+/).filter(Boolean).length
+  if (wordCount > 6) return false
+  return [
+    'tell me more',
+    'explain more',
+    'more details',
+    'go deeper',
+    'continue',
+    'elaborate',
+    'more info',
+    'anything else',
+    'what else',
+    'اشرح اكتر',
+    'اشرحلي اكتر',
+    'تفاصيل اكتر',
+    'كمل',
+    'قولي اكتر',
+    'معلومات اكتر',
+    'وضح اكتر',
+    'ايه تاني',
+    'المزيد',
+    'اكثر',
+    'اكتر',
+  ].some((kw) => containsKeyword(text, kw))
+}
 
-  // 1. Try connected Vercel AI service. Unsourced answers are never accepted.
+function getRecentBotTexts(history?: BotHistoryTurn[]): string[] {
+  if (!history || history.length === 0) return []
+  return history
+    .filter((h) => h.sender === 'bot' && h.text.trim().length > 0)
+    .slice(-5)
+    .map((h) => normalizeForMatching(h.text))
+}
+
+function wasRecentlyAnswered(candidateAnswer: string, history?: BotHistoryTurn[]): boolean {
+  const recentBots = getRecentBotTexts(history)
+  if (recentBots.length === 0) return false
+  const normCandidate = normalizeForMatching(candidateAnswer)
+  if (normCandidate.length < 24) return false
+  const probe = normCandidate.slice(0, Math.min(72, normCandidate.length))
+  return recentBots.some((prev) => prev.includes(probe))
+}
+
+function extractRecentTopicContext(history?: BotHistoryTurn[]): string {
+  if (!history || history.length === 0) return ''
+  const recent = history.slice(-4)
+  const lastCadet = [...recent].reverse().find((h) => h.sender === 'cadet' && !asksForMoreDetails(h.text))
+  const lastBot = [...recent].reverse().find((h) => h.sender === 'bot')
+  return `${lastCadet?.text ?? ''} ${(lastBot?.text ?? '').slice(0, 180)}`.trim()
+}
+
+function synthesizeKbAnswer(
+  hits: SearchHit[],
+  query: string,
+  language: BotLanguage,
+  history?: BotHistoryTurn[],
+): string {
+  const top = hits[0]
+  const recentBots = getRecentBotTexts(history)
+  const rawTokens = normalizeForMatching(query).split(/\s+/).filter(Boolean)
+  const queryStems = rawTokens
+    .map((t) => (hasArabic(t) ? stemArabicToken(t) : t))
+    .filter((t) => (hasArabic(t) ? t.length >= 2 && !ARABIC_STOP_WORDS.has(t) : t.length >= 3 && !ENGLISH_STOP_WORDS.has(t)))
+
+  const wantsNumber = /(?:كم|كام|متي|متى|عدد|مسافه|حراره|سرعه|how many|how much|how far|how long|when|distance|temperature|speed)/i.test(query)
+  const wantsReason = /(?:ليه|لماذا|سبب|why|reason|cause)/i.test(query)
+  const wantsMethod = /(?:ازاي|كيف|طريقه|how|work|process)/i.test(query)
+
+  const rankSentences = (docText: string, maxPick: number) => {
+    const sentences = docText
+      .split(/(?<=[.!?؟])\s+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 18)
+    if (sentences.length <= maxPick) return sentences
+
+    const scored = sentences.map((sentence, idx) => {
+      const normSent = normalizeForMatching(sentence)
+      const sentStems = normSent.split(/\s+/).map((t) => (hasArabic(t) ? stemArabicToken(t) : t))
+      let score = idx === 0 ? 1.2 : 0.4
+      for (const qt of queryStems) {
+        if (sentStems.some((st) => st === qt || (qt.length >= 4 && st.includes(qt)))) {
+          score += 3.2
+        } else if (sentStems.some((st) => fuzzyTokenSimilarity(qt, st) >= 0.78)) {
+          score += 1.6
+        }
+      }
+      if (wantsNumber && /\d/.test(sentence)) score += 2.2
+      if (wantsReason && /(?:لأن|بسبب|نتيجة|because|since|causes|due to)/i.test(sentence)) score += 2.0
+      if (wantsMethod && /(?:يستخدم|تستخدم|يعمل|عن طريق|خلال|uses|works|through|by\s)/i.test(sentence)) score += 1.6
+
+      // Penalize sentences already shown to the cadet in recent conversation turns
+      const probe = normSent.slice(0, Math.min(55, normSent.length))
+      if (probe.length > 16 && recentBots.some((prev) => prev.includes(probe))) {
+        score -= 6
+      }
+      return { sentence, idx, score }
+    })
+
+    const picked = scored
+      .sort((a, b) => b.score - a.score)
+      .slice(0, maxPick)
+      .sort((a, b) => a.idx - b.idx)
+      .map((x) => x.sentence)
+
+    return picked
+  }
+
+  const primarySentences = rankSentences(top.doc.text, 3)
+  let combined = primarySentences.join(' ')
+
+  // If a second distinct KB document adds strong complementary evidence, weave in its sharpest sentence
+  if (hits.length > 1 && hits[1].score >= Math.max(5.5, top.score * 0.65) && hits[1].doc.title !== top.doc.title) {
+    const extraSentences = rankSentences(hits[1].doc.text, 1)
+    if (extraSentences[0] && combined.length + extraSentences[0].length < 560) {
+      combined = `${combined} ${extraSentences[0]}`
+    }
+  }
+
+  return language === 'ar'
+    ? `${combined} (المصدر: ${top.doc.source}).`
+    : `${combined} Source: ${top.doc.source}.`
+}
+
+function buildDynamicKbFollowUps(
+  hits: SearchHit[],
+  language: BotLanguage,
+  history?: BotHistoryTurn[],
+): string[] {
+  const recentBots = getRecentBotTexts(history)
+  const suggestions: string[] = []
+
+  for (const hit of hits.slice(1)) {
+    const q = formatDocQuestion(hit.enDoc, hit.arDoc, language)
+    if (!suggestions.includes(q)) suggestions.push(q)
+  }
+
+  // Fill remaining slots with fresh unseen related KB documents near the top hit's topic
+  const topIndex = hits[0] ? KNOWLEDGE.findIndex((d) => d.title === hits[0].enDoc.title) : 0
+  for (let offset = 1; offset <= 12 && suggestions.length < 3; offset += 1) {
+    const idx = (Math.max(0, topIndex) + offset * 7) % KNOWLEDGE.length
+    const enDoc = KNOWLEDGE[idx]
+    const arDoc = KNOWLEDGE_AR[idx]
+    const q = formatDocQuestion(enDoc, arDoc, language)
+    const normTitle = normalizeForMatching(language === 'ar' && arDoc ? arDoc.title : enDoc.title)
+    if (!suggestions.includes(q) && !recentBots.some((prev) => prev.includes(normTitle.slice(0, 24)))) {
+      suggestions.push(q)
+    }
+  }
+
+  return suggestions.slice(0, 3)
+}
+
+/**
+ * Relaxed semantic & bigram search across all 92 NASA/CSA documents when exact search missed,
+ * strictly guarding against unrelated nonsense or pure stopwords.
+ */
+function searchSoftSemanticKnowledge(
+  query: string,
+  language: BotLanguage,
+  history?: BotHistoryTurn[],
+): SearchHit[] {
+  const rawTokens = normalizeForMatching(query).split(/\s+/).filter(Boolean)
+  const queryTokens = rawTokens
+    .map((t) => (hasArabic(t) ? stemArabicToken(t) : t))
+    .filter((t) => {
+      if (hasArabic(t)) return t.length >= 3 && !ARABIC_STOP_WORDS.has(t) && !FUZZY_GENERIC_TOKENS.has(t)
+      return t.length >= 4 && !ENGLISH_STOP_WORDS.has(t) && !FUZZY_GENERIC_TOKENS.has(t)
+    })
+
+  if (queryTokens.length === 0) return []
+  const recentBots = getRecentBotTexts(history)
+
+  const scored: SearchHit[] = KNOWLEDGE.map((enDoc, idx) => {
+    const arDoc = KNOWLEDGE_AR[idx]
+    const localizedDoc: KnowledgeDoc =
+      language === 'ar' && arDoc
+        ? { title: arDoc.title, source: arDoc.source, url: arDoc.url, text: arDoc.text }
+        : enDoc
+
+    const candidateTokens = Array.from(
+      new Set([
+        ...normalizeForMatching(enDoc.title).split(/\s+/),
+        ...normalizeForMatching(enDoc.text).split(/\s+/),
+        ...(arDoc ? normalizeArabicStems(arDoc.title) : []),
+        ...(arDoc ? arDoc.keywords.flatMap((k) => normalizeArabicStems(k)) : []),
+        ...(arDoc ? normalizeArabicStems(arDoc.text) : []),
+      ]),
+    ).filter((w) => w.length >= 3)
+
+    let score = 0
+    let matched = 0
+    let strongHits = 0
+    for (const qt of queryTokens) {
+      let bestSim = 0
+      for (const ct of candidateTokens) {
+        if (ct === qt) {
+          bestSim = 1
+          break
+        }
+        if (qt.length >= 4 && ct.includes(qt)) {
+          bestSim = Math.max(bestSim, 0.9)
+        } else {
+          const sim = fuzzyTokenSimilarity(qt, ct)
+          if (sim > bestSim) bestSim = sim
+        }
+      }
+      if (bestSim >= 0.8) {
+        matched += 1
+        score += bestSim * 4.5
+        if (bestSim >= 0.88) strongHits += 1
+      }
+    }
+
+    const coverage = matched / queryTokens.length
+    const passes =
+      queryTokens.length === 1
+        ? strongHits >= 1 && score >= 4.0
+        : matched >= 2 && coverage >= 0.5 && strongHits >= 1
+
+    // Mild diversity penalty if this document was just served in the previous turn
+    const normTitle = normalizeForMatching(localizedDoc.title)
+    const repeatPenalty = recentBots.some((prev) => prev.includes(normTitle.slice(0, 22))) ? 2.5 : 0
+
+    return {
+      enDoc,
+      arDoc,
+      doc: localizedDoc,
+      score: passes ? Math.max(0, score - repeatPenalty) : 0,
+      titleOrKeywordHits: strongHits,
+      matchedRatio: coverage,
+    }
+  })
+    .filter((h) => h.score > 0)
+    .sort((a, b) => b.score - a.score)
+
+  return scored.slice(0, 3)
+}
+
+function pickDynamicUnseenKbSuggestions(
+  query: string,
+  missionContext: string,
+  language: BotLanguage,
+  history?: BotHistoryTurn[],
+  count = 4,
+): string[] {
+  const recentBots = getRecentBotTexts(history)
+  const seedStr = `${query}|${missionContext}|${history?.length ?? 0}`
+  let hash = 0
+  for (let i = 0; i < seedStr.length; i += 1) {
+    hash = (hash * 31 + seedStr.charCodeAt(i)) >>> 0
+  }
+
+  const picked: string[] = []
+  const total = KNOWLEDGE.length
+  const step = 13 // coprime with 92 so every rotation covers distinct NASA domains
+
+  for (let attempt = 0; attempt < total && picked.length < count; attempt += 1) {
+    const idx = (hash + attempt * step) % total
+    const enDoc = KNOWLEDGE[idx]
+    const arDoc = KNOWLEDGE_AR[idx]
+    const questionStr = formatDocQuestion(enDoc, arDoc, language)
+    const normTitle = normalizeForMatching(language === 'ar' && arDoc ? arDoc.title : enDoc.title)
+    const alreadyShown = recentBots.some(
+      (prev) => prev.includes(normTitle.slice(0, Math.min(24, normTitle.length))),
+    )
+    if (!alreadyShown && !picked.includes(questionStr)) {
+      picked.push(questionStr)
+    }
+  }
+
+  return picked
+}
+
+async function queryConnectedAiBackend(
+  question: string,
+  missionContext: string,
+  detectedLang: BotLanguage,
+  options?: AskAstroBotOptions,
+): Promise<BotResponse | null> {
   try {
     const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), 6500)
+    const timeoutId = setTimeout(() => controller.abort(), 7000)
 
     const res = await fetch('/api/v1/ask-astro-bot', {
       method: 'POST',
@@ -1805,40 +2073,126 @@ export async function askAstroBot(
 
     clearTimeout(timeoutId)
 
-    if (res.ok) {
-      const data = await res.json()
-      const sources = Array.isArray(data.sources)
-        ? data.sources.filter(
-            (source: BotSource) =>
-              source && typeof source.title === 'string' && /^https:\/\//.test(source.url),
-          )
-        : []
-      if (typeof data.answer !== 'string' || data.answer.trim().length === 0 || sources.length === 0) {
-        throw new Error('Connected service returned an answer without usable sources')
-      }
-      const detectedBadge = detectBadgeForQuery(`${question} ${data.answer || ''}`)
-      return {
-        answer: data.answer,
-        sources,
-        jargon: Array.isArray(data.jargon) ? data.jargon : [],
-        followUps: Array.isArray(data.followUps) ? data.followUps.slice(0, 3) : undefined,
-        confidence: 'high',
-        language: detectedLang,
-        backend: 'connected-service',
-        unlockedBadgeId: detectedBadge,
-      }
+    if (!res.ok) return null
+    const data = await res.json()
+    const sources = Array.isArray(data.sources)
+      ? data.sources.filter(
+          (source: BotSource) =>
+            source && typeof source.title === 'string' && /^https:\/\//.test(source.url),
+        )
+      : []
+    if (typeof data.answer !== 'string' || data.answer.trim().length === 0 || sources.length === 0) {
+      return null
+    }
+    const detectedBadge = detectBadgeForQuery(`${question} ${data.answer || ''}`)
+    return {
+      answer: data.answer,
+      sources,
+      jargon: Array.isArray(data.jargon) ? data.jargon : [],
+      followUps: Array.isArray(data.followUps) ? data.followUps.slice(0, 3) : undefined,
+      confidence: 'high',
+      language: detectedLang,
+      backend: 'connected-service',
+      unlockedBadgeId: detectedBadge,
     }
   } catch {
-    // Backend offline or API key not configured — fall through seamlessly to upgraded Client AI Copilot
+    return null
+  }
+}
+
+function isPersonOrEntityLookup(text: string): boolean {
+  return /(?:^|\s)(?:من\s+هو|من\s+هي|مين\s+هو|مين\s+هي|مين\s+اول|من\s+اول|who\s+is|who\s+was|who\s+invented|who\s+discovered)(?:\s|$)/i.test(
+    normalizeForMatching(text),
+  )
+}
+
+const GENERAL_COVERAGE_IGNORE = new Set([
+  // Broad domain nouns and generic verbs that shouldn't force a mismatch when the entry IS about the topic
+  'space', 'mars', 'moon', 'earth', 'planet', 'planets', 'star', 'stars', 'sun', 'solar',
+  'astronaut', 'astronauts', 'mission', 'missions', 'nasa', 'system', 'systems', 'work',
+  'works', 'make', 'makes', 'made', 'grow', 'protect', 'protects', 'difference', 'between',
+  'فضاء', 'مريخ', 'قمر', 'ارض', 'كوكب', 'كواكب', 'نجم', 'نجوم', 'شمس', 'شمسي', 'شمسيه',
+  'رائد', 'رواد', 'مهمه', 'مهمات', 'ناسا', 'نظام', 'انظمه', 'يعمل', 'تعمل', 'صنع', 'نصنع',
+  'تصنع', 'اصنع', 'تحمي', 'بتحمي', 'يحمي', 'فرق', 'مختلف', 'مختلفه', 'حوالين', 'حول', 'عن',
+  'ازاي', 'ليه', 'ايه', 'كيف', 'لماذا', 'ما', 'من', 'مين',
+])
+
+function textCoversSpecificQuery(corpusText: string, question: string): boolean {
+  const rawTokens = normalizeForMatching(question).split(/\s+/).filter(Boolean)
+  const specificTokens = rawTokens
+    .map((t) => (hasArabic(t) ? stemArabicToken(t) : t))
+    .filter((t) => {
+      if (hasArabic(t)) {
+        return t.length >= 2 && !ARABIC_STOP_WORDS.has(t) && !GENERAL_COVERAGE_IGNORE.has(t)
+      }
+      return t.length >= 3 && !ENGLISH_STOP_WORDS.has(t) && !GENERAL_COVERAGE_IGNORE.has(t)
+    })
+
+  if (specificTokens.length === 0) return !isPersonOrEntityLookup(question)
+
+  const corpusEn = normalizeForMatching(corpusText)
+  const corpusArStems = normalizeArabicStems(corpusText)
+
+  let covered = 0
+  for (const qt of specificTokens) {
+    if (hasArabic(qt)) {
+      if (
+        corpusArStems.some(
+          (st) => st === qt || (qt.length >= 3 && (st.includes(qt) || qt.includes(st))),
+        )
+      ) {
+        covered += 1
+      }
+    } else if (corpusEn.includes(qt)) {
+      covered += 1
+    }
   }
 
-  // 1.5 Conversational greetings, identity, and game-guide intents (both Arabic & English)
+  const ratio = covered / specificTokens.length
+  if (isPersonOrEntityLookup(question)) {
+    return ratio >= 0.75
+  }
+  return ratio >= 0.5
+}
+
+function generalEntryCoversSpecificQuery(
+  entry: GeneralKnowledgeEntry,
+  question: string,
+): boolean {
+  const entryCorpus = [
+    entry.title,
+    entry.arabicTitle ?? '',
+    entry.answer,
+    entry.arabicAnswer ?? '',
+    ...entry.keywords,
+    ...(entry.arabicKeywords ?? []),
+  ].join(' ')
+  return textCoversSpecificQuery(entryCorpus, question)
+}
+
+/**
+ * Ask AstroBot AI 2.0 with seamless hybrid intelligence:
+ * 1. Instant bilingual NASA/CSA 92-document KB with sentence-level synthesis, conversation memory & anti-repetition.
+ * 2. Smart typo prediction ("Did you mean...?") for misspelled Arabic & English space queries.
+ * 3. Live Open-Knowledge Escalation via /api/v1/ask-astro-bot (Gemini 2.5 Flash or Zero-Key Bilingual Wikipedia + NASA Library)
+ *    for ANY question outside the local KB — never repeating canned fallbacks!
+ * 4. Offline relaxed semantic KB synthesis + dynamic non-repeating KB topic navigator.
+ */
+export async function askAstroBot(
+  question: string,
+  missionContext: string = 'Mars Base Aster Alpha',
+  options?: AskAstroBotOptions,
+): Promise<BotResponse> {
+  const detectedLang: BotLanguage = options?.language ?? (hasArabic(question) ? 'ar' : 'en')
+
+  // 1. Conversational greetings, gratitude, non-repeating space facts, and game-guide intents
   if (asksForGreetingOrIdentity(question)) {
+    const dynamicFollowUps = pickDynamicUnseenKbSuggestions(question, missionContext, detectedLang, options?.history, 3)
     return {
       answer:
         detectedLang === 'ar'
-          ? 'أهلاً بك يا بطل في Aster Odyssey! أنا AstroBot AI 2.0 — مساعدك الذكي للفضاء وهندسة المهمات. أقدر أجاوبك بالعربي أو الإنجليزي عن المريخ، الأكسجين، الزراعة المائية، الصواريخ، الثقوب السوداء، أشخّص موارد قاعدتك لايف، أراجع مركبتك في Xploration، وأعملك تحدي Space Quiz! تحب نبدأ بإيه؟'
-          : 'Welcome aboard Aster Odyssey! I am AstroBot AI 2.0 — your bilingual NASA-grounded space engineering copilot. Ask me anything about Mars, life support, rockets, black holes, run a Live Base Diagnosis, audit your Xploration spacecraft, or try the Space AI Quiz!',
+          ? 'أهلاً بك يا بطل في Aster Odyssey! أنا AstroBot AI 2.0 — مساعدك الذكي للفضاء والعلوم. اسألني أي سؤال بالعربي أو الإنجليزي عن المريخ، الفضاء، الفيزياء، الصواريخ، أو حتى أي موضوع علمي عام، وكمان أقدر أشخّص موارد قاعدتك لايف وأراجع مركبتك في Xploration!'
+          : 'Welcome aboard Aster Odyssey! I am AstroBot AI 2.0 — your bilingual NASA-grounded space & science copilot. Ask me anything about Mars, life support, rockets, black holes, or open science questions, run a Live Base Diagnosis, or audit your Xploration spacecraft!',
       sources: [
         {
           title: detectedLang === 'ar' ? 'برنامج ناسا لاستكشاف المريخ' : 'NASA Mars Exploration Program',
@@ -1848,9 +2202,11 @@ export async function askAstroBot(
       ],
       jargon: [],
       followUps:
-        detectedLang === 'ar'
-          ? ['احكيلي عن المريخ وحرارته وجاذبيته', 'كيف نصنع الأكسجين على المريخ؟', 'ازاي ألعب اللعبة والمهمات؟']
-          : ['Tell me about Mars temperature & gravity', 'How does NASA make oxygen on Mars?', 'How do I play Aster Odyssey?'],
+        dynamicFollowUps.length >= 2
+          ? dynamicFollowUps
+          : detectedLang === 'ar'
+            ? ['احكيلي عن المريخ وحرارته وجاذبيته', 'كيف نصنع الأكسجين على المريخ؟', 'ازاي ألعب اللعبة والمهمات؟']
+            : ['Tell me about Mars temperature & gravity', 'How does NASA make oxygen on Mars?', 'How do I play Aster Odyssey?'],
       confidence: 'high',
       language: detectedLang,
       backend: 'client-kb',
@@ -1858,11 +2214,12 @@ export async function askAstroBot(
   }
 
   if (asksForGratitudeOrFarewell(question)) {
+    const nextTopics = pickDynamicUnseenKbSuggestions(question, missionContext, detectedLang, options?.history, 3)
     return {
       answer:
         detectedLang === 'ar'
-          ? 'العفو يا قائد! سعيد جداً بمساعدتك في رحلة Aster Odyssey. أنا موجود دايماً لو حبيت تسأل عن أي موضوع فضائي، تشخّص موارد القاعدة، أو تكمّل تحدي الفضاء!'
-          : 'You are very welcome, Commander! Happy to help anytime on your Aster Odyssey journey — ask another space question, run a live base diagnosis, or try the AI Space Quiz whenever you are ready!',
+          ? 'العفو يا قائد! سعيد جداً بمساعدتك في رحلة Aster Odyssey. أنا موجود دايماً لو حبيت تسأل عن أي موضوع علمي أو فضائي جديد، تشخّص موارد القاعدة، أو تكمّل تحدي الفضاء!'
+          : 'You are very welcome, Commander! Happy to help anytime on your Aster Odyssey journey — ask any new space or science question, run a live base diagnosis, or try the AI Space Quiz whenever you are ready!',
       sources: [
         {
           title: detectedLang === 'ar' ? 'برنامج ناسا لاستكشاف الفضاء' : 'NASA Space Exploration',
@@ -1871,10 +2228,7 @@ export async function askAstroBot(
         },
       ],
       jargon: [],
-      followUps:
-        detectedLang === 'ar'
-          ? ['قولي معلومة فضائية مذهلة!', 'احكيلي عن القمر وأبولو 11', 'ما هو الثقب الأسود؟']
-          : ['Tell me a fun space fact!', 'Tell me about the Moon & Apollo 11', 'What is a black hole?'],
+      followUps: nextTopics,
       confidence: 'high',
       language: detectedLang,
       backend: 'client-kb',
@@ -1882,16 +2236,30 @@ export async function askAstroBot(
   }
 
   if (asksForRandomSpaceFact(question)) {
-    const factsAr = [
-      'معلومة فضائية مذهلة: يوم واحد على كوكب الزهرة أطول من سنته الكاملة! كما أن بركان «أوليمبوس مونس» على المريخ يرتفع نحو 21.9 كم — أي قرابة 3 أضعاف جبل إيفرست! وعلى محطة الفضاء الدولية يرى الرواد 16 شروقاً وغروباً للشمس كل يوم واحد لأنهم يدورون بسرعة 28,000 كم/ساعة!',
-      'معلومة فضائية مذهلة: الصوت لا ينتقل في فراغ الفضاء، لكن على سطح المريخ التقط ميكروفون روفر Perseverance أصوات الرياح المريخية الحقيقية (وهي نفسها اللي بتسمعها في لعبة Aster Odyssey)! كمان رواد الفضاء بيزيد طولهم نحو 5 سم مؤقتاً في الفضاء لأن العمود الفقري بيتمدد في انعدام الجاذبية!',
-    ]
-    const pick = factsAr[question.length % factsAr.length]
+    const factsPool =
+      detectedLang === 'ar'
+        ? [
+            'معلومة فضائية مذهلة: يوم واحد على كوكب الزهرة أطول من سنته الكاملة! كما أن بركان «أوليمبوس مونس» على المريخ يرتفع نحو 21.9 كم — أي قرابة 3 أضعاف جبل إيفرست!',
+            'معلومة فضائية مذهلة: الصوت لا ينتقل في فراغ الفضاء، لكن ميكروفون روفر Perseverance التقط أصوات الرياح المريخية الحقيقية (وهي نفسها التي تسمعها في Aster Odyssey)! كما يزيد طول رواد الفضاء بنحو 5 سم مؤقتاً في انعدام الجاذبية.',
+            'معلومة فضائية مذهلة: على محطة الفضاء الدولية يشاهد رواد الفضاء 16 شروقاً وغروباً للشمس كل يوم واحد لأنهم يدورون حول الأرض بسرعة 28,000 كم/ساعة!',
+            'معلومة فضائية مذهلة: ملعقة شاي واحدة فقط من مادة نجم نيوتروني تزن على الأرض أكثر من مليار طن — أي أكثر من وزن جبل إيفرست بالكامل!',
+            'معلومة فضائية مذهلة: آثار أقدام رواد فضاء أبولو على سطح القمر ستبقى محفوظة لملايين السنين لأن القمر بلا رياح ولا أمطار ولا غلاف جوي يمحوها!',
+            'معلومة فضائية مذهلة: كوكب المريخ يحتوي على أكبر أخدود في المجموعة الشمسية وهو «فاليس مارينيريس» بطول يتجاوز 4,000 كم — أي يعرض قارة كاملة!',
+          ]
+        : [
+            'Fun NASA Space Fact: A single day on Venus is longer than its entire year, and Mars’s Olympus Mons volcano rises 21.9 km—nearly 3x taller than Mount Everest!',
+            'Fun NASA Space Fact: While space itself is silent, NASA’s Perseverance rover recorded real Martian wind audio—and astronauts temporarily grow ~5 cm taller in microgravity as their spines decompress!',
+            'Fun NASA Space Fact: Astronauts aboard the International Space Station witness 16 sunrises and sunsets every 24 hours while orbiting Earth at 28,000 km/h!',
+            'Fun NASA Space Fact: One teaspoon of neutron-star matter would weigh over a billion tons on Earth—heavier than Mount Everest!',
+            'Fun NASA Space Fact: Apollo astronaut footprints on the Moon can survive for millions of years because the Moon has no wind, rain, or atmosphere to erode them!',
+          ]
+    const recentBots = getRecentBotTexts(options?.history)
+    const unseenFact =
+      factsPool.find((f) => !recentBots.some((prev) => prev.includes(normalizeForMatching(f).slice(0, 42)))) ??
+      factsPool[(question.length + (options?.history?.length ?? 0)) % factsPool.length]
+
     return {
-      answer:
-        detectedLang === 'ar'
-          ? pick
-          : 'Fun NASA Space Fact: A single day on Mars (one "Sol") lasts 24 hours and 39 minutes, Mars’s Olympus Mons volcano is nearly 3x taller than Mount Everest, and astronauts aboard the ISS watch 16 sunrises and sunsets every single day while orbiting at 28,000 km/h!',
+      answer: unseenFact,
       sources: [
         {
           title: detectedLang === 'ar' ? 'حقائق ناسا المذهلة عن المجموعة الشمسية' : 'NASA Solar System Exploration Facts',
@@ -1904,10 +2272,7 @@ export async function askAstroBot(
           ? 'SOL (اليوم المريخي): يوم واحد على المريخ ومدته 24 ساعة و39 دقيقة.'
           : 'SOL: One Martian day — 24 hours and 39 minutes.',
       ],
-      followUps:
-        detectedLang === 'ar'
-          ? ['احكيلي عن القمر وأبولو 11', 'كيف نشأ الكون بالانفجار العظيم؟', 'ما هي كواكب المجموعة الشمسية؟']
-          : ['Tell me about the Moon & Apollo 11', 'How did the Big Bang start the universe?', 'Tell me about our Solar System!'],
+      followUps: pickDynamicUnseenKbSuggestions(unseenFact, missionContext, detectedLang, options?.history, 3),
       confidence: 'high',
       language: detectedLang,
       backend: 'client-kb',
@@ -1940,6 +2305,49 @@ export async function askAstroBot(
       confidence: 'high',
       language: detectedLang,
       backend: 'client-kb',
+    }
+  }
+
+  // 1.75 Follow-up continuation intent ("Tell me more" / "اشرحلي اكتر") using conversation history!
+  if (asksForMoreDetails(question) && options?.history && options.history.length > 0) {
+    const topicContext = extractRecentTopicContext(options.history)
+    if (topicContext) {
+      const deeperHits = searchClientKnowledge(topicContext, detectedLang, 5)
+      const recentBots = getRecentBotTexts(options.history)
+      const freshHit =
+        deeperHits.find(
+          (h) => !recentBots.some((prev) => prev.includes(normalizeForMatching(h.doc.text).slice(0, 48))),
+        ) ?? deeperHits[0]
+
+      if (freshHit) {
+        const orderedHits = [freshHit, ...deeperHits.filter((h) => h.doc.title !== freshHit.doc.title)]
+        const deepAnswer = synthesizeKbAnswer(orderedHits, topicContext, detectedLang, options.history)
+        if (!wasRecentlyAnswered(deepAnswer, options.history)) {
+          return {
+            answer: deepAnswer,
+            sources: orderedHits.slice(0, 3).map((r) => ({
+              title: r.doc.title,
+              dataset: r.doc.source,
+              url: r.doc.url,
+            })),
+            jargon: extractRelevantJargon(`${topicContext} ${freshHit.enDoc.text} ${freshHit.doc.text}`, detectedLang),
+            followUps: buildDynamicKbFollowUps(orderedHits, detectedLang, options.history),
+            confidence: 'high',
+            language: detectedLang,
+            backend: 'client-kb',
+            unlockedBadgeId: detectBadgeForQuery(`${topicContext} ${freshHit.enDoc.text}`),
+          }
+        }
+      }
+
+      // If local KB has no unseen deeper doc, escalate follow-up to live connected AI / open-knowledge engine
+      const liveFollowUp = await queryConnectedAiBackend(
+        `${topicContext} — ${question}`,
+        missionContext,
+        detectedLang,
+        options,
+      )
+      if (liveFollowUp) return liveFollowUp
     }
   }
 
@@ -2011,7 +2419,7 @@ export async function askAstroBot(
     }
   }
 
-  // 3. Client-side NASA knowledge & bilingual NLU engine.
+  // 3. Client-side 92-doc NASA/CSA knowledge & bilingual NLU engine.
   const wantsLiveCurrent = asksForLiveCurrent(question)
   // Score every general knowledge topic by specificity (specific multi-word/domain keywords beat generic "mars"/"المريخ")
   const genericTerms = new Set(['mars', 'planet', 'space', 'مريخ', 'المريخ', 'كوكب', 'الفضاء'])
@@ -2032,7 +2440,7 @@ export async function askAstroBot(
     }
   }
 
-  const searchResults = searchClientKnowledge(question, detectedLang)
+  const searchResults = searchClientKnowledge(question, detectedLang, 4)
   const snapshotMatch = searchResults.find(
     (result) =>
       /saved snapshot/i.test(result.enDoc.title) ||
@@ -2054,20 +2462,13 @@ export async function askAstroBot(
   const pickFollowUps = (entry: GeneralKnowledgeEntry) =>
     entry.followUps ? entry.followUps[detectedLang] : undefined
 
-  const formatDocAnswer = (hit: SearchHit) => {
-    const cleanSentences = hit.doc.text
-      .split(/(?<=[.!?؟])\s+/)
-      .slice(0, 3)
-      .join(' ')
-    return detectedLang === 'ar'
-      ? `${cleanSentences} (المصدر: ${hit.doc.source}).`
-      : `${cleanSentences} Source: ${hit.doc.source}.`
-  }
+  const formatDocAnswer = (hits: SearchHit[]) =>
+    synthesizeKbAnswer(hits, question, detectedLang, options?.history)
 
   if (wantsLiveCurrent && snapshotMatch) {
     const disclaimer = detectedLang === 'ar' ? LIVE_DATA_UNAVAILABLE_AR : LIVE_DATA_UNAVAILABLE
     return {
-      answer: `${disclaimer} ${formatDocAnswer(snapshotMatch)}`,
+      answer: `${disclaimer} ${formatDocAnswer([snapshotMatch])}`,
       sources: [
         {
           title: snapshotMatch.doc.title,
@@ -2076,10 +2477,7 @@ export async function askAstroBot(
         },
       ],
       jargon: extractRelevantJargon(`${question} ${snapshotMatch.enDoc.text} ${snapshotMatch.doc.text}`, detectedLang),
-      followUps:
-        detectedLang === 'ar'
-          ? ['ما هي درجات التوهجات الشمسية A و B و C و M و X؟', 'كيف نحمي رواد المريخ من الإشعاع؟']
-          : ['What are solar flare classes A, B, C, M, and X?', 'How do Mars shelters block radiation?'],
+      followUps: buildDynamicKbFollowUps([snapshotMatch, ...searchResults.filter((r) => r !== snapshotMatch)], detectedLang, options?.history),
       confidence: 'high',
       language: detectedLang,
       backend: 'client-kb',
@@ -2119,26 +2517,30 @@ export async function askAstroBot(
   }
 
   // Prefer a razor-sharp deep NASA/CSA 92-document match over a generic summary whenever
-  // the deep KB hit matches specific title/curated terms strongly (e.g., Artemis II, Jezero Crater,
-  // Kp index, Solar Flare classes, OSD-476 Moon Soil, Why Food Tastes Different, BioSentinel, HiRISE).
+  // the deep KB hit matches specific title/curated terms strongly, OR when the generic answer was ALREADY sent!
   const topSearch = searchResults[0]
+  const generalAlreadyRepeated = Boolean(generalMatch && wasRecentlyAnswered(pickAnswer(generalMatch), options?.history))
   const preferDeepKb =
     Boolean(topSearch) &&
     (!generalMatch ||
+      generalAlreadyRepeated ||
       (topSearch.titleOrKeywordHits >= 1 &&
         topSearch.score >= 8 &&
         (bestGeneralScore <= 3 || topSearch.score >= bestGeneralScore * 2.4)))
 
-  // If generalMatch only matched a single generic word (like "mars"/"المريخ") while the rest of the
-  // query appears to be a typo (e.g. "mars tempratur" or "اكسجني على المريخ"), let the typo predictor
-  // handle it first so we predict the exact intended topic instead of a generic summary!
+  // If generalMatch only matched a single generic word (like "mars"/"المريخ") OR failed to cover
+  // specific entity/topic words in the user's question (e.g. "من هو أول رائد فضاء عربي؟" or "ما هو كوكب كيبلر؟"),
+  // do NOT hijack with a canned generic summary — let deep KB / live Open-Knowledge answer it properly!
+  const queryWordCount = normalizeForMatching(question).split(/\s+/).filter(Boolean).length
+  const generalCoversQuery = generalMatch ? generalEntryCoversSpecificQuery(generalMatch, question) : false
   const weakGenericOnlyMatch =
     Boolean(generalMatch) &&
-    bestGeneralScore <= 1 &&
-    normalizeForMatching(question).split(/\s+/).filter(Boolean).length >= 2 &&
-    predictCorrectedIntents(question, detectedLang).some((c) => c.score >= 0.78)
+    (!generalCoversQuery ||
+      (bestGeneralScore <= 1 &&
+        queryWordCount >= 2 &&
+        (predictCorrectedIntents(question, detectedLang).some((c) => c.score >= 0.78) || queryWordCount >= 3)))
 
-  if (generalMatch && !preferDeepKb && !weakGenericOnlyMatch) {
+  if (generalMatch && !preferDeepKb && !weakGenericOnlyMatch && !generalAlreadyRepeated) {
     return {
       answer: pickAnswer(generalMatch),
       sources: [
@@ -2157,8 +2559,25 @@ export async function askAstroBot(
     }
   }
 
-  if (searchResults.length > 0) {
-    const top = searchResults[0]
+  const topSearchCoversQuery =
+    searchResults.length > 0 &&
+    textCoversSpecificQuery(
+      `${searchResults[0].enDoc.title} ${searchResults[0].enDoc.text} ${searchResults[0].arDoc?.title ?? ''} ${searchResults[0].arDoc?.text ?? ''} ${(searchResults[0].arDoc?.keywords ?? []).join(' ')}`,
+      question,
+    )
+
+  if (searchResults.length > 0 && topSearchCoversQuery) {
+    // Anti-repetition: if top KB doc was already shown in recent turns, promote an unseen KB hit!
+    const recentBots = getRecentBotTexts(options?.history)
+    const unseenSearchHit = searchResults.find(
+      (r) => !recentBots.some((prev) => prev.includes(normalizeForMatching(r.doc.text).slice(0, 48))),
+    )
+    const orderedResults =
+      unseenSearchHit && unseenSearchHit !== searchResults[0]
+        ? [unseenSearchHit, ...searchResults.filter((r) => r !== unseenSearchHit)]
+        : searchResults
+    const top = orderedResults[0]
+
     // If key query words failed exact matching (likely a typo like "فوهه جيزبرو"),
     // let the typo predictor surface "Did you mean...?" alongside the answer.
     if (top.matchedRatio < 0.8 && top.score < 7) {
@@ -2175,9 +2594,9 @@ export async function askAstroBot(
           detectedLang,
         )
         return {
-          answer: `${didYouMeanHeader}\n\n${formatDocAnswer(top)}`,
+          answer: `${didYouMeanHeader}\n\n${formatDocAnswer(orderedResults)}`,
           didYouMean: best.suggestedQuestion,
-          sources: searchResults.map((r) => ({
+          sources: orderedResults.slice(0, 3).map((r) => ({
             title: r.doc.title,
             dataset: r.doc.source,
             url: r.doc.url,
@@ -2199,17 +2618,14 @@ export async function askAstroBot(
     const detectedBadge = detectBadgeForQuery(`${question} ${top.enDoc.text}`)
 
     return {
-      answer: formatDocAnswer(top),
-      sources: searchResults.map((r) => ({
+      answer: formatDocAnswer(orderedResults),
+      sources: orderedResults.slice(0, 3).map((r) => ({
         title: r.doc.title,
         dataset: r.doc.source,
         url: r.doc.url,
       })),
       jargon,
-      followUps:
-        detectedLang === 'ar'
-          ? ['كيف يُطبّق هذا العلم في قاعدة Aster Base على المريخ؟', 'احكيلي عن مهمة أرتميس 2 أو فوهة جيزيرو!']
-          : ['How does this apply to Aster Base on Mars?', 'What NASA mission studied this?'],
+      followUps: buildDynamicKbFollowUps(orderedResults, detectedLang, options?.history),
       confidence: top.score >= 8 ? 'high' : 'medium',
       language: detectedLang,
       backend: 'client-kb',
@@ -2217,102 +2633,175 @@ export async function askAstroBot(
     }
   }
 
-  // 4. Smart Bilingual Typo Prediction ("Did you mean ...?") instead of giving up when user mistyped!
+  // 4. High-Confidence Bilingual Typo Prediction ("Did you mean ...?") for clear misspellings of known space topics
   const formatDidYouMean = (suggested: string, lang: BotLanguage) => {
     const clean = suggested.replace(/[؟?]+$/, '')
     return lang === 'ar' ? `هل تقصد أن تقول: «${clean}؟»` : `Did you mean: "${clean}?"`
   }
 
-  const typoCandidates = predictCorrectedIntents(question, detectedLang)
-  if (typoCandidates.length > 0) {
+  const typoCandidates = isPersonOrEntityLookup(question)
+    ? []
+    : predictCorrectedIntents(question, detectedLang)
+  if (typoCandidates.length > 0 && typoCandidates[0].score >= 0.76) {
     const best = typoCandidates[0]
     const altSuggestions = typoCandidates.map((c) => c.suggestedQuestion)
     const didYouMeanHeader = formatDidYouMean(best.suggestedQuestion, detectedLang)
 
-    if (best.score >= 0.76) {
-      if (best.kind === 'game-help') {
-        const helpAnswer =
-          detectedLang === 'ar'
-            ? 'في لعبة Aster Odyssey (قاعدة Aster Base) عندك 12 مهمة متدرجة من Beginner لحد Capstone + مهمة Xploration: Mission Control الحصرية! داخل المهمات تحرك بـ WASD أو الأسهم، اقترب من النظام المضيء باللون الأصفر واضغط E لاتخاذ قرار هندسي يوازن الـ 6 موارد وتحقق سكور 700+ لفتح المهمة التالية!'
-            : 'In Aster Odyssey (Aster Base), play through 12 progressive NASA-grounded missions plus Xploration: Mission Control! Move with WASD or Arrow keys, walk near the glowing system, press E to make engineering trade-offs, and score 700+ to unlock the next mission.'
-        return {
-          answer: `${didYouMeanHeader}\n\n${helpAnswer}`,
-          didYouMean: best.suggestedQuestion,
-          sources: [
-            {
-              title: detectedLang === 'ar' ? 'دليل هندسة الأنظمة الفضائية من ناسا' : 'NASA Systems Engineering Handbook',
-              dataset: detectedLang === 'ar' ? 'تصميم مهمات ناسا' : 'NASA Mission Design',
-              url: 'https://www.nasa.gov/reference/systems-engineering-handbook/',
-            },
-          ],
-          jargon: [],
-          followUps: altSuggestions.slice(0, 3),
-          confidence: 'medium',
-          language: detectedLang,
-          backend: 'client-kb',
-        }
-      }
-
-      if (best.kind === 'general' && best.generalEntry) {
-        const entry = best.generalEntry
-        const combinedFollowUps = Array.from(
-          new Set([...altSuggestions.slice(1), ...(pickFollowUps(entry) ?? [])]),
-        ).slice(0, 3)
-        return {
-          answer: `${didYouMeanHeader}\n\n${pickAnswer(entry)}`,
-          didYouMean: best.suggestedQuestion,
-          sources: [
-            {
-              title: pickTitle(entry),
-              dataset: pickSource(entry),
-              url: entry.url,
-            },
-          ],
-          jargon: pickJargon(entry),
-          followUps: combinedFollowUps,
-          confidence: 'medium',
-          language: detectedLang,
-          backend: 'client-kb',
-          unlockedBadgeId: entry.badgeId,
-        }
-      }
-
-      if (best.kind === 'doc' && best.docIndex !== undefined) {
-        const enDoc = KNOWLEDGE[best.docIndex]
-        const arDoc = KNOWLEDGE_AR[best.docIndex]
-        const localizedDoc: KnowledgeDoc =
-          detectedLang === 'ar' && arDoc
-            ? { title: arDoc.title, source: arDoc.source, url: arDoc.url, text: arDoc.text }
-            : enDoc
-        const cleanSentences = localizedDoc.text
-          .split(/(?<=[.!?؟])\s+/)
-          .slice(0, 3)
-          .join(' ')
-        const body =
-          detectedLang === 'ar'
-            ? `${cleanSentences} (المصدر: ${localizedDoc.source}).`
-            : `${cleanSentences} Source: ${localizedDoc.source}.`
-        return {
-          answer: `${didYouMeanHeader}\n\n${body}`,
-          didYouMean: best.suggestedQuestion,
-          sources: [
-            {
-              title: localizedDoc.title,
-              dataset: localizedDoc.source,
-              url: localizedDoc.url,
-            },
-          ],
-          jargon: extractRelevantJargon(`${enDoc.text} ${localizedDoc.text}`, detectedLang),
-          followUps: altSuggestions.slice(0, 3),
-          confidence: 'medium',
-          language: detectedLang,
-          backend: 'client-kb',
-          unlockedBadgeId: detectBadgeForQuery(enDoc.text),
-        }
+    if (best.kind === 'game-help') {
+      const helpAnswer =
+        detectedLang === 'ar'
+          ? 'في لعبة Aster Odyssey (قاعدة Aster Base) عندك 12 مهمة متدرجة من Beginner لحد Capstone + مهمة Xploration: Mission Control الحصرية! داخل المهمات تحرك بـ WASD أو الأسهم، اقترب من النظام المضيء باللون الأصفر واضغط E لاتخاذ قرار هندسي يوازن الـ 6 موارد وتحقق سكور 700+ لفتح المهمة التالية!'
+          : 'In Aster Odyssey (Aster Base), play through 12 progressive NASA-grounded missions plus Xploration: Mission Control! Move with WASD or Arrow keys, walk near the glowing system, press E to make engineering trade-offs, and score 700+ to unlock the next mission.'
+      return {
+        answer: `${didYouMeanHeader}\n\n${helpAnswer}`,
+        didYouMean: best.suggestedQuestion,
+        sources: [
+          {
+            title: detectedLang === 'ar' ? 'دليل هندسة الأنظمة الفضائية من ناسا' : 'NASA Systems Engineering Handbook',
+            dataset: detectedLang === 'ar' ? 'تصميم مهمات ناسا' : 'NASA Mission Design',
+            url: 'https://www.nasa.gov/reference/systems-engineering-handbook/',
+          },
+        ],
+        jargon: [],
+        followUps: altSuggestions.slice(0, 3),
+        confidence: 'medium',
+        language: detectedLang,
+        backend: 'client-kb',
       }
     }
 
-    // Moderate typo similarity: ask for confirmation with clickable corrected sentences!
+    if (best.kind === 'general' && best.generalEntry) {
+      const entry = best.generalEntry
+      const combinedFollowUps = Array.from(
+        new Set([...altSuggestions.slice(1), ...(pickFollowUps(entry) ?? [])]),
+      ).slice(0, 3)
+      return {
+        answer: `${didYouMeanHeader}\n\n${pickAnswer(entry)}`,
+        didYouMean: best.suggestedQuestion,
+        sources: [
+          {
+            title: pickTitle(entry),
+            dataset: pickSource(entry),
+            url: entry.url,
+          },
+        ],
+        jargon: pickJargon(entry),
+        followUps: combinedFollowUps,
+        confidence: 'medium',
+        language: detectedLang,
+        backend: 'client-kb',
+        unlockedBadgeId: entry.badgeId,
+      }
+    }
+
+    if (best.kind === 'doc' && best.docIndex !== undefined) {
+      const enDoc = KNOWLEDGE[best.docIndex]
+      const arDoc = KNOWLEDGE_AR[best.docIndex]
+      const localizedDoc: KnowledgeDoc =
+        detectedLang === 'ar' && arDoc
+          ? { title: arDoc.title, source: arDoc.source, url: arDoc.url, text: arDoc.text }
+          : enDoc
+      const syntheticHit: SearchHit = {
+        enDoc,
+        arDoc,
+        doc: localizedDoc,
+        score: 8,
+        titleOrKeywordHits: 1,
+        matchedRatio: 1,
+      }
+      const body = synthesizeKbAnswer([syntheticHit], question, detectedLang, options?.history)
+      return {
+        answer: `${didYouMeanHeader}\n\n${body}`,
+        didYouMean: best.suggestedQuestion,
+        sources: [
+          {
+            title: localizedDoc.title,
+            dataset: localizedDoc.source,
+            url: localizedDoc.url,
+          },
+        ],
+        jargon: extractRelevantJargon(`${enDoc.text} ${localizedDoc.text}`, detectedLang),
+        followUps: altSuggestions.slice(0, 3),
+        confidence: 'medium',
+        language: detectedLang,
+        backend: 'client-kb',
+        unlockedBadgeId: detectBadgeForQuery(enDoc.text),
+      }
+    }
+  }
+
+  // 5. LIVE OPEN-KNOWLEDGE ESCALATION: For ANY question outside our local 92-doc NASA/CSA library,
+  // query /api/v1/ask-astro-bot (Gemini 2.5 Flash or Zero-Key Bilingual Wikipedia + NASA Science Library)
+  // so AstroBot genuinely answers unfamiliar questions instead of repeating canned fallbacks!
+  const connectedAnswer = await queryConnectedAiBackend(question, missionContext, detectedLang, options)
+  if (connectedAnswer) {
+    return connectedAnswer
+  }
+
+  // 6. If offline/external returned no match, use any earlier partial KB match or run a relaxed semantic scan
+  if (searchResults.length > 0) {
+    const top = searchResults[0]
+    return {
+      answer: formatDocAnswer(searchResults),
+      sources: searchResults.slice(0, 3).map((r) => ({
+        title: r.doc.title,
+        dataset: r.doc.source,
+        url: r.doc.url,
+      })),
+      jargon: extractRelevantJargon(`${question} ${top.enDoc.text} ${top.doc.text}`, detectedLang),
+      followUps: buildDynamicKbFollowUps(searchResults, detectedLang, options?.history),
+      confidence: 'medium',
+      language: detectedLang,
+      backend: 'client-kb',
+      unlockedBadgeId: detectBadgeForQuery(`${question} ${top.enDoc.text}`),
+    }
+  }
+
+  const softHits = searchSoftSemanticKnowledge(question, detectedLang, options?.history)
+  if (softHits.length > 0) {
+    const topSoft = softHits[0]
+    return {
+      answer: synthesizeKbAnswer(softHits, question, detectedLang, options?.history),
+      sources: softHits.map((r) => ({
+        title: r.doc.title,
+        dataset: r.doc.source,
+        url: r.doc.url,
+      })),
+      jargon: extractRelevantJargon(`${question} ${topSoft.enDoc.text} ${topSoft.doc.text}`, detectedLang),
+      followUps: buildDynamicKbFollowUps(softHits, detectedLang, options?.history),
+      confidence: 'medium',
+      language: detectedLang,
+      backend: 'client-kb',
+      unlockedBadgeId: detectBadgeForQuery(`${question} ${topSoft.enDoc.text}`),
+    }
+  }
+
+  // 7. If we had a weak generic match (e.g. mentioned Mars/space with an unfamiliar angle) and external was offline,
+  // still prefer a fresh unseen Mars/space KB doc before falling back!
+  if (generalMatch && !generalAlreadyRepeated) {
+    return {
+      answer: pickAnswer(generalMatch),
+      sources: [
+        {
+          title: pickTitle(generalMatch),
+          dataset: pickSource(generalMatch),
+          url: generalMatch.url,
+        },
+      ],
+      jargon: pickJargon(generalMatch),
+      followUps: pickFollowUps(generalMatch),
+      confidence: 'medium',
+      language: detectedLang,
+      backend: 'client-kb',
+      unlockedBadgeId: generalMatch.badgeId,
+    }
+  }
+
+  // 8. Moderate typo candidates (0.65 - 0.75) when offline
+  if (typoCandidates.length > 0) {
+    const best = typoCandidates[0]
+    const altSuggestions = typoCandidates.map((c) => c.suggestedQuestion)
+    const didYouMeanHeader = formatDidYouMean(best.suggestedQuestion, detectedLang)
     return {
       answer:
         detectedLang === 'ar'
@@ -2328,22 +2817,23 @@ export async function askAstroBot(
     }
   }
 
-  // For Arabic queries that are still outside our exact/fuzzy matches, NEVER hit the user
-  // with a dead-end "لا توجد مصادر كافية" — guide them warmly with clickable topic predictions!
+  // 9. Dynamic Non-Repeating Explorer drawn live from our 92-document KB (NEVER repeats a hardcoded list!)
+  const dynamicSuggestions = pickDynamicUnseenKbSuggestions(
+    question,
+    missionContext,
+    detectedLang,
+    options?.history,
+    4,
+  )
+
   if (detectedLang === 'ar') {
-    const helpfulSuggestions = [
-      'ما هي درجة حرارة المريخ وجاذبيته وغلافه الجوي؟',
-      'كيف تصنع ناسا الأكسجين وتعيد تدوير المياه على المريخ؟',
-      'احكيلي عن القمر ومهمة أبولو 11 والكسوف والخسوف!',
-      'احكيلي عن مهمة أرتميس 2 وعودة البشر إلى محيط القمر',
-    ]
+    const leadTopic = dynamicSuggestions[0] ?? 'أخبرني عن: المريخ ومهمة أرتميس 2'
     return {
-      answer:
-        'يبدو أنني لم ألتقط الجملة بدقة أو قد يكون بها خطأ إملائي — هل تقصد أن تسأل عن أحد هذه المواضيع الفضائية؟ اختر الجملة الأقرب بالأسفل أو اكتب سؤالك بصياغة أوضح وسأجيبك فوراً:',
-      didYouMean: helpfulSuggestions[0],
+      answer: `لم أجد تطابقاً مباشراً لهذا السؤال حالياً — هل تقصد أن تسأل عن أحد هذه المواضيع من مكتبة ناسا العلمية؟ اضغط على أي سؤال بالأسفل أو أعد صياغة سؤالك وسأجيبك فوراً:`,
+      didYouMean: leadTopic,
       sources: [],
       jargon: extractRelevantJargon(question, 'ar'),
-      followUps: helpfulSuggestions,
+      followUps: dynamicSuggestions,
       confidence: 'low',
       language: 'ar',
       backend: 'client-kb',
@@ -2355,6 +2845,7 @@ export async function askAstroBot(
       'I do not have enough source evidence in the available library to answer that reliably. Try asking a more specific question about Mars, the Moon, Artemis II, Jezero Crater, life support, rockets, space weather, astronauts, satellites, or telescopes.',
     sources: [],
     jargon: extractRelevantJargon(question, detectedLang),
+    followUps: dynamicSuggestions.slice(0, 3),
     confidence: 'low',
     language: detectedLang,
     backend: 'client-kb',
