@@ -355,34 +355,46 @@ Rules:
   "followUps": ["short follow-up question 1", "short follow-up question 2"]
 }`;
 
-    try {
-      const geminiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+    const payloadBody = JSON.stringify({
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents: [
         {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents: [
-              {
-                role: 'user',
-                parts: [{ text: `${contextLines.join('\n\n')}\n\nCadet Question: ${question}` }],
-              },
-            ],
-            generationConfig: {
-              temperature: 0.4,
-              responseMimeType: 'application/json',
-            },
-          }),
+          role: 'user',
+          parts: [{ text: `${contextLines.join('\n\n')}\n\nCadet Question: ${question}` }],
         },
-      );
+      ],
+      generationConfig: {
+        temperature: 0.4,
+        responseMimeType: 'application/json',
+      },
+    });
 
-      if (geminiRes.ok) {
+    const candidateEndpoints = [
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+      ...(apiKey.startsWith('AQ.')
+        ? ['https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent']
+        : []),
+    ];
+
+    try {
+      for (const endpoint of candidateEndpoints) {
+        const geminiRes = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: payloadBody,
+        });
+
+        if (!geminiRes.ok) continue;
+
         const geminiJson = (await geminiRes.json()) as {
           candidates?: { content?: { parts?: { text?: string }[] } }[];
         };
         const rawText = geminiJson.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-        const parsed = JSON.parse(rawText) as Partial<StructuredBotOutput>;
+        const cleanedJson = rawText.replace(/^```(?:json)?\s*|\s*```$/g, '').trim();
+        const parsed = JSON.parse(cleanedJson) as Partial<StructuredBotOutput>;
 
         const validSources = Array.isArray(parsed.sources)
           ? parsed.sources.filter(
@@ -393,6 +405,7 @@ Rules:
         if (typeof parsed.answer === 'string' && parsed.answer.trim().length > 0) {
           return new Response(
             JSON.stringify({
+              provider: 'gemini-2.5-flash',
               answer: parsed.answer,
               sources: validSources.length > 0 ? validSources : DEFAULT_NASA_SOURCES,
               jargon: Array.isArray(parsed.jargon) ? parsed.jargon.slice(0, 3) : [],
