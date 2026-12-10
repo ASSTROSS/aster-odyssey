@@ -4,6 +4,7 @@ import { AstroChatbot } from "../components/ui/AstroChatbot";
 import { AvatarIdentity } from "../components/ui/AvatarIdentity";
 import { AvatarPicker } from "../components/ui/AvatarPicker";
 import { NasaLiveAndAiLab } from "../components/ui/NasaLiveAndAiLab";
+import { ResponsibleAiModal } from "../components/ui/ResponsibleAiModal";
 import { BRAND } from "../components/ui/brand";
 import {
   ArrowRightIcon,
@@ -65,6 +66,7 @@ export function MissionLibraryPage() {
   const { selectedAvatarId, selectAvatar } = useAvatarSelection();
   const [isChangingAvatar, setIsChangingAvatar] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [isResponsibleAiOpen, setIsResponsibleAiOpen] = useState(false);
   const exclusiveCompleted = completedLevelIds.includes(XPLORATION_MISSION_ID);
   const campaignLevels = missionLevels.filter(
     (level) => level.id !== XPLORATION_MISSION_ID,
@@ -129,6 +131,14 @@ export function MissionLibraryPage() {
           >
             <span><BotIcon /> Ask AstroBot</span>
             <small>Earn space badges</small>
+          </button>
+          <button
+            type="button"
+            className="secondary-button responsible-ai-trigger"
+            onClick={() => setIsResponsibleAiOpen(true)}
+            title="View Responsible AI, Privacy & Full Model/API Disclosure"
+          >
+            <ShieldIcon size={15} /> Responsible AI
           </button>
         </div>
       </section>
@@ -266,6 +276,10 @@ export function MissionLibraryPage() {
           onCancel={() => setIsChangingAvatar(false)}
         />
       )}
+      <ResponsibleAiModal
+        isOpen={isResponsibleAiOpen}
+        onClose={() => setIsResponsibleAiOpen(false)}
+      />
       <AstroChatbot
         isOpen={isChatOpen}
         onClose={() => setIsChatOpen(false)}
