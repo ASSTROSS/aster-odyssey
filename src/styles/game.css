@@ -393,7 +393,7 @@
 .gameplay-resource-hud {
   top: 80px;
   right: clamp(0.75rem, 2vw, 1.5rem);
-  width: min(720px, calc(100vw - 500px));
+  width: min(800px, calc(100vw - 440px));
 }
 
 .gameplay-resource-hud .resource-dashboard {
@@ -415,8 +415,8 @@
 }
 
 .gameplay-resource-hud .resource-dashboard__list {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.65rem;
+  grid-template-columns: repeat(6, minmax(max-content, 1fr));
+  gap: 0.75rem;
 }
 
 .gameplay-resource-hud .resource-bar {
@@ -424,15 +424,17 @@
 }
 
 .gameplay-resource-hud .resource-bar__heading {
-  grid-template-columns: 18px minmax(0, 1fr) auto;
-  gap: 0.25rem;
+  grid-template-columns: 16px auto auto;
+  gap: 0.3rem;
   margin-bottom: 0.32rem;
   font-size: 0.68rem;
 }
 
+.gameplay-resource-hud .resource-bar__heading strong {
+  justify-self: end;
+}
+
 .gameplay-resource-hud .resource-bar__label {
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
