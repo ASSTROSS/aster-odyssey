@@ -264,4 +264,35 @@ describe('AstroBot AI 2.0 Copilot upgrades', () => {
       ).toMatch(tc.expectedLang === 'ar' ? /هل تقصد أن تقول/ : /Did you mean/i)
     }
   })
+
+  it('covers everyday Arabic space topics, polite chat, and never hits the dead-end "لا توجد مصادر كافية" message', async () => {
+    useOfflineBackend()
+
+    const everydayCases: { q: string; expected: RegExp }[] = [
+      { q: 'احكيلي عن القمر وأبولو 11 والكسوف', expected: /384,400|أبولو 11|كسوف/ },
+      { q: 'ازاي الأقمار الصناعية مابتقعش على الأرض؟', expected: /28,000|المدار|الأقمار الصناعية/ },
+      { q: 'ازاي بدلة الفضاء بتحمي رواد الفضاء؟', expected: /14 طبقة|بدلة الفضاء|EVA/ },
+      { q: 'ايه الفرق بين المذنب والنيزك والشهاب؟', expected: /المذنبات|شهاب|نيزك/ },
+      { q: 'كيف نشأ الكون بالانفجار العظيم وما هي سرعة الضوء؟', expected: /13\.8|المادة المظلمة|300,000/ },
+      { q: 'احكيلي عن وكالة ناسا وسبيس إكس وفوياجر', expected: /1958|SpaceX|Voyager/ },
+      { q: 'احكيلي عن كوكب نبتون والزهرة وزحل', expected: /8 كواكب|الزهرة|زحل/ },
+      { q: 'ليه المهمة مقفولة؟', expected: /700/ },
+      { q: 'قولي معلومة فضائية مذهلة', expected: /معلومة فضائية/ },
+      { q: 'شكراً يا أستروبوت', expected: /العفو/ },
+    ]
+
+    for (const tc of everydayCases) {
+      const res = await askAstroBot(tc.q)
+      expect(res.language).toBe('ar')
+      expect(res.answer).not.toMatch(/لا توجد مصادر كافية/)
+      expect(res.answer, `Mismatch for "${tc.q}": ${res.answer}`).toMatch(tc.expected)
+    }
+
+    // Even completely garbled Arabic should guide with clickable "هل تقصد" suggestions instead of "لا توجد مصادر كافية"
+    const garbledAr = await askAstroBot('كشخسبت قظضصث')
+    expect(garbledAr.language).toBe('ar')
+    expect(garbledAr.answer).not.toMatch(/لا توجد مصادر كافية/)
+    expect(garbledAr.answer).toMatch(/هل تقصد/)
+    expect(garbledAr.followUps?.length).toBeGreaterThanOrEqual(3)
+  })
 })

@@ -73,15 +73,43 @@ function normalizeForMatching(text: string): string {
 
 function stemArabicToken(token: string): string {
   if (!hasArabic(token) || token.length <= 3) return token
-  if (/^(وال|بال|كال|فال|لل|ال)/.test(token)) {
-    const stripped = token.replace(/^(وال|بال|كال|فال|لل|ال)/, '')
-    return stripped.length >= 3 ? stripped : token
+  let out = token
+  if (/^(وال|بال|كال|فال|لل|ال)/.test(out)) {
+    const stripped = out.replace(/^(وال|بال|كال|فال|لل|ال)/, '')
+    if (stripped.length >= 3) out = stripped
+  } else if (/^(وب|ول|وك|وف)/.test(out)) {
+    const stripped = out.replace(/^(وب|ول|وك|وف)/, '')
+    if (stripped.length >= 3) out = stripped
+  } else {
+    out = out.replace(/^(و|ب|ل|ف|ك)(?=.{3,})/, '')
   }
-  if (/^(وب|ول|وك|وف)/.test(token)) {
-    const stripped = token.replace(/^(وب|ول|وك|وف)/, '')
-    return stripped.length >= 3 ? stripped : token
+
+  // Light Arabic suffix stripping so plurals/possessives/adjectives match root stems
+  // without breaking chemical/planet names ending in ين/ون (أكسجين، هيدروجين، كربون، نبتون، أوريون).
+  if (out.length >= 6) {
+    const suffixed = out.replace(/(يات|ات|يه|ها|هم|كم|نا)$/, '')
+    if (suffixed.length >= 4) out = suffixed
   }
-  return token.replace(/^(و|ب|ل|ف|ك)(?=.{3,})/, '')
+  return out
+}
+
+function diceBigramSimilarity(a: string, b: string): number {
+  if (a.length < 2 || b.length < 2) return 0
+  const bigramsA = new Map<string, number>()
+  for (let i = 0; i < a.length - 1; i += 1) {
+    const bg = a.slice(i, i + 2)
+    bigramsA.set(bg, (bigramsA.get(bg) ?? 0) + 1)
+  }
+  let intersection = 0
+  for (let i = 0; i < b.length - 1; i += 1) {
+    const bg = b.slice(i, i + 2)
+    const count = bigramsA.get(bg) ?? 0
+    if (count > 0) {
+      intersection += 1
+      bigramsA.set(bg, count - 1)
+    }
+  }
+  return (2 * intersection) / (a.length - 1 + (b.length - 1))
 }
 
 function normalizeArabicStems(text: string): string[] {
@@ -148,8 +176,11 @@ function fuzzyTokenSimilarity(rawA: string, rawB: string): number {
   }
   const dist = damerauLevenshtein(a, b)
   const allowedMaxDist = maxLen <= 4 ? 1 : maxLen <= 7 ? 2 : 3
-  if (dist > allowedMaxDist) return 0
-  return Math.max(0, 1 - dist / maxLen)
+  const editSim = dist <= allowedMaxDist ? Math.max(0, 1 - dist / maxLen) : 0
+  // For longer Arabic/English words (5+ chars), also check character bigram overlap
+  // to catch heavy typos, extra letters, or colloquial spellings cleanly.
+  const bigramSim = maxLen >= 5 && Math.abs(a.length - b.length) <= 3 ? diceBigramSimilarity(a, b) : 0
+  return Math.max(editSim, bigramSim >= 0.72 ? bigramSim * 0.94 : 0)
 }
 
 function containsKeyword(text: string, keyword: string): boolean {
@@ -216,6 +247,51 @@ function asksForGreetingOrIdentity(text: string): boolean {
   ].some((kw) => containsKeyword(text, kw))
 }
 
+function asksForGratitudeOrFarewell(text: string): boolean {
+  return [
+    'thank you',
+    'thanks',
+    'awesome',
+    'great job',
+    'bye',
+    'goodbye',
+    'شكرا',
+    'متشكر',
+    'تسلم',
+    'الله ينور',
+    'جامد',
+    'عاش',
+    'ممتاز',
+    'حلو اوي',
+    'رائع',
+    'تمام',
+    'اوكي',
+    'ماشي',
+    'باي',
+    'مع السلامه',
+    'سلام',
+  ].some((kw) => containsKeyword(text, kw))
+}
+
+function asksForRandomSpaceFact(text: string): boolean {
+  return [
+    'fun fact',
+    'space fact',
+    'tell me about space',
+    'surprise me',
+    'معلومه عن الفضاء',
+    'معلومه فضائيه',
+    'حقيقه عن الفضاء',
+    'فاجئني',
+    'احكيلي عن الفضاء',
+    'كلمني عن الفضاء',
+    'عايز اعرف عن الفضاء',
+    'ايه هو الفضاء',
+    'ما هو الفضاء',
+    'الفضاء الخارجي',
+  ].some((kw) => containsKeyword(text, kw))
+}
+
 function asksForGameHelp(text: string): boolean {
   return [
     'how to play',
@@ -223,17 +299,24 @@ function asksForGameHelp(text: string): boolean {
     'how does this game work',
     'what is aster base',
     'what is aster odyssey',
+    'unlock next mission',
+    '700 score',
     'ازاي العب',
     'كيف العب',
     'العب ازاي',
     'اللعبه',
     'التحكم',
-    'المهمات',
+    'مهمات اللعبه',
     'اعمل ايه',
     'ساعدني',
     'مساعده',
     'شرح اللعبه',
     'فكره اللعبه',
+    'ليه المهمه مقفوله',
+    'المهمه مقفوله',
+    'سكور 700',
+    'افتح المهمه',
+    'كام مهمه',
   ].some((kw) => containsKeyword(text, kw))
 }
 
@@ -827,8 +910,8 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     },
   },
   {
-    keywords: ['planet', 'jupiter', 'saturn', 'venus', 'mercury', 'neptune', 'uranus', 'solar system', 'pluto', 'rings', 'mars'],
-    arabicKeywords: ['كواكب', 'كوكب', 'المجموعه الشمسيه', 'المريخ', 'المشتري', 'زحل'],
+    keywords: ['planet', 'jupiter', 'saturn', 'venus', 'mercury', 'neptune', 'uranus', 'solar system', 'pluto', 'rings', 'mars', 'titan', 'great red spot'],
+    arabicKeywords: ['كواكب', 'كوكب', 'المجموعه الشمسيه', 'المريخ', 'المشتري', 'زحل', 'عطارد', 'الزهره', 'اورانوس', 'نبتون', 'بلوتو', 'تيتان', 'حلقات زحل', 'البقعه الحمراء'],
     badgeId: 'planetary-scout',
     title: 'Wonders of Our Solar System',
     arabicTitle: 'عجائب كواكب مجموعتنا الشمسية',
@@ -905,6 +988,216 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     followUps: {
       en: ['Where is water ice hidden on the Moon?', 'How do Mars habitats grow food?'],
       ar: ['أين يختبئ الجليد المائي على القمر؟', 'كيف تزرع قواعد المريخ الغذاء؟'],
+    },
+  },
+  {
+    keywords: ['moon', 'apollo', 'apollo 11', 'neil armstrong', 'lunar eclipse', 'solar eclipse', 'eclipse', 'tides', 'lunar landing', 'buzz aldrin'],
+    arabicKeywords: ['القمر', 'قمر', 'ابولو', 'ابولو 11', 'نيل ارمسترونج', 'ارمسترونج', 'هبوط القمر', 'خسوف', 'كسوف', 'المد والجزر', 'اطوار القمر'],
+    badgeId: 'planetary-scout',
+    title: 'The Moon, Apollo 11, Eclipses & Tides',
+    arabicTitle: 'القمر، مهمة أبولو 11، الكسوف والخسوف والمد والجزر',
+    suggestedQuestion: {
+      en: 'Tell me about the Moon, Apollo 11, and eclipses!',
+      ar: 'احكيلي عن القمر ومهمة أبولو 11 والكسوف والخسوف!',
+    },
+    answer:
+      'The Moon orbits ~384,400 km from Earth with 1/6th of Earth’s gravity, driving our ocean tides through its gravitational pull! On July 20, 1969, NASA’s Apollo 11 landed Neil Armstrong and Buzz Aldrin on the Moon—the first humans to walk on another world. A solar eclipse happens when the Moon passes between Earth and the Sun, while a lunar eclipse happens when Earth’s shadow falls across the Moon.',
+    arabicAnswer:
+      'يدور القمر على بُعد متوسط 384,400 كم من الأرض بجاذبية تساوي سُدس جاذبية الأرض، وهو السبب الرئيسي في ظاهرة المد والجزر في المحيطات! وفي 20 يوليو 1969 هبطت مهمة NASA Apollo 11 ليصبح نيل أرمسترونج وباز ألدرين أول بشر يمشون على سطح القمر. ويحدث كسوف الشمس عندما يمر القمر بين الأرض والشمس، بينما يحدث خسوف القمر عندما يقع القمر في ظل الأرض.',
+    source: 'NASA Moon Exploration & Apollo Program',
+    arabicSource: 'استكشاف القمر في ناسا وبرنامج أبولو',
+    url: 'https://science.nasa.gov/moon/',
+    jargon: [
+      'SOLAR ECLIPSE: When the Moon moves directly between Earth and the Sun, casting a shadow on Earth.',
+      'APOLLO 11: The historic 1969 NASA mission that landed the first humans on the Moon.',
+    ],
+    arabicJargon: [
+      'كسوف الشمس: مرور القمر مباشرة بين الأرض والشمس فيحجب ضوءها جزئياً أو كلياً.',
+      'أبولو 11 (Apollo 11): المهمة التاريخية عام 1969 التي هبطت بأول بشر على القمر.',
+    ],
+    followUps: {
+      en: ['Tell me about Artemis II returning humans around the Moon!', 'Where is water ice hidden on the Moon?'],
+      ar: ['احكيلي عن مهمة أرتميس 2 وعودة البشر للقمر!', 'أين يختبئ الجليد المائي عند القطب الجنوبي للقمر؟'],
+    },
+  },
+  {
+    keywords: ['earth', 'planet earth', 'international space station', 'iss', 'low earth orbit', 'leo', 'earth atmosphere', 'ozone'],
+    arabicKeywords: ['الارض', 'كوكب الارض', 'محطه الفضاء الدوليه', 'محطه الفضاء', 'الكرة الارضيه', 'غلاف الارض', 'طبقه الاوزون'],
+    badgeId: 'planetary-scout',
+    title: 'Planet Earth & The International Space Station (ISS)',
+    arabicTitle: 'كوكب الأرض ومحطة الفضاء الدولية (ISS)',
+    suggestedQuestion: {
+      en: 'Tell me about Planet Earth and the International Space Station (ISS)!',
+      ar: 'احكيلي عن كوكب الأرض ومحطة الفضاء الدولية (ISS)!',
+    },
+    answer:
+      'Earth is the only known world with liquid surface oceans, a breathable nitrogen-oxygen atmosphere, and a protective global magnetic field. High above us (~400 km up), the International Space Station (ISS) races around Earth at 28,000 km/h—completing 16 sunrises and sunsets every single day as astronauts run biology, physics, and life-support experiments for future Mars missions!',
+    arabicAnswer:
+      'الأرض هي الكوكب الوحيد المعروف حتى الآن الذي يضم محيطات ماء سائل وغلافاً جوياً غنياً بالأكسجين ومجالاً مغناطيسياً يحمي الحياة من الإشعاع الفضائي. وعلى ارتفاع ~400 كم فوقنا تدور محطة الفضاء الدولية (ISS) بسرعة 28,000 كم/ساعة فتدور حول الأرض 16 مرة يومياً (16 شروقاً وغروباً كل يوم!) ويجري فيها الرواد تجارب تجهز البشر للعيش على القمر والمريخ.',
+    source: 'NASA Earth Science & International Space Station',
+    arabicSource: 'علوم الأرض في ناسا ومحطة الفضاء الدولية (ISS)',
+    url: 'https://www.nasa.gov/international-space-station/',
+    jargon: [
+      'LOW EARTH ORBIT (LEO): Orbits roughly 160–2,000 km above Earth, home to the ISS and many satellites.',
+      'MAGNETOSPHERE: Earth’s protective magnetic bubble that deflects harmful solar wind.',
+    ],
+    arabicJargon: [
+      'المدار الأرضي المنخفض (LEO): مدار على ارتفاع 160 إلى 2,000 كم حيث تدور محطة الفضاء الدولية.',
+      'الغلاف المغناطيسي: الدرع المغناطيسي للأرض الذي يصد الرياح الشمسية الضارة.',
+    ],
+    followUps: {
+      en: ['How do astronauts eat and sleep on the ISS?', 'How much radiation is inside the ISS?'],
+      ar: ['كيف يعيش وينام رواد الفضاء في المحطة؟', 'كم يبلغ الإشعاع داخل محطة الفضاء الدولية؟'],
+    },
+  },
+  {
+    keywords: ['satellite', 'satellites', 'gps', 'starlink', 'geostationary', 'how satellites stay in orbit', 'why satellites dont fall'],
+    arabicKeywords: ['قمر صناعي', 'اقمار صناعيه', 'الاقمار الصناعيه', 'جي بي اس', 'ستارلينك', 'مدار ثابت', 'ليه القمر الصناعي مبيقعش'],
+    badgeId: 'rocket-engineer',
+    title: 'How Satellites Stay in Orbit & Power Modern Life',
+    arabicTitle: 'الأقمار الصناعية: كيف تبقى في المدار ولا تسقط على الأرض؟',
+    suggestedQuestion: {
+      en: 'How do satellites stay in orbit without falling to Earth?',
+      ar: 'كيف تبقى الأقمار الصناعية في المدار ولا تسقط على الأرض؟',
+    },
+    answer:
+      'Satellites actually ARE falling toward Earth—but they move sideways so fast (~28,000 km/h in low orbit) that Earth’s surface curves away beneath them at the exact same rate! That continuous balance between gravity and sideways speed is an orbit. Satellites power GPS navigation, weather forecasts, global internet, Earth climate monitoring, and deep-space relays.',
+    arabicAnswer:
+      'الأقمار الصناعية في الحقيقة تسقط باستمرار نحو الأرض بفعل الجاذبية، لكنها تتحرك جانبياً بسرعة هائلة (~28,000 كم/ساعة في المدار المنخفض) تجعل سطح الأرض ينحني تحتها بنفس معدل سقوطها، فتظل تدور حول الأرض للأبد دون أن تصطدم بها! وتُستخدم الأقمار الصناعية في الملاحة (GPS) والطقس والإنترنت ومراقبة المناخ.',
+    source: 'NASA Space Place — What Is a Satellite?',
+    arabicSource: 'ناسا Space Place — كيف تعمل الأقمار الصناعية؟',
+    url: 'https://spaceplace.nasa.gov/satellite/',
+    jargon: [
+      'ORBITAL VELOCITY: The sideways speed required to continuously circle a planet without falling back.',
+      'GEOSTATIONARY ORBIT: A 35,786 km altitude orbit where a satellite matches Earth’s rotation and hovers over one spot.',
+    ],
+    arabicJargon: [
+      'السرعة المدارية: السرعة الجانبية اللازمة للدوران المستمر حول الكوكب دون السقوط عليه.',
+      'المدار الثابت (GEO): مدار على ارتفاع 35,786 كم يدور فيه القمر بنفس سرعة دوران الأرض فيبدو ثابتاً فوق نقطة واحدة.',
+    ],
+    followUps: {
+      en: ['How does NASA track orbital debris around satellites?', 'How do rockets reach escape velocity?'],
+      ar: ['كيف تتابع ناسا الحطام الفضائي حول الأقمار الصناعية؟', 'كيف تنطلق الصواريخ وتصل إلى المدار؟'],
+    },
+  },
+  {
+    keywords: ['spacesuit', 'space suit', 'spacewalk', 'eva', 'emu', 'astronaut helmet', 'xemu', 'vacuum of space'],
+    arabicKeywords: ['بدله الفضاء', 'بدله فضاء', 'بدله رائد الفضاء', 'السير في الفضاء', 'خوذه الفضاء', 'فراغ الفضاء'],
+    badgeId: 'astronaut-cadet',
+    title: 'Spacesuits (EMU) & Spacewalks (EVA)',
+    arabicTitle: 'بدلة الفضاء والسير خارج المركبة (EVA)',
+    suggestedQuestion: {
+      en: 'How does an astronaut spacesuit protect them during a spacewalk?',
+      ar: 'كيف تحمي بدلة الفضاء رواد الفضاء أثناء السير في الفضاء؟',
+    },
+    answer:
+      'A spacesuit is a miniature personal spacecraft! Outside the station, vacuum has zero breathable air and temperatures swing from +120°C in sunlight to -150°C in shadow. NASA’s EMU spacesuit supplies pure pressurized oxygen, scrubs CO₂, circulates chilled water through a cooling garment, blocks micrometeoroids with 14 protective layers, and uses a gold-coated visor to shield eyes from intense solar glare.',
+    arabicAnswer:
+      'بدلة الفضاء هي مركبة فضائية شخصية مصغّرة! في فراغ الفضاء لا يوجد هواء وتتأرجح الحرارة بين +120°C في الشمس و-150°C في الظل. لذلك تتكون بدلة ناسا من 14 طبقة حماية، وتوفر أكسجيناً مضغوطاً وتنقي CO₂، وتحتوي على شبكة أنابيب مياه لتبريد جسم الرائد، وواقي خوذة مطلي بالذهب لحماية العينين من وهج الشمس القاتل.',
+    source: 'NASA Spacesuits & Extravehicular Activity (EVA)',
+    arabicSource: 'ناسا — بدلات الفضاء والسير خارج المركبة (EVA)',
+    url: 'https://www.nasa.gov/suits-and-spacesuits/',
+    jargon: [
+      'EVA (EXTRAVEHICULAR ACTIVITY): A spacewalk performed by an astronaut outside a spacecraft.',
+      'VACUUM: Space devoid of air pressure, requiring pressurized habitats and spacesuits.',
+    ],
+    arabicJargon: [
+      'النشاط خارج المركبة (EVA): السير في الفضاء خارج المحطة لإجراء الإصلاحات والتجارب.',
+      'الفراغ الفضائي: غياب الهواء والضغط الجوي مما يجعل البدلة المضغوطة ضرورة فورية للحياة.',
+    ],
+    followUps: {
+      en: ['How do astronauts eat and sleep in microgravity?', 'How does ECLSS recycle air and water?'],
+      ar: ['كيف يعيش وينام رواد الفضاء في انعدام الجاذبية؟', 'كيف يعيد نظام ECLSS تدوير الهواء والماء؟'],
+    },
+  },
+  {
+    keywords: ['comet', 'comets', 'meteor', 'meteors', 'meteorite', 'shooting star', 'halley', 'asteroid belt', 'dinosaur'],
+    arabicKeywords: ['مذنب', 'مذنبات', 'نيزك', 'نيازك', 'شهاب', 'شهب', 'مذنب هالي', 'حزام الكويكبات', 'الديناصورات'],
+    badgeId: 'planetary-scout',
+    title: 'Comets, Meteors, Shooting Stars & Meteorites',
+    arabicTitle: 'المذنبات والنيازك والشهب وحزام الكويكبات',
+    suggestedQuestion: {
+      en: 'What is the difference between comets, asteroids, meteors, and meteorites?',
+      ar: 'ما الفرق بين المذنبات والكويكبات والشهب والنيازك؟',
+    },
+    answer:
+      'Comets are "cosmic snowballs" of frozen gases, rock, and dust that grow glowing tails millions of kilometers long when heated by the Sun (like Halley’s Comet). Asteroids are rocky remnants mostly orbiting between Mars and Jupiter. When a small space rock burns up in Earth’s atmosphere, we see a bright streak called a meteor ("shooting star")—and if a piece survives to hit the ground, it’s called a meteorite!',
+    arabicAnswer:
+      'المذنبات هي «كرات ثلج كونية» من الجليد والصخور والغبار، وعندما تقترب من الشمس يتبخر جليدها فيكوّن ذيلاً مضيئاً يمتد لملايين الكيلومترات (مثل مذنب هالي). أما الكويكبات فمعظمها صخور تدور في حزام الكويكبات بين المريخ والمشتري. وعندما يحترق حجر فضائي صغير في غلاف الأرض نراه كـ «شهاب»، وإذا وصلت منه قطعة للأرض تُسمى «نيزكاً»!',
+    source: 'NASA Solar System — Comets, Meteors & Meteorites',
+    arabicSource: 'ناسا — المذنبات والشهب والنيازك',
+    url: 'https://science.nasa.gov/solar-system/comets/',
+    jargon: [
+      'METEOR: A bright streak of light ("shooting star") as space debris vaporizes in Earth’s atmosphere.',
+      'METEORITE: A rocky or metallic fragment from space that survives atmospheric entry and lands on the surface.',
+    ],
+    arabicJargon: [
+      'الشهاب (Meteor): وميض ضوئي ناتج عن احتراق صخرة فضائية صغيرة في الغلاف الجوي.',
+      'النيزك (Meteorite): جزء صخري أو معدني من الفضاء ينجو من الاحتراق ويصل لسطح الأرض.',
+    ],
+    followUps: {
+      en: ['How does NASA NeoWs track near-Earth asteroids?', 'How did OSIRIS-REx sample Asteroid Bennu?'],
+      ar: ['كيف تتبع خدمة NeoWs الكويكبات القريبة من الأرض؟', 'كيف جمعت مهمة OSIRIS-REx عينات من كويكب؟'],
+    },
+  },
+  {
+    keywords: ['big bang', 'universe', 'age of universe', 'dark matter', 'dark energy', 'speed of light', 'time travel', 'spacetime', 'cosmos'],
+    arabicKeywords: ['الانفجار العظيم', 'نشاه الكون', 'عمر الكون', 'الكون', 'الماده المظلمه', 'الطاقه المظلمه', 'سرعه الضوء', 'السفر عبر الزمن', 'الزمكان'],
+    badgeId: 'deep-space',
+    title: 'The Big Bang, Dark Matter, Dark Energy & Speed of Light',
+    arabicTitle: 'الانفجار العظيم، عمر الكون، المادة المظلمة وسرعة الضوء',
+    suggestedQuestion: {
+      en: 'How did the universe begin and what are dark matter and dark energy?',
+      ar: 'كيف نشأ الكون بالانفجار العظيم وما هي المادة المظلمة وسرعة الضوء؟',
+    },
+    answer:
+      'According to NASA observations (like Hubble, Planck, and JWST), our universe began ~13.8 billion years ago in the Big Bang and has been expanding ever since! Ordinary matter (stars, planets, us) makes up only ~5% of the cosmos—while invisible Dark Matter accounts for ~27% and mysterious Dark Energy (speeding up cosmic expansion) makes up ~68%. Light travels at 300,000 km/s, the cosmic speed limit!',
+    arabicAnswer:
+      'تشير أرصاد ناسا وتلسكوبات هابل وجيمس ويب إلى أن الكون نشأ قبل نحو 13.8 مليار سنة في حدث الانفجار العظيم وما زال يتمدد حتى اليوم! المذهل أن المادة العادية (النجوم والكواكب والبشر) تمثل ~5% فقط من الكون، بينما تشكل «المادة المظلمة» ~27% و«الطاقة المظلمة» التي تسرّع تمدد الكون ~68%. وتبلغ سرعة الضوء 300,000 كم/ثانية وهي السرعة القصوى في الكون!',
+    source: 'NASA Universe Exploration — Big Bang & Cosmology',
+    arabicSource: 'استكشاف الكون في ناسا — الانفجار العظيم وعلم الكونيات',
+    url: 'https://science.nasa.gov/universe/overview/',
+    jargon: [
+      'SPEED OF LIGHT: 299,792 km/s — nothing with mass can travel faster through space.',
+      'DARK MATTER: Invisible matter detected only through its gravitational pull on galaxies.',
+    ],
+    arabicJargon: [
+      'سرعة الضوء: نحو 300,000 كم/ثانية — الحد الأقصى للسرعة في الكون.',
+      'المادة المظلمة: مادة غير مرئية لا تصدر ضوءاً ونرصدها عبر تأثير جاذبيتها على المجرات.',
+    ],
+    followUps: {
+      en: ['What is a Black Hole?', 'What has the James Webb Space Telescope discovered?'],
+      ar: ['ما هو الثقب الأسود وماذا يحدث لو اقتربت منه؟', 'ماذا اكتشف تلسكوب جيمس ويب الفضائي؟'],
+    },
+  },
+  {
+    keywords: ['nasa', 'spacex', 'starship', 'falcon 9', 'elon musk', 'voyager', 'cassini', 'parker solar probe', 'juno', 'new horizons'],
+    arabicKeywords: ['ناسا', 'وكاله ناسا', 'سبيس اكس', 'ايلون ماسك', 'ستارشيب', 'فالكون', 'فوياجر', 'كاسيني', 'باركر', 'جونو'],
+    badgeId: 'cosmic-observer',
+    title: 'NASA, SpaceX & Legendary Deep-Space Probes',
+    arabicTitle: 'وكالة ناسا، سبيس إكس، وأشهر المسبارات الفضائية (فوياجر وستارشيب)',
+    suggestedQuestion: {
+      en: 'Tell me about NASA, SpaceX Starship, and historic probes like Voyager!',
+      ar: 'احكيلي عن وكالة ناسا وسبيس إكس وأشهر المسبارات مثل فوياجر!',
+    },
+    answer:
+      'Founded in 1958, NASA leads human and robotic exploration—from Apollo and Artemis to Mars rovers and JWST—partnering with commercial rocket makers like SpaceX (whose reusable Falcon 9 and giant Starship rockets dramatically cut launch costs). Historic probes include Voyager 1 & 2 (now over 24 billion km away in interstellar space!), Cassini at Saturn, Juno at Jupiter, and Parker Solar Probe touching the Sun’s corona!',
+    arabicAnswer:
+      'تأسست وكالة الفضاء الأمريكية (NASA) عام 1958 وتقود استكشاف الفضاء من أبولو وأرتميس حتى روفرات المريخ وتلسكوب جيمس ويب، بالشراكة مع شركات مثل SpaceX التي طورت صواريخ Falcon 9 القابلة لإعادة الاستخدام وStarship العملاق لخفض تكلفة الوصول للفضاء. ومن أعظم المسبارات التاريخية: Voyager 1 و2 اللذان تجاوزا 24 مليار كم خارج المجموعة الشمسية، وCassini عند زحل، وParker Solar Probe الذي لمس هالة الشمس!',
+    source: 'NASA Missions & Voyager Interstellar Mission',
+    arabicSource: 'مهمات ناسا ومهمة فوياجر بين النجوم',
+    url: 'https://www.nasa.gov/missions/',
+    jargon: [
+      'INTERSTELLAR SPACE: The region beyond the Sun’s protective magnetic bubble, entered by Voyager 1 & 2.',
+      'REUSABLE ROCKET: A launch vehicle whose booster lands back on Earth to fly again.',
+    ],
+    arabicJargon: [
+      'الفضاء بين النجوم: المنطقة الواقعة خارج الفقاعة المغناطيسية للشمس التي وصل إليها مسبارا Voyager 1 و2.',
+      'الصواريخ القابلة لإعادة الاستخدام: صواريخ تهبط مرحلتها الأولى بسلام لإعادة إطلاقها وتقليل التكلفة.',
+    ],
+    followUps: {
+      en: ['Tell me about Artemis II returning humans around the Moon!', 'How do space rockets reach escape velocity?'],
+      ar: ['احكيلي عن مهمة أرتميس 2!', 'كيف تنطلق الصواريخ وتصل إلى المدار؟'],
     },
   },
 ]
@@ -1408,7 +1701,7 @@ function predictCorrectedIntents(query: string, language: BotLanguage): TypoCand
         if (sim > bestSim) bestSim = sim
       }
     }
-    if (bestSim >= 0.74) {
+    if (bestSim >= (language === 'ar' ? 0.65 : 0.74)) {
       const q = entry.suggestedQuestion
         ? entry.suggestedQuestion[language]
         : language === 'ar' && entry.arabicTitle
@@ -1444,7 +1737,7 @@ function predictCorrectedIntents(query: string, language: BotLanguage): TypoCand
         if (sim > bestSim) bestSim = sim
       }
     }
-    if (bestSim >= 0.75) {
+    if (bestSim >= (language === 'ar' ? 0.66 : 0.75)) {
       candidates.push({
         score: Math.min(1.15, bestSim + Math.min(hits - 1, 2) * 0.04),
         specificity: hits + 1,
@@ -1564,12 +1857,70 @@ export async function askAstroBot(
     }
   }
 
+  if (asksForGratitudeOrFarewell(question)) {
+    return {
+      answer:
+        detectedLang === 'ar'
+          ? 'العفو يا قائد! سعيد جداً بمساعدتك في رحلة Aster Odyssey. أنا موجود دايماً لو حبيت تسأل عن أي موضوع فضائي، تشخّص موارد القاعدة، أو تكمّل تحدي الفضاء!'
+          : 'You are very welcome, Commander! Happy to help anytime on your Aster Odyssey journey — ask another space question, run a live base diagnosis, or try the AI Space Quiz whenever you are ready!',
+      sources: [
+        {
+          title: detectedLang === 'ar' ? 'برنامج ناسا لاستكشاف الفضاء' : 'NASA Space Exploration',
+          dataset: detectedLang === 'ar' ? 'علوم ناسا' : 'NASA Science',
+          url: 'https://science.nasa.gov/',
+        },
+      ],
+      jargon: [],
+      followUps:
+        detectedLang === 'ar'
+          ? ['قولي معلومة فضائية مذهلة!', 'احكيلي عن القمر وأبولو 11', 'ما هو الثقب الأسود؟']
+          : ['Tell me a fun space fact!', 'Tell me about the Moon & Apollo 11', 'What is a black hole?'],
+      confidence: 'high',
+      language: detectedLang,
+      backend: 'client-kb',
+    }
+  }
+
+  if (asksForRandomSpaceFact(question)) {
+    const factsAr = [
+      'معلومة فضائية مذهلة: يوم واحد على كوكب الزهرة أطول من سنته الكاملة! كما أن بركان «أوليمبوس مونس» على المريخ يرتفع نحو 21.9 كم — أي قرابة 3 أضعاف جبل إيفرست! وعلى محطة الفضاء الدولية يرى الرواد 16 شروقاً وغروباً للشمس كل يوم واحد لأنهم يدورون بسرعة 28,000 كم/ساعة!',
+      'معلومة فضائية مذهلة: الصوت لا ينتقل في فراغ الفضاء، لكن على سطح المريخ التقط ميكروفون روفر Perseverance أصوات الرياح المريخية الحقيقية (وهي نفسها اللي بتسمعها في لعبة Aster Odyssey)! كمان رواد الفضاء بيزيد طولهم نحو 5 سم مؤقتاً في الفضاء لأن العمود الفقري بيتمدد في انعدام الجاذبية!',
+    ]
+    const pick = factsAr[question.length % factsAr.length]
+    return {
+      answer:
+        detectedLang === 'ar'
+          ? pick
+          : 'Fun NASA Space Fact: A single day on Mars (one "Sol") lasts 24 hours and 39 minutes, Mars’s Olympus Mons volcano is nearly 3x taller than Mount Everest, and astronauts aboard the ISS watch 16 sunrises and sunsets every single day while orbiting at 28,000 km/h!',
+      sources: [
+        {
+          title: detectedLang === 'ar' ? 'حقائق ناسا المذهلة عن المجموعة الشمسية' : 'NASA Solar System Exploration Facts',
+          dataset: detectedLang === 'ar' ? 'علوم ناسا' : 'NASA Science',
+          url: 'https://science.nasa.gov/solar-system/',
+        },
+      ],
+      jargon: [
+        detectedLang === 'ar'
+          ? 'SOL (اليوم المريخي): يوم واحد على المريخ ومدته 24 ساعة و39 دقيقة.'
+          : 'SOL: One Martian day — 24 hours and 39 minutes.',
+      ],
+      followUps:
+        detectedLang === 'ar'
+          ? ['احكيلي عن القمر وأبولو 11', 'كيف نشأ الكون بالانفجار العظيم؟', 'ما هي كواكب المجموعة الشمسية؟']
+          : ['Tell me about the Moon & Apollo 11', 'How did the Big Bang start the universe?', 'Tell me about our Solar System!'],
+      confidence: 'high',
+      language: detectedLang,
+      backend: 'client-kb',
+      unlockedBadgeId: 'planetary-scout',
+    }
+  }
+
   if (asksForGameHelp(question)) {
     return {
       answer:
         detectedLang === 'ar'
-          ? 'في لعبة Aster Odyssey (قاعدة Aster Base) عندك 12 مهمة متدرجة من Beginner لحد Capstone + مهمة Xploration: Mission Control الحصرية! داخل المهمات تحرك بـ WASD أو الأسهم (أو أزرار اللمس)، اقترب من النظام المضيء باللون الأصفر واضغط E لفحصه واتخاذ قرار هندسي يوازن الـ 6 موارد (الأكسجين، المياه، الغذاء، الطاقة، الإشعاع، الحرارة). وفي Xploration بتصمم مركبة 3D وتطلقها وتديرها من مركز التحكم!'
-          : 'In Aster Odyssey (Aster Base), play through 12 progressive NASA-grounded missions (Act I–IV) plus the exclusive 3D Xploration: Mission Control simulator! Move around the 3D Mars base with WASD or Arrow keys, walk near the glowing highlighted system, and press E to inspect and make engineering trade-offs across all 6 survival resources.',
+          ? 'في لعبة Aster Odyssey (قاعدة Aster Base) عندك 12 مهمة متدرجة من Beginner لحد Capstone + مهمة Xploration: Mission Control الحصرية! داخل المهمات تحرك بـ WASD أو الأسهم (أو أزرار اللمس)، اقترب من النظام المضيء باللون الأصفر واضغط E لاتخاذ قرار هندسي يوازن الـ 6 موارد. ولازم تحقق سكور 700+ من 1000 بدون ما أي مورد يوصل للصفر علشان تفتح المهمة اللي بعدها!'
+          : 'In Aster Odyssey (Aster Base), play through 12 progressive NASA-grounded missions (Act I–IV) plus the exclusive 3D Xploration: Mission Control simulator! Move with WASD or Arrow keys, walk near the glowing highlighted system, and press E to make engineering trade-offs across all 6 survival resources. Score 700+ out of 1000 with zero exhausted systems to unlock the next mission!',
       sources: [
         {
           title: detectedLang === 'ar' ? 'دليل هندسة الأنظمة الفضائية من ناسا' : 'NASA Systems Engineering Handbook',
@@ -1814,10 +2165,11 @@ export async function askAstroBot(
       const partialTypo = predictCorrectedIntents(question, detectedLang)
       if (partialTypo.length > 0 && partialTypo[0].score >= 0.78) {
         const best = partialTypo[0]
+        const cleanBest = best.suggestedQuestion.replace(/[؟?]+$/, '')
         const didYouMeanHeader =
           detectedLang === 'ar'
-            ? `هل تقصد أن تقول: «${best.suggestedQuestion}»؟`
-            : `Did you mean: "${best.suggestedQuestion}"?`
+            ? `هل تقصد أن تقول: «${cleanBest}؟»`
+            : `Did you mean: "${cleanBest}?"`
         const jargon = extractRelevantJargon(
           `${question} ${top.enDoc.text} ${top.doc.text}`,
           detectedLang,
@@ -1866,14 +2218,16 @@ export async function askAstroBot(
   }
 
   // 4. Smart Bilingual Typo Prediction ("Did you mean ...?") instead of giving up when user mistyped!
+  const formatDidYouMean = (suggested: string, lang: BotLanguage) => {
+    const clean = suggested.replace(/[؟?]+$/, '')
+    return lang === 'ar' ? `هل تقصد أن تقول: «${clean}؟»` : `Did you mean: "${clean}?"`
+  }
+
   const typoCandidates = predictCorrectedIntents(question, detectedLang)
   if (typoCandidates.length > 0) {
     const best = typoCandidates[0]
     const altSuggestions = typoCandidates.map((c) => c.suggestedQuestion)
-    const didYouMeanHeader =
-      detectedLang === 'ar'
-        ? `هل تقصد أن تقول: «${best.suggestedQuestion}»؟`
-        : `Did you mean: "${best.suggestedQuestion}"?`
+    const didYouMeanHeader = formatDidYouMean(best.suggestedQuestion, detectedLang)
 
     if (best.score >= 0.76) {
       if (best.kind === 'game-help') {
@@ -1974,11 +2328,31 @@ export async function askAstroBot(
     }
   }
 
+  // For Arabic queries that are still outside our exact/fuzzy matches, NEVER hit the user
+  // with a dead-end "لا توجد مصادر كافية" — guide them warmly with clickable topic predictions!
+  if (detectedLang === 'ar') {
+    const helpfulSuggestions = [
+      'ما هي درجة حرارة المريخ وجاذبيته وغلافه الجوي؟',
+      'كيف تصنع ناسا الأكسجين وتعيد تدوير المياه على المريخ؟',
+      'احكيلي عن القمر ومهمة أبولو 11 والكسوف والخسوف!',
+      'احكيلي عن مهمة أرتميس 2 وعودة البشر إلى محيط القمر',
+    ]
+    return {
+      answer:
+        'يبدو أنني لم ألتقط الجملة بدقة أو قد يكون بها خطأ إملائي — هل تقصد أن تسأل عن أحد هذه المواضيع الفضائية؟ اختر الجملة الأقرب بالأسفل أو اكتب سؤالك بصياغة أوضح وسأجيبك فوراً:',
+      didYouMean: helpfulSuggestions[0],
+      sources: [],
+      jargon: extractRelevantJargon(question, 'ar'),
+      followUps: helpfulSuggestions,
+      confidence: 'low',
+      language: 'ar',
+      backend: 'client-kb',
+    }
+  }
+
   return {
     answer:
-      detectedLang === 'ar'
-        ? 'لا توجد مصادر كافية في المكتبة الحالية للإجابة بدقة عن هذا السؤال. جرّب تسألني عن المريخ، أرتميس 2، فوهة جيزيرو، الأكسجين، الزراعة المائية، تربة القمر، الصواريخ، درجات التوهجات الشمسية، مؤشر Kp، جليد القمر، الثقوب السوداء، أو تصميم المركبات في Xploration!'
-        : 'I do not have enough source evidence in the available library to answer that reliably. Try asking a more specific question about Mars, Artemis II, Jezero Crater, life support, rockets, space weather, astronauts, or telescopes.',
+      'I do not have enough source evidence in the available library to answer that reliably. Try asking a more specific question about Mars, the Moon, Artemis II, Jezero Crater, life support, rockets, space weather, astronauts, satellites, or telescopes.',
     sources: [],
     jargon: extractRelevantJargon(question, detectedLang),
     confidence: 'low',
