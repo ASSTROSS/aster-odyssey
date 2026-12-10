@@ -1,10 +1,15 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
+  analyzeMissionTelemetry,
   askAstroBot,
+  hasArabic,
   SPACE_BADGES,
+  SPACE_QUIZ_QUESTIONS,
+  type BotLanguage,
   type BotResponse,
   type SpaceBadge,
 } from '../../science/astroBotService'
+import type { Resources } from '../../game/types'
 import { BRAND } from './brand'
 import {
   ArrowRightIcon,
@@ -26,6 +31,19 @@ export interface ChatMessage {
   text: string
   responseDetails?: BotResponse
   timestamp: string
+}
+
+type AstroTab = 'chat' | 'diagnostics' | 'quiz'
+
+interface BrowserSpeechRecognition {
+  lang: string
+  interimResults: boolean
+  maxAlternatives: number
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
+  onerror: (() => void) | null
+  onend: (() => void) | null
+  start: () => void
+  stop: () => void
 }
 
 const BADGES_KEY = 'mars-base:collected-badges:v1'
@@ -68,7 +86,9 @@ interface AstroChatbotProps {
   currentMissionContext: string
   initialPrompt?: string | null
   onClearInitialPrompt?: () => void
-  mode?: 'pre-mission' | 'gameplay'
+  mode?: 'pre-mission' | 'gameplay' | 'xploration'
+  liveResources?: Resources | null
+  spacecraftSummary?: string | null
 }
 
 export function AstroChatbot({
@@ -78,36 +98,129 @@ export function AstroChatbot({
   initialPrompt,
   onClearInitialPrompt,
   mode = 'pre-mission',
+  liveResources = null,
+  spacecraftSummary = null,
 }: AstroChatbotProps) {
+  const [lang, setLang] = useState<BotLanguage>('en')
+  const [activeTab, setActiveTab] = useState<AstroTab>('chat')
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
       id: 'welcome',
       sender: 'bot',
       text:
-        mode === 'pre-mission'
-          ? `Welcome, Cadet! ${BRAND.assistantName} here. Ask about planets, rockets, black holes, telescopes, or life in space. Answers use a source-linked knowledge library, with an offline fallback.`
-          : `Greetings Cadet! I am ${BRAND.assistantName}, your source-linked mission science guide. Ask a space question or request a hint while you explore ${BRAND.siteName} on Mars.`,
+        mode === 'xploration'
+          ? `AstroBot AI 2.0 online! Ask me about your Xploration spacecraft mass, Mars 43% sunlight, DSN radio links, or run a live pre-launch engineering audit.`
+          : mode === 'pre-mission'
+            ? `Welcome, Cadet! ${BRAND.assistantName} AI 2.0 online. Ask in English or العربية about Mars, rockets, AutoNav AI, black holes, or launch a live Space Quiz!`
+            : `Greetings Cadet! ${BRAND.assistantName} AI 2.0 is monitoring ${BRAND.siteName} telemetry. Ask in English or العربية, run a Base Diagnosis, or request a tactical hint!`,
       timestamp: 'NOW',
     },
   ])
 
   const [inputText, setInputText] = useState('')
   const [isThinking, setIsThinking] = useState(false)
+  const [isListening, setIsListening] = useState(false)
+  const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null)
   const [collectedBadges, setCollectedBadges] = useState<string[]>(getStoredBadges)
   const [newlyUnlockedBadge, setNewlyUnlockedBadge] = useState<SpaceBadge | null>(null)
   const [showBadgeDeck, setShowBadgeDeck] = useState(false)
 
+  // Space AI Quiz state
+  const [quizIndex, setQuizIndex] = useState(0)
+  const [quizSelected, setQuizSelected] = useState<number | null>(null)
+  const [quizScore, setQuizScore] = useState(0)
+  const [quizStreak, setQuizStreak] = useState(0)
+
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null)
+
+  const diagnosis = useMemo(
+    () => (liveResources ? analyzeMissionTelemetry(liveResources, currentMissionContext, lang) : null),
+    [liveResources, currentMissionContext, lang],
+  )
+
+  const unlockBadge = useCallback((badgeId?: string) => {
+    if (!badgeId) return
+    setCollectedBadges((prev) => {
+      if (!prev.includes(badgeId)) {
+        const updated = [...prev, badgeId]
+        persistBadges(updated)
+        const badgeObj = SPACE_BADGES.find((b) => b.id === badgeId)
+        if (badgeObj) setNewlyUnlockedBadge(badgeObj)
+        return updated
+      }
+      return prev
+    })
+  }, [])
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }
 
+  const handleSpeak = (msgId: string, text: string) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
+    window.speechSynthesis.cancel()
+    if (speakingMsgId === msgId) {
+      setSpeakingMsgId(null)
+      return
+    }
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.lang = hasArabic(text) ? 'ar-EG' : 'en-US'
+    utterance.rate = 1.03
+    utterance.onend = () => setSpeakingMsgId(null)
+    utterance.onerror = () => setSpeakingMsgId(null)
+    setSpeakingMsgId(msgId)
+    window.speechSynthesis.speak(utterance)
+  }
+
+  const handleToggleVoiceInput = () => {
+    const win = window as unknown as {
+      SpeechRecognition?: new () => BrowserSpeechRecognition
+      webkitSpeechRecognition?: new () => BrowserSpeechRecognition
+    }
+    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition
+    if (!SpeechRec) return
+
+    if (isListening) {
+      recognitionRef.current?.stop()
+      setIsListening(false)
+      return
+    }
+
+    const rec = new SpeechRec()
+    rec.lang = lang === 'ar' ? 'ar-EG' : 'en-US'
+    rec.interimResults = false
+    rec.maxAlternatives = 1
+    rec.onresult = (e) => {
+      const transcript = e.results?.[0]?.[0]?.transcript ?? ''
+      if (transcript.trim()) {
+        setInputText(transcript.trim())
+      }
+    }
+    rec.onerror = () => setIsListening(false)
+    rec.onend = () => setIsListening(false)
+    recognitionRef.current = rec
+    setIsListening(true)
+    rec.start()
+  }
+
+  const speechSupported =
+    typeof window !== 'undefined' &&
+    Boolean(
+      (window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown })
+        .SpeechRecognition ||
+        (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition,
+    )
+
   const handleSend = useCallback(
     async (questionToSend?: string) => {
       const text = (questionToSend ?? inputText).trim()
       if (!text || isThinking) return
+
+      setActiveTab('chat')
+      const effectiveLang: BotLanguage = hasArabic(text) ? 'ar' : lang
+      if (hasArabic(text) && lang !== 'ar') setLang('ar')
 
       const userMsg: ChatMessage = {
         id: `user-${Date.now()}`,
@@ -116,27 +229,23 @@ export function AstroChatbot({
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       }
 
+      const historyPayload = messages
+        .slice(-6)
+        .map((m) => ({ sender: m.sender, text: m.text }))
+
       setMessages((prev) => [...prev, userMsg])
       setInputText('')
       setIsThinking(true)
 
       try {
-        const botResponse = await askAstroBot(text, currentMissionContext)
+        const botResponse = await askAstroBot(text, currentMissionContext, {
+          language: effectiveLang,
+          liveResources,
+          spacecraftSummary,
+          history: historyPayload,
+        })
 
-        // Check for new space badge unlock
-        if (botResponse.unlockedBadgeId) {
-          const badgeId = botResponse.unlockedBadgeId
-          setCollectedBadges((prev) => {
-            if (!prev.includes(badgeId)) {
-              const updated = [...prev, badgeId]
-              persistBadges(updated)
-              const badgeObj = SPACE_BADGES.find((b) => b.id === badgeId)
-              if (badgeObj) setNewlyUnlockedBadge(badgeObj)
-              return updated
-            }
-            return prev
-          })
-        }
+        unlockBadge(botResponse.unlockedBadgeId)
 
         const botMsg: ChatMessage = {
           id: `bot-${Date.now()}`,
@@ -153,7 +262,9 @@ export function AstroChatbot({
             id: `bot-err-${Date.now()}`,
             sender: 'bot',
             text:
-              'AstroBot experienced radio interference with Aster Base telemetry. Try asking again!',
+              effectiveLang === 'ar'
+                ? 'حدث تداخل راديوي مؤقت مع قاعدة Aster Base — حاول إرسال سؤالك مرة أخرى!'
+                : 'AstroBot experienced radio interference with Aster Base telemetry. Try asking again!',
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           },
         ])
@@ -161,21 +272,30 @@ export function AstroChatbot({
         setIsThinking(false)
       }
     },
-    [inputText, isThinking, currentMissionContext]
+    [inputText, isThinking, lang, messages, currentMissionContext, liveResources, spacecraftSummary, unlockBadge],
   )
 
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => inputRef.current?.focus(), 150)
       scrollToBottom()
+    } else if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
     }
   }, [isOpen])
 
-  useEffect(() => {
-    scrollToBottom()
-  }, [messages, isThinking])
+  const handleCloseDialog = () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
+    }
+    setSpeakingMsgId(null)
+    onClose()
+  }
 
-  // Handle triggered prompts from gameplay
+  useEffect(() => {
+    if (activeTab === 'chat') scrollToBottom()
+  }, [messages, isThinking, activeTab])
+
   useEffect(() => {
     if (isOpen && initialPrompt) {
       const timer = setTimeout(() => {
@@ -187,6 +307,25 @@ export function AstroChatbot({
   }, [isOpen, initialPrompt, handleSend, onClearInitialPrompt])
 
   if (!isOpen) return null
+
+  const currentQuiz = SPACE_QUIZ_QUESTIONS[quizIndex % SPACE_QUIZ_QUESTIONS.length]
+
+  const handleQuizPick = (optionIndex: number) => {
+    if (quizSelected !== null) return
+    setQuizSelected(optionIndex)
+    if (optionIndex === currentQuiz.correctIndex) {
+      setQuizScore((s) => s + 100)
+      setQuizStreak((st) => st + 1)
+      unlockBadge(currentQuiz.badgeId)
+    } else {
+      setQuizStreak(0)
+    }
+  }
+
+  const handleNextQuiz = () => {
+    setQuizSelected(null)
+    setQuizIndex((idx) => (idx + 1) % SPACE_QUIZ_QUESTIONS.length)
+  }
 
   return (
     <div className="astro-chatbot-overlay" role="presentation">
@@ -202,35 +341,82 @@ export function AstroChatbot({
             <span className="astro-chatbot-avatar"><BotIcon size={20} /></span>
             <div>
               <div className="astro-chatbot-title-row">
-                <h2 id="astro-chat-title">
-                  {BRAND.assistantName}
-                </h2>
-                <span className="astro-status-badge">SOURCE-LINKED GUIDE</span>
+                <h2 id="astro-chat-title">{BRAND.assistantName} AI</h2>
+                <span className="astro-status-badge">COPILOT 2.0</span>
+                {diagnosis && (
+                  <span
+                    className={`astro-threat-pill astro-threat-pill--${diagnosis.threatLevel.toLowerCase()}`}
+                  >
+                    {diagnosis.threatLevel} · {diagnosis.healthScore}%
+                  </span>
+                )}
               </div>
               <small className="astro-chatbot-sub">
                 {mode === 'pre-mission'
-                  ? `Space learning companion for ${BRAND.descriptor}`
-                  : `Telemetry Context: ${currentMissionContext}`}
+                  ? `Bilingual NASA AI Copilot · ${BRAND.siteName}`
+                  : `Live Telemetry Context: ${currentMissionContext}`}
               </small>
             </div>
           </div>
+
+          <div className="astro-header-controls">
+            <button
+              type="button"
+              className="astro-lang-btn"
+              onClick={() => setLang((prev) => (prev === 'en' ? 'ar' : 'en'))}
+              title="Switch AstroBot language between English and Arabic"
+            >
+              {lang === 'en' ? 'عربي' : 'EN'}
+            </button>
+            <button
+              type="button"
+              className="astro-chatbot-close"
+              onClick={handleCloseDialog}
+              aria-label="Close AstroBot dialog"
+            >
+              ×
+            </button>
+          </div>
+        </header>
+
+        {/* AI Copilot Mode Tabs */}
+        <div className="astro-mode-tabs" role="tablist" aria-label="AstroBot AI modes">
           <button
             type="button"
-            className="astro-chatbot-close"
-            onClick={onClose}
-            aria-label="Close AstroBot dialog"
+            role="tab"
+            aria-selected={activeTab === 'chat'}
+            className={`astro-mode-tab ${activeTab === 'chat' ? 'astro-mode-tab--active' : ''}`}
+            onClick={() => setActiveTab('chat')}
           >
-            ×
+            💬 {lang === 'ar' ? 'المساعد الذكي' : 'AI Copilot Chat'}
           </button>
-        </header>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'diagnostics'}
+            className={`astro-mode-tab ${activeTab === 'diagnostics' ? 'astro-mode-tab--active' : ''}`}
+            onClick={() => setActiveTab('diagnostics')}
+          >
+            📊 {lang === 'ar' ? 'تشخيص لايف' : 'Live Diagnostics'}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'quiz'}
+            className={`astro-mode-tab ${activeTab === 'quiz' ? 'astro-mode-tab--active' : ''}`}
+            onClick={() => setActiveTab('quiz')}
+          >
+            🧠 {lang === 'ar' ? 'تحدي الفضاء' : 'AI Space Quiz'}
+          </button>
+        </div>
 
         {/* Space Cadet Knowledge Badges Bar */}
         <div className="astro-badges-bar">
           <div className="astro-badges-summary">
             <span className="astro-badges-icon"><SparkIcon /></span>
-            <strong>Space Knowledge Badges:</strong>
+            <strong>{lang === 'ar' ? 'شارات المعرفة:' : 'Space Knowledge Badges:'}</strong>
             <span className="astro-badges-count">
-              {collectedBadges.length} / {SPACE_BADGES.length} Collected
+              {collectedBadges.length} / {SPACE_BADGES.length}
             </span>
           </div>
           <button
@@ -238,7 +424,9 @@ export function AstroChatbot({
             className="astro-badge-toggle-btn"
             onClick={() => setShowBadgeDeck(!showBadgeDeck)}
           >
-            {showBadgeDeck ? 'Hide Badges' : 'View Badge Showcase'}
+            {showBadgeDeck
+              ? lang === 'ar' ? 'إخفاء الشارات' : 'Hide Badges'
+              : lang === 'ar' ? 'عرض الشارات' : 'View Badge Showcase'}
           </button>
         </div>
 
@@ -288,210 +476,505 @@ export function AstroChatbot({
           </div>
         )}
 
-        {/* Quick Suggestion Chips */}
-        <div className="astro-quick-chips">
-          {mode === 'pre-mission' ? (
-            <>
-              <button
-                type="button"
-                className="astro-chip"
-                onClick={() => handleSend('What is a black hole and what happens if you fall in?')}
-              >
-                <PlanetIcon size={14} /> Black Holes
-              </button>
-              <button
-                type="button"
-                className="astro-chip"
-                onClick={() => handleSend('How do rockets launch into space and reach escape velocity?')}
-              >
-                <RocketIcon size={14} /> How Rockets Work
-              </button>
-              <button
-                type="button"
-                className="astro-chip"
-                onClick={() => handleSend('How do astronauts eat, sleep, and exercise in microgravity?')}
-              >
-                <AstronautIcon size={14} /> Astronaut Life
-              </button>
-              <button
-                type="button"
-                className="astro-chip"
-                onClick={() => handleSend('What are the most extreme planets in our Solar System?')}
-              >
-                <PlanetIcon size={14} /> Extreme Planets
-              </button>
-              <button
-                type="button"
-                className="astro-chip"
-                onClick={() => handleSend('What has the James Webb Space Telescope discovered?')}
-              >
-                <SignalIcon size={14} /> James Webb Telescope
-              </button>
-              <button
-                type="button"
-                className="astro-chip"
-                onClick={() => handleSend('What are solar flares and coronal mass ejections?')}
-              >
-                <SunIcon size={14} /> Solar Storms
-              </button>
-              <button
-                type="button"
-                className="astro-chip"
-                onClick={() => handleSend('Could life exist on moons like Europa or Mars?')}
-              >
-                <LeafIcon size={14} /> Alien Life &amp; Moons
-              </button>
-              <button
-                type="button"
-                className="astro-chip"
-                onClick={() => handleSend('How do humans make oxygen and clean water on Mars?')}
-              >
-                <ShieldIcon size={14} /> Mars Life Support
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                className="astro-chip"
-                onClick={() =>
-                  handleSend(
-                    `Give me a tactical engineering hint for our current mission objective: ${currentMissionContext}`
-                  )
-                }
-              >
-                <SparkIcon size={14} /> Mission Hint
-              </button>
-              <button
-                type="button"
-                className="astro-chip"
-                onClick={() => handleSend('What do saved NASA solar activity snapshots show?')}
-              >
-                <SunIcon size={14} /> Saved Solar Activity
-              </button>
-              <button
-                type="button"
-                className="astro-chip"
-                onClick={() => handleSend('How does NASA MOXIE make breathable oxygen on Mars?')}
-              >
-                <ShieldIcon size={14} /> Oxygen on Mars
-              </button>
-              <button
-                type="button"
-                className="astro-chip"
-                onClick={() => handleSend('How do astronauts protect against cosmic radiation?')}
-              >
-                <ShieldIcon size={14} /> Radiation Shielding
-              </button>
-              <button
-                type="button"
-                className="astro-chip"
-                onClick={() => handleSend('How does Martian hydroponics grow food without soil?')}
-              >
-                <LeafIcon size={14} /> Martian Greenhouse
-              </button>
-            </>
-          )}
-        </div>
+        {/* TAB 1: AI CHAT */}
+        {activeTab === 'chat' && (
+          <>
+            {/* Quick Suggestion Chips */}
+            <div className="astro-quick-chips">
+              {mode === 'xploration' ? (
+                <>
+                  <button
+                    type="button"
+                    className="astro-chip astro-chip--ai"
+                    onClick={() =>
+                      handleSend(
+                        lang === 'ar'
+                          ? 'شخص تصميم مركبتي في Xploration الآن'
+                          : 'Diagnose my current Xploration spacecraft design',
+                      )
+                    }
+                  >
+                    <SparkIcon size={14} /> {lang === 'ar' ? 'تحليل المركبة AI' : 'AI Spacecraft Audit'}
+                  </button>
+                  <button
+                    type="button"
+                    className="astro-chip"
+                    onClick={() =>
+                      handleSend(
+                        lang === 'ar'
+                          ? 'كيف أتفادى عجز الطاقة على المريخ؟'
+                          : 'How do I design a Mars mission with 43% sunlight and MMRTG?',
+                      )
+                    }
+                  >
+                    <SunIcon size={14} /> {lang === 'ar' ? 'طاقة المريخ 43%' : 'Mars Power & MMRTG'}
+                  </button>
+                  <button
+                    type="button"
+                    className="astro-chip"
+                    onClick={() =>
+                      handleSend(
+                        lang === 'ar'
+                          ? 'ما متطلبات اتصالات شبكة DSN؟'
+                          : 'Why do Moon and Mars missions need X-Band and DSN?',
+                      )
+                    }
+                  >
+                    <SignalIcon size={14} /> {lang === 'ar' ? 'اتصالات DSN' : 'DSN & X-Band'}
+                  </button>
+                </>
+              ) : mode === 'gameplay' ? (
+                <>
+                  <button
+                    type="button"
+                    className="astro-chip astro-chip--ai"
+                    onClick={() =>
+                      handleSend(
+                        lang === 'ar'
+                          ? 'شخص القاعدة وحلل الموارد الحالية'
+                          : 'Diagnose base status and analyze resources for this mission',
+                      )
+                    }
+                  >
+                    <SparkIcon size={14} /> {lang === 'ar' ? 'تشخيص القاعدة AI' : 'AI Diagnose Base'}
+                  </button>
+                  <button
+                    type="button"
+                    className="astro-chip"
+                    onClick={() =>
+                      handleSend(
+                        lang === 'ar'
+                          ? 'كيف تصنع ناسا الأكسجين وتعيد تدوير المياه على المريخ؟'
+                          : 'How does NASA MOXIE make breathable oxygen on Mars?',
+                      )
+                    }
+                  >
+                    <ShieldIcon size={14} /> {lang === 'ar' ? 'الأكسجين والمياه' : 'Oxygen & ECLSS'}
+                  </button>
+                  <button
+                    type="button"
+                    className="astro-chip"
+                    onClick={() =>
+                      handleSend(
+                        lang === 'ar'
+                          ? 'كيف يتعامل الروفر مع تأخير الإشارة بالذكاء الاصطناعي؟'
+                          : 'How does Perseverance AutoNav handle light delay on Mars?',
+                      )
+                    }
+                  >
+                    <RocketIcon size={14} /> {lang === 'ar' ? 'AutoNav وتأخير الإشارة' : 'AutoNav & Delay'}
+                  </button>
+                  <button
+                    type="button"
+                    className="astro-chip"
+                    onClick={() =>
+                      handleSend(
+                        lang === 'ar'
+                          ? 'كيف تعمل الزراعة المائية NASA Veggie؟'
+                          : 'How does Martian hydroponics grow food without soil?',
+                      )
+                    }
+                  >
+                    <LeafIcon size={14} /> {lang === 'ar' ? 'الصوبة المريخية' : 'Martian Greenhouse'}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="astro-chip"
+                    onClick={() =>
+                      handleSend(
+                        lang === 'ar'
+                          ? 'ما هو الثقب الأسود وماذا يحدث لو اقتربت منه؟'
+                          : 'What is a black hole and what happens if you fall in?',
+                      )
+                    }
+                  >
+                    <PlanetIcon size={14} /> {lang === 'ar' ? 'الثقوب السوداء' : 'Black Holes'}
+                  </button>
+                  <button
+                    type="button"
+                    className="astro-chip"
+                    onClick={() =>
+                      handleSend(
+                        lang === 'ar'
+                          ? 'كيف تنطلق الصواريخ وتصل إلى المدار؟'
+                          : 'How do rockets launch into space and reach escape velocity?',
+                      )
+                    }
+                  >
+                    <RocketIcon size={14} /> {lang === 'ar' ? 'كيف تعمل الصواريخ' : 'How Rockets Work'}
+                  </button>
+                  <button
+                    type="button"
+                    className="astro-chip"
+                    onClick={() =>
+                      handleSend(
+                        lang === 'ar'
+                          ? 'كيف نصنع الأكسجين ونعيد تدوير المياه على المريخ؟'
+                          : 'How do humans make oxygen and clean water on Mars?',
+                      )
+                    }
+                  >
+                    <ShieldIcon size={14} /> {lang === 'ar' ? 'دعم الحياة بالمريخ' : 'Mars Life Support'}
+                  </button>
+                  <button
+                    type="button"
+                    className="astro-chip"
+                    onClick={() =>
+                      handleSend(
+                        lang === 'ar'
+                          ? 'كيف يقود روفر Perseverance نفسه بالذكاء الاصطناعي AutoNav؟'
+                          : 'How does Perseverance AutoNav drive autonomously on Mars?',
+                      )
+                    }
+                  >
+                    <SparkIcon size={14} /> {lang === 'ar' ? 'ذكاء الروفر AutoNav' : 'Rover AutoNav AI'}
+                  </button>
+                  <button
+                    type="button"
+                    className="astro-chip"
+                    onClick={() =>
+                      handleSend(
+                        lang === 'ar'
+                          ? 'ماذا اكتشف تلسكوب جيمس ويب؟'
+                          : 'What has the James Webb Space Telescope discovered?',
+                      )
+                    }
+                  >
+                    <SignalIcon size={14} /> {lang === 'ar' ? 'تلسكوب جيمس ويب' : 'James Webb'}
+                  </button>
+                  <button
+                    type="button"
+                    className="astro-chip"
+                    onClick={() =>
+                      handleSend(
+                        lang === 'ar'
+                          ? 'ما هي العواصف الشمسية وكيف نحمي رواد الفضاء؟'
+                          : 'What are solar flares and coronal mass ejections?',
+                      )
+                    }
+                  >
+                    <SunIcon size={14} /> {lang === 'ar' ? 'العواصف الشمسية' : 'Solar Storms'}
+                  </button>
+                </>
+              )}
+            </div>
 
-        {/* Message Stream */}
-        <div className="astro-chatbot-messages" tabIndex={0}>
-          {messages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`astro-message-row ${
-                msg.sender === 'cadet' ? 'astro-message-row--cadet' : 'astro-message-row--bot'
-              }`}
-            >
-              <div className="astro-message-bubble">
-                <div className="astro-message-meta">
-                  <strong>{msg.sender === 'cadet' ? 'Cadet Explorer' : 'AstroBot'}</strong>
-                  <span>{msg.timestamp}</span>
-                </div>
-                <p className="astro-message-text">{msg.text}</p>
-
-                {/* Bot citations and science terms */}
-                {msg.responseDetails && (
-                  <div className="astro-message-extra">
-                    {msg.responseDetails.jargon.length > 0 && (
-                      <div className="astro-jargon-box">
-                        <span className="astro-extra-title"><SparkIcon size={12} /> SCIENCE TERMS</span>
-                        <div className="astro-jargon-tags">
-                          {msg.responseDetails.jargon.map((item, i) => (
-                            <span key={i} className="astro-jargon-pill">
-                              {item}
+            {/* Message Stream */}
+            <div className="astro-chatbot-messages" tabIndex={0}>
+              {messages.map((msg) => {
+                const isRtl = hasArabic(msg.text)
+                return (
+                  <div
+                    key={msg.id}
+                    className={`astro-message-row ${
+                      msg.sender === 'cadet' ? 'astro-message-row--cadet' : 'astro-message-row--bot'
+                    }`}
+                  >
+                    <div className="astro-message-bubble" dir={isRtl ? 'rtl' : 'ltr'}>
+                      <div className="astro-message-meta">
+                        <strong>
+                          {msg.sender === 'cadet'
+                            ? isRtl ? 'رائد الفضاء' : 'Cadet Explorer'
+                            : 'AstroBot AI'}
+                        </strong>
+                        <div className="astro-meta-right">
+                          {msg.responseDetails && (
+                            <span className="astro-engine-tag">
+                              {msg.responseDetails.backend === 'connected-service'
+                                ? 'LIVE AI'
+                                : 'NASA ENGINE'}
                             </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {msg.responseDetails.sources.length > 0 && (
-                      <div className="astro-sources-box">
-                        <span className="astro-extra-title">
-                          <SignalIcon size={12} /> SOURCES PROVIDED
-                        </span>
-                        <div className="astro-sources-list">
-                          {msg.responseDetails.sources.map((src, i) => (
-                            <a
-                              key={i}
-                              href={src.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="astro-source-link"
+                          )}
+                          {msg.sender === 'bot' && (
+                            <button
+                              type="button"
+                              className="astro-speak-btn"
+                              onClick={() => handleSpeak(msg.id, msg.text)}
+                              title="Read aloud"
                             >
-                              <span>{src.title}</span>
-                              <small>{src.dataset || 'NASA Science Data'}</small>
-                            </a>
-                          ))}
+                              {speakingMsgId === msg.id ? '⏹' : '🔊'}
+                            </button>
+                          )}
+                          <span>{msg.timestamp}</span>
                         </div>
                       </div>
-                    )}
+                      <p className="astro-message-text">{msg.text}</p>
+
+                      {/* Citations, Terms & Interactive AI Follow-Ups */}
+                      {msg.responseDetails && (
+                        <div className="astro-message-extra">
+                          {msg.responseDetails.jargon.length > 0 && (
+                            <div className="astro-jargon-box">
+                              <span className="astro-extra-title">
+                                <SparkIcon size={12} /> SCIENCE TERMS
+                              </span>
+                              <div className="astro-jargon-tags">
+                                {msg.responseDetails.jargon.map((item, i) => (
+                                  <span key={i} className="astro-jargon-pill">
+                                    {item}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {msg.responseDetails.sources.length > 0 && (
+                            <div className="astro-sources-box">
+                              <span className="astro-extra-title">
+                                <SignalIcon size={12} /> NASA SOURCES
+                              </span>
+                              <div className="astro-sources-list">
+                                {msg.responseDetails.sources.map((src, i) => (
+                                  <a
+                                    key={i}
+                                    href={src.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="astro-source-link"
+                                  >
+                                    <span>{src.title}</span>
+                                    <small>{src.dataset || 'NASA Science Data'}</small>
+                                  </a>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {msg.responseDetails.followUps &&
+                            msg.responseDetails.followUps.length > 0 && (
+                              <div className="astro-followups">
+                                {msg.responseDetails.followUps.map((f, i) => (
+                                  <button
+                                    key={i}
+                                    type="button"
+                                    className="astro-followup-chip"
+                                    onClick={() => handleSend(f)}
+                                  >
+                                    ↳ {f}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+
+              {isThinking && (
+                <div className="astro-message-row astro-message-row--bot">
+                  <div className="astro-message-bubble astro-thinking-bubble">
+                    <span className="astro-pulse" />{' '}
+                    {lang === 'ar'
+                      ? 'AstroBot AI يحلل البيانات ومصادر ناسا...'
+                      : `${BRAND.assistantName} AI is analyzing NASA sources & telemetry...`}
+                  </div>
+                </div>
+              )}
+              <div ref={messagesEndRef} />
+            </div>
+
+            {/* Input Bar with Voice Mic */}
+            <form
+              className="astro-chatbot-input-bar"
+              onSubmit={(e) => {
+                e.preventDefault()
+                handleSend()
+              }}
+            >
+              {speechSupported && (
+                <button
+                  type="button"
+                  className={`astro-mic-btn ${isListening ? 'astro-mic-btn--active' : ''}`}
+                  onClick={handleToggleVoiceInput}
+                  title={lang === 'ar' ? 'تحدث بصوتك' : 'Ask with your voice'}
+                  aria-label="Voice input"
+                >
+                  {isListening ? '⏹' : '🎙️'}
+                </button>
+              )}
+              <input
+                ref={inputRef}
+                type="text"
+                dir={lang === 'ar' ? 'rtl' : 'ltr'}
+                className="astro-chat-input"
+                placeholder={
+                  lang === 'ar'
+                    ? 'اسأل AstroBot AI أي سؤال بالعربي أو الإنجليزي...'
+                    : mode === 'xploration'
+                      ? 'Ask about spacecraft mass, Mars power, DSN, or EDL...'
+                      : 'Ask AstroBot AI in English or Arabic...'
+                }
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                disabled={isThinking}
+              />
+              <button
+                type="submit"
+                className="primary-button astro-chat-submit"
+                disabled={!inputText.trim() || isThinking}
+              >
+                {lang === 'ar' ? 'اسأل' : 'Ask'} <ArrowRightIcon size={14} />
+              </button>
+            </form>
+          </>
+        )}
+
+        {/* TAB 2: LIVE AI DIAGNOSTICS */}
+        {activeTab === 'diagnostics' && (
+          <div className="astro-diagnostics-pane" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+            {diagnosis ? (
+              <>
+                <div className="astro-diag-hero">
+                  <div>
+                    <span className="astro-extra-title">
+                      {lang === 'ar' ? 'تحليل AstroBot AI الفوري' : 'REAL-TIME AI COLONY AUDIT'}
+                    </span>
+                    <h3>
+                      {lang === 'ar'
+                        ? `صحة القاعدة: ${diagnosis.healthScore}/100`
+                        : `Colony Health Score: ${diagnosis.healthScore}/100`}
+                    </h3>
+                  </div>
+                  <span
+                    className={`astro-threat-pill astro-threat-pill--${diagnosis.threatLevel.toLowerCase()}`}
+                  >
+                    {diagnosis.threatLevel}
+                  </span>
+                </div>
+
+                <p className="astro-diag-rec">{diagnosis.recommendation}</p>
+
+                {diagnosis.cascadingRisks.length > 0 && (
+                  <div className="astro-diag-risks">
+                    <strong>
+                      {lang === 'ar' ? '⚠️ مخاطر متسلسلة متوقعة:' : '⚠️ Predicted Cascading Risks:'}
+                    </strong>
+                    <ul>
+                      {diagnosis.cascadingRisks.map((risk, i) => (
+                        <li key={i}>{risk}</li>
+                      ))}
+                    </ul>
                   </div>
                 )}
-              </div>
-            </div>
-          ))}
 
-          {isThinking && (
-            <div className="astro-message-row astro-message-row--bot">
-              <div className="astro-message-bubble astro-thinking-bubble">
-                <span className="astro-pulse" /> {BRAND.assistantName} is searching the source library...
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={() =>
+                    handleSend(
+                      lang === 'ar'
+                        ? 'شخص القاعدة وحلل الموارد الحالية واعطني أفضل خطوة'
+                        : 'Diagnose base status and analyze resources for this mission',
+                    )
+                  }
+                >
+                  🤖 {lang === 'ar' ? 'اطلب خطة إنقاذ تفصيلية في الشات' : 'Ask AstroBot for Detailed Action Plan'}
+                </button>
+              </>
+            ) : spacecraftSummary ? (
+              <>
+                <div className="astro-diag-hero">
+                  <div>
+                    <span className="astro-extra-title">XPLORATION PRE-LAUNCH AI AUDIT</span>
+                    <h3>{lang === 'ar' ? 'تحليل المركبة الفضائية' : 'Live Spacecraft Telemetry Audit'}</h3>
+                  </div>
+                </div>
+                <pre className="astro-diag-pre">{spacecraftSummary}</pre>
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={() =>
+                    handleSend(
+                      lang === 'ar'
+                        ? 'شخص تصميم مركبتي في Xploration الآن'
+                        : 'Diagnose my current Xploration spacecraft design',
+                    )
+                  }
+                >
+                  🤖 {lang === 'ar' ? 'شرح الإصلاحات في الشات' : 'Explain Fixes in AI Chat'}
+                </button>
+              </>
+            ) : (
+              <div className="astro-diag-empty">
+                <BotIcon size={32} />
+                <h3>{lang === 'ar' ? 'ابدأ مهمة لتفعيل التشخيص المباشر' : 'Enter a Mission for Live Telemetry AI'}</h3>
+                <p>
+                  {lang === 'ar'
+                    ? 'أثناء اللعب في أي مهمة من الـ 12 مهمة أو داخل Xploration، يقوم AstroBot AI بتحليل كل الموارد لحظياً وتوقع المخاطر المتسلسلة.'
+                    : 'Inside any of the 12 Mars missions or Xploration Mission Control, AstroBot AI inspects your live 6-system telemetry and predicts cascading risks automatically.'}
+                </p>
               </div>
-            </div>
-          )}
-          <div ref={messagesEndRef} />
-        </div>
+            )}
+          </div>
+        )}
 
-        {/* Input Bar */}
-        <form
-          className="astro-chatbot-input-bar"
-          onSubmit={(e) => {
-            e.preventDefault()
-            handleSend()
-          }}
-        >
-          <input
-            ref={inputRef}
-            type="text"
-            className="astro-chat-input"
-            placeholder={
-              mode === 'pre-mission'
-                ? 'Ask anything! e.g., How far is Mars? What is a supernova?'
-                : 'Ask AstroBot about systems, science, or mission hints...'
-            }
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            disabled={isThinking}
-          />
-          <button
-            type="submit"
-            className="primary-button astro-chat-submit"
-            disabled={!inputText.trim() || isThinking}
-          >
-            Ask <ArrowRightIcon size={14} />
-          </button>
-        </form>
+        {/* TAB 3: SPACE AI QUIZ CHALLENGE */}
+        {activeTab === 'quiz' && (
+          <div className="astro-quiz-pane" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+            <div className="astro-quiz-header">
+              <span>
+                {lang === 'ar'
+                  ? `سؤال ${quizIndex + 1} / ${SPACE_QUIZ_QUESTIONS.length}`
+                  : `Question ${quizIndex + 1} / ${SPACE_QUIZ_QUESTIONS.length}`}
+              </span>
+              <strong>
+                ⭐ {quizScore} XP · 🔥 {quizStreak} {lang === 'ar' ? 'تتابع' : 'streak'}
+              </strong>
+            </div>
+
+            <h3 className="astro-quiz-question">{currentQuiz.question[lang]}</h3>
+
+            <div className="astro-quiz-options">
+              {currentQuiz.options[lang].map((opt, idx) => {
+                const isPicked = quizSelected === idx
+                const isCorrect = idx === currentQuiz.correctIndex
+                const stateClass =
+                  quizSelected === null
+                    ? ''
+                    : isCorrect
+                      ? 'astro-quiz-opt--correct'
+                      : isPicked
+                        ? 'astro-quiz-opt--wrong'
+                        : ''
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    className={`astro-quiz-opt ${stateClass}`}
+                    disabled={quizSelected !== null}
+                    onClick={() => handleQuizPick(idx)}
+                  >
+                    {opt}
+                  </button>
+                )
+              })}
+            </div>
+
+            {quizSelected !== null && (
+              <div className="astro-quiz-feedback">
+                <strong>
+                  {quizSelected === currentQuiz.correctIndex
+                    ? lang === 'ar' ? '✅ إجابة ممتازة! (+100 XP)' : '✅ Correct! (+100 XP & Badge Progress)'
+                    : lang === 'ar' ? '❌ قريبة! إليك التفسير العلمي:' : '❌ Not quite — here is the NASA science:'}
+                </strong>
+                <p>{currentQuiz.explanation[lang]}</p>
+                <div className="astro-quiz-footer">
+                  <a href={currentQuiz.sourceUrl} target="_blank" rel="noopener noreferrer">
+                    🔗 NASA Reference ↗
+                  </a>
+                  <button type="button" className="primary-button" onClick={handleNextQuiz}>
+                    {lang === 'ar' ? 'السؤال التالي →' : 'Next Question →'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </section>
     </div>
   )
