@@ -154,7 +154,7 @@
 .mars-scene--oxygen_alert { box-shadow: inset 0 0 75px rgba(248, 81, 73, 0.3); }
 .mars-scene--radiation_alert { box-shadow: inset 0 0 80px rgba(248, 81, 73, 0.28); }
 .scene-hotspot { position: absolute; z-index: 2; min-width: 90px; min-height: 90px; color: var(--white); background: transparent; cursor: pointer; }
-.scene-hotspot small { position: absolute; left: 50%; bottom: -16px; padding: 0.25rem 0.4rem; border-radius: 6px; background: rgba(13, 17, 23, 0.76); font-size: 0.55rem; font-weight: 700; letter-spacing: 0.04em; transform: translateX(-50%); }
+.scene-hotspot small { position: absolute; left: 50%; bottom: -22px; padding: 0.35rem 0.85rem; border-radius: 999px; border: 1.5px solid rgba(56, 189, 248, 0.72); background: linear-gradient(180deg, rgba(9, 18, 40, 0.96), rgba(17, 32, 64, 0.96)); box-shadow: 0 6px 18px rgba(2, 6, 23, 0.55), 0 0 14px rgba(56, 189, 248, 0.3); color: #ffffff; font-size: 0.92rem; font-weight: 800; letter-spacing: 0.03em; white-space: nowrap; transform: translateX(-50%); }
 .scene-hotspot.is-highlighted::after { content: ''; position: absolute; inset: -8px; border: 2px solid var(--yellow-400); border-radius: 50%; box-shadow: none; animation: pulse 1.8s ease-in-out infinite; }
 .scene-hotspot--habitat { left: 35%; top: 44%; }.habitat-dome { display: block; width: 120px; height: 70px; border: 8px solid #e6edf3; border-bottom-width: 14px; border-radius: 80px 80px 10px 10px; background: linear-gradient(135deg, rgba(139, 152, 170, 0.8), rgba(22, 27, 34, 0.9)); }
 .scene-hotspot--solar { left: 7%; top: 60%; }.solar-panels { display: block; width: 115px; height: 55px; border: 5px solid #b6c2d9; background: repeating-linear-gradient(90deg, #2d3642 0 20px, #55bdeb 21px 23px); transform: skewY(8deg); }
