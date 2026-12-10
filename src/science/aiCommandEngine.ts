@@ -567,7 +567,7 @@ export function generateFlightDirectorDebrief(
 
   const voiceScript =
     language === 'ar'
-      ? `تقرير مدير الرحلة الذكي لمهمة ${level.title}. حصلت على ${actualScore} من 1000 نقطة بتصنيف ${archetypeTitle}، ونسبة دقة القرارات ${optimalHitRatePct} في المئة. ${passingPath ? passingPath.summary : bestCounterfactual ? bestCounterfactual.explanation : archetypeSummary}`
+      ? `تقرير مدير الرحلة الذكي. حصلت على ${actualScore} من 1000 نقطة بتصنيف ${archetypeTitle}، ونسبة دقة القرارات ${optimalHitRatePct} في المئة. ${passingPath ? passingPath.summary : bestCounterfactual ? bestCounterfactual.explanation : archetypeSummary}`
       : `AI Flight Director Debrief for ${level.title}. Final score: ${actualScore} out of 1000. Archetype: ${archetypeTitle}, with ${optimalHitRatePct}% optimal decision accuracy. ${passingPath ? passingPath.summary : bestCounterfactual ? bestCounterfactual.explanation : archetypeSummary}`
 
   return {
@@ -1378,7 +1378,24 @@ export function generateAiCrisisMission(params: AiMissionParams): EngineLevel {
     temperature: clampInit(75, dest.resourceMod.temperature),
   }
 
-  const events = bp.buildEvents(id, dest)
+  const rawEvents = bp.buildEvents(id, dest)
+  const events = rawEvents.map((ev, evIdx) => {
+    const shuffled = [...ev.choices]
+    for (let i = shuffled.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1))
+      const tmp = shuffled[i]
+      shuffled[i] = shuffled[j]
+      shuffled[j] = tmp
+    }
+    // Avoid always landing optimal choice on index 0 across all 3 phases
+    if (evIdx === 0 && shuffled.length > 1 && shuffled[0].isOptimalHint) {
+      const swapIdx = 1 + Math.floor(Math.random() * (shuffled.length - 1))
+      const tmp = shuffled[0]
+      shuffled[0] = shuffled[swapIdx]
+      shuffled[swapIdx] = tmp
+    }
+    return { ...ev, choices: shuffled }
+  })
 
   return {
     id,

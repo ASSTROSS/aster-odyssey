@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { chunkTextForTts, selectBestBrowserVoice } from '../audio/bilingualSpeech'
 import { MISSION_LEVELS } from '../data/levels'
 import { PASSING_MISSION_SCORE } from '../game/briefBuilder'
 import { applyEffects } from '../game/resourceEngine'
@@ -133,6 +134,29 @@ describe('Championship AI Command Engine', () => {
     })
     expect(preview.nasaDatasets.length).toBeGreaterThanOrEqual(3)
     expect(preview.phaseHeadlines).toHaveLength(3)
+
+    // First phase of generated AI crises should NOT hard-lock optimal choice at slot 0
+    const firstPhaseSlots = Array.from({ length: 6 }, () =>
+      generateAiCrisisMission({
+        destination: 'lunar-south-pole',
+        hazard: 'solar-storm',
+        difficulty: 'Intermediate',
+      }).events[0].choices.findIndex((c) => c.isOptimalHint),
+    )
+    expect(firstPhaseSlots.every((slot) => slot > 0)).toBe(true)
+
+    // Bilingual voice matcher returns null for Arabic when only English voices exist (preventing English voice reading Arabic!)
+    const enOnlyVoices = [
+      { name: 'Microsoft David - English (United States)', lang: 'en-US' } as SpeechSynthesisVoice,
+    ]
+    expect(selectBestBrowserVoice(enOnlyVoices, 'ar')).toBeNull()
+    expect(selectBestBrowserVoice(enOnlyVoices, 'en')?.lang).toBe('en-US')
+    const mixedVoices = [
+      ...enOnlyVoices,
+      { name: 'Microsoft Salma Online (Natural) - Arabic (Egypt)', lang: 'ar-EG' } as SpeechSynthesisVoice,
+    ]
+    expect(selectBestBrowserVoice(mixedVoices, 'ar')?.lang).toBe('ar-EG')
+    expect(chunkTextForTts('تقرير مدير الرحلة الذكي. حصلت على 882 من 1000 نقطة.', 40).length).toBeGreaterThanOrEqual(2)
   })
 
   it('flags sub-700 single-swap What-If results with exact points short and computes the smallest safe multi-choice path to 700+ pass', () => {
