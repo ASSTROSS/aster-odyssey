@@ -50,6 +50,7 @@ export function GameplayPage() {
   const { selectedAvatarId, customPhotoUrl } = useAvatarSelection();
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [chatInitialPrompt, setChatInitialPrompt] = useState<string | null>(null);
+  const [isVoiceListening, setIsVoiceListening] = useState(false);
   const [inspectionResult, setInspectionResult] = useState<{
     key: string;
     message: string;
@@ -58,8 +59,51 @@ export function GameplayPage() {
   const inspectButtonRef = useRef<HTMLButtonElement>(null);
   const contextPanelRef = useRef<HTMLElement>(null);
   const wasContextOpen = useRef(false);
-  const level = missionLevels.find((item) => item.id === store.activeLevelId);
+  const level =
+    store.activeLevel ??
+    missionLevels.find((item) => item.id === store.activeLevelId);
   const event = level?.events[store.eventIndex];
+
+  const handleVoiceCommand = () => {
+    const win = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+      };
+    };
+    const Rec = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!Rec || isVoiceListening) {
+      setChatInitialPrompt("Diagnose base status and analyze resources for this mission");
+      setIsChatOpen(true);
+      return;
+    }
+    const rec = new Rec();
+    rec.lang = "ar-EG";
+    rec.interimResults = false;
+    rec.onresult = (e) => {
+      const spoken = e.results?.[0]?.[0]?.transcript?.trim();
+      if (spoken) {
+        setChatInitialPrompt(spoken);
+        setIsChatOpen(true);
+      }
+    };
+    rec.onerror = () => setIsVoiceListening(false);
+    rec.onend = () => setIsVoiceListening(false);
+    setIsVoiceListening(true);
+    rec.start();
+  };
 
   const objectiveKey = level && event ? `${level.id}:${event.id}` : "";
   const expectedHotspot = event?.hotspotId ?? "habitat";
@@ -211,6 +255,14 @@ export function GameplayPage() {
             <AudioSettings />
             <button
               type="button"
+              className={`voice-cmd-btn ${isVoiceListening ? "voice-cmd-btn--listening" : ""}`}
+              onClick={handleVoiceCommand}
+              title="Hands-Free Voice Mission Control — speak to AstroBot AI"
+            >
+              {isVoiceListening ? "🎙️ Listening…" : "🎙️ Voice AI"}
+            </button>
+            <button
+              type="button"
               className="astrobot-command-btn"
               onClick={() => {
                 const hintQuery = generateContextualHint(
@@ -317,6 +369,7 @@ export function GameplayPage() {
               <AlertCard event={event} />
               <DecisionPanel
                 event={event}
+                resources={store.resources}
                 lastDecision={store.lastDecision}
                 isAwaitingContinue={store.isAwaitingContinue}
                 onChoose={(optionId) => {
@@ -337,11 +390,6 @@ export function GameplayPage() {
                   <BotIcon /> Consult AstroBot before deciding
                 </button>
               </div>
-              <p className="task-contract-note">
-                Scan, carry, install and repair presentation will connect here
-                after Malak and Renad approve the shared runtime contract. This
-                UI does not claim those world interactions are implemented.
-              </p>
             </section>
           </div>
         )}

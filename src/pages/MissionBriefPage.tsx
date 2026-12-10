@@ -2,6 +2,8 @@ import { ResourceBar } from "../components/ui/ResourceBar";
 import { ReportTimeline } from "../components/ui/ReportTimeline";
 import { DebriefScore } from "../components/ui/DebriefScore";
 import { ResourceTrendChart } from "../components/ui/ResourceTrendChart";
+import { AiFlightDirectorCard } from "../components/ui/AiFlightDirectorCard";
+import { useGameStore as useEngineStore } from "../game/useGameStore";
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -27,6 +29,8 @@ export function MissionBriefPage() {
   const restartLevel = useGameStore((state) => state.restartLevel);
   const returnToLibrary = useGameStore((state) => state.returnToLibrary);
   const completedLevelIds = useGameStore((state) => state.completedLevelIds);
+  const engineLevel = useEngineStore((state) => state.currentLevel);
+  const engineChoiceHistory = useEngineStore((state) => state.choiceHistory);
   if (!report)
     return (
       <div className="page error-panel">
@@ -100,6 +104,18 @@ export function MissionBriefPage() {
             isStabilization={report.isStabilization}
           />
         </section>
+
+        {engineLevel && (
+          <section className="brief-section" aria-label="AI Flight Director Debrief">
+            <AiFlightDirectorCard
+              level={engineLevel}
+              finalResources={report.ended}
+              choiceHistory={engineChoiceHistory}
+              planningScore={report.planningScore}
+              isStabilization={report.isStabilization}
+            />
+          </section>
+        )}
 
         <section
           className="brief-section"

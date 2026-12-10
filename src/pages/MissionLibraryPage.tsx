@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AstroChatbot } from "../components/ui/AstroChatbot";
 import { AvatarIdentity } from "../components/ui/AvatarIdentity";
 import { AvatarPicker } from "../components/ui/AvatarPicker";
+import { NasaLiveAndAiLab } from "../components/ui/NasaLiveAndAiLab";
 import { BRAND } from "../components/ui/brand";
 import {
   ArrowRightIcon,
@@ -59,6 +60,7 @@ const orderLabel = (order: number) => String(order).padStart(2, "0");
 
 export function MissionLibraryPage() {
   const selectLevel = useGameStore((state) => state.selectLevel);
+  const startCustomMission = useGameStore((state) => state.startCustomMission);
   const completedLevelIds = useGameStore((state) => state.completedLevelIds);
   const { selectedAvatarId, selectAvatar } = useAvatarSelection();
   const [isChangingAvatar, setIsChangingAvatar] = useState(false);
@@ -119,7 +121,15 @@ export function MissionLibraryPage() {
           </button>
         </div>
       </section>
-      {/* <p className="progression-fixture-note" role="note">Training progress is currently provided by an in-session UI adapter until Malak’s approved progression API is integrated.</p> */}
+      {/* Live NASA Space Weather AI Briefing + Infinite AI Crisis Lab + STEM Certificate */}
+      <NasaLiveAndAiLab
+        completedCount={
+          completedLevelIds.filter((id) => id !== XPLORATION_MISSION_ID).length
+        }
+        totalCampaign={campaignLevels.length}
+        onLaunchAiMission={startCustomMission}
+      />
+
       <section className="exclusive-mission" aria-labelledby="exclusive-mission-title">
         <div className="exclusive-mission__visual" aria-hidden="true">
           <span className="exclusive-mission__badge">EXCLUSIVE MISSION</span>
