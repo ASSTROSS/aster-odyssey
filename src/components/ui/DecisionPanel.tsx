@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react'
 import type { MissionEvent, DecisionRecord, Resources } from '../../game/uiAdapter'
-import { forecastDecisionRisk } from '../../science/aiCommandEngine'
+import {
+  evaluateAdaptiveGameplayDirector,
+  forecastDecisionRisk,
+} from '../../science/aiCommandEngine'
 import type { BotLanguage } from '../../science/astroBotService'
 import { ArrowRightIcon, SparkIcon } from './icons'
 
@@ -24,6 +27,12 @@ export function DecisionPanel({
   const [scanOpen, setScanOpen] = useState(false)
   const [scanLang, setScanLang] = useState<BotLanguage>('en')
 
+  const adaptiveDirector = useMemo(
+    () => evaluateAdaptiveGameplayDirector(resources, scanLang),
+    [resources, scanLang],
+  )
+  const effectiveScanOpen = scanOpen || adaptiveDirector.autoExpandRiskScan
+
   const forecast = useMemo(
     () => forecastDecisionRisk(event.openingEffects, event.options, resources, scanLang),
     [event.openingEffects, event.options, resources, scanLang],
@@ -39,16 +48,27 @@ export function DecisionPanel({
         {!isAwaitingContinue && (
           <button
             type="button"
-            className={`ai-scan-toggle ${scanOpen ? 'ai-scan-toggle--active' : ''}`}
+            className={`ai-scan-toggle ${effectiveScanOpen ? 'ai-scan-toggle--active' : ''}`}
             onClick={() => setScanOpen((v) => !v)}
           >
             <SparkIcon size={14} />
-            <span>{scanOpen ? 'Hide AI Scan' : 'AI Risk Scan'}</span>
+            <span>{effectiveScanOpen ? 'Hide AI Scan' : 'AI Risk Scan'}</span>
           </button>
         )}
       </div>
 
-      {scanOpen && !isAwaitingContinue && (
+      {!isAwaitingContinue && (
+        <div
+          className={`ai-adaptive-strip ai-adaptive-strip--${adaptiveDirector.mode}`}
+          dir={scanLang === 'ar' ? 'rtl' : 'ltr'}
+          role="status"
+        >
+          <span className="ai-adaptive-strip__badge">{adaptiveDirector.badgeLabel}</span>
+          <span className="ai-adaptive-strip__msg">{adaptiveDirector.coachMessage}</span>
+        </div>
+      )}
+
+      {effectiveScanOpen && !isAwaitingContinue && (
         <div
           className={`ai-tactical-banner ai-tactical-banner--${forecast.cascadeRisk.toLowerCase()}`}
           dir={scanLang === 'ar' ? 'rtl' : 'ltr'}
@@ -92,14 +112,14 @@ export function DecisionPanel({
               <span className="decision-option__body">
                 <span className="decision-option__top">
                   <strong>{item.label}</strong>
-                  {scanOpen && !isAwaitingContinue && profile && (
+                  {effectiveScanOpen && !isAwaitingContinue && profile && (
                     <span className={`ai-risk-tag ai-risk-tag--${profile.riskLevel}`}>
                       {profile.label}
                     </span>
                   )}
                 </span>
                 <small>{item.preview}</small>
-                {scanOpen && !isAwaitingContinue && profile && (
+                {effectiveScanOpen && !isAwaitingContinue && profile && (
                   <small className="ai-risk-note" dir={scanLang === 'ar' ? 'rtl' : 'ltr'}>
                     ⚡ {profile.summary}
                   </small>
