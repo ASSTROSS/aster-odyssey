@@ -200,8 +200,27 @@ export interface CounterfactualInsight {
   actualScore: number
   projectedScore: number
   deltaScore: number
+  passesGate: boolean
+  pointsShort: number
   wouldUnlockNext: boolean
   explanation: string
+}
+
+export interface PassingPathChange {
+  stepNumber: number
+  eventTitle: string
+  chosenLabel: string
+  recommendedLabel: string
+}
+
+export interface PassingPathPlan {
+  changesCount: number
+  actualScore: number
+  projectedScore: number
+  deltaScore: number
+  minProjectedResource: number
+  changes: PassingPathChange[]
+  summary: string
 }
 
 export interface FlightDirectorDebrief {
@@ -210,6 +229,7 @@ export interface FlightDirectorDebrief {
   archetypeSummary: string
   skillAxes: SkillAxis[]
   counterfactual: CounterfactualInsight | null
+  passingPath: PassingPathPlan | null
   voiceScript: string
   optimalHitRatePct: number
 }
@@ -283,68 +303,93 @@ export function generateFlightDirectorDebrief(
         : 'High-drain choices kept your score below 700 — review the AI counterfactual below and replay to unlock the next mission!'
   }
 
+  // Helper to simulate a full mission run given an array of chosen option indices per event
+  const simulateChoiceVector = (choiceIndices: number[]) => {
+    let simRes: Resources = { ...level.initialResources }
+    const simHistory: ChoiceRecord[] = []
+    let simExhausted = false
+
+    for (let i = 0; i < level.events.length; i += 1) {
+      const curEv = level.events[i]
+      const useOpt = curEv.choices[choiceIndices[i]] ?? curEv.choices[0]
+      const before = { ...simRes }
+      simRes = applyEffects(simRes, curEv.openingEffects, useOpt.effects)
+      simHistory.push({
+        stepNumber: i + 1,
+        eventId: curEv.id,
+        eventTitle: curEv.title,
+        choiceId: useOpt.id,
+        choiceLabel: useOpt.label,
+        openingEffectsApplied: curEv.openingEffects ?? {},
+        choiceEffectsApplied: useOpt.effects,
+        beforeResources: before,
+        afterResources: { ...simRes },
+        consequence: useOpt.consequence,
+        lessonSummary: '',
+        scienceFactIds: useOpt.scienceFactIds,
+      })
+      if (hasExhaustedResource(simRes)) {
+        simExhausted = true
+        break
+      }
+    }
+
+    const simBrief = buildMissionBrief(level, simRes, simHistory)
+    const minProjectedResource = Math.min(...ALL_RESOURCE_KEYS.map((k) => simRes[k]))
+    return { simBrief, simExhausted, minProjectedResource }
+  }
+
+  // Baseline chosen option index per event
+  const baselineIndices: number[] = level.events.map((curEv, i) => {
+    const origRec = choiceHistory[i]
+    const idx = origRec ? curEv.choices.findIndex((c) => c.id === origRec.choiceId) : -1
+    if (idx >= 0) return idx
+    const optIdx = curEv.choices.findIndex((c) => c.isOptimalHint)
+    return optIdx >= 0 ? optIdx : 0
+  })
+
   // Exact Counterfactual "What-If" Simulation:
-  // Find the single suboptimal decision whose swap to the optimal option yields the largest score boost!
+  // Find the single suboptimal decision whose swap yields the largest score boost,
+  // prioritizing single swaps that clear the 700+ pass gate safely!
   let bestCounterfactual: CounterfactualInsight | null = null
+  const needsPassGate = isStabilization || actualScore < PASSING_MISSION_SCORE
 
   if (choiceHistory.length > 0 && optimalHits < totalEvents) {
     for (let swapIdx = 0; swapIdx < choiceHistory.length; swapIdx += 1) {
       const rec = choiceHistory[swapIdx]
       const ev = level.events.find((e) => e.id === rec.eventId)
       const chosenOpt = ev?.choices.find((c) => c.id === rec.choiceId)
-      const optimalOpt = ev?.choices.find((c) => c.isOptimalHint)
+      const optimalOptIdx = ev ? ev.choices.findIndex((c) => c.isOptimalHint) : -1
+      const optimalOpt = optimalOptIdx >= 0 && ev ? ev.choices[optimalOptIdx] : undefined
       if (!ev || !chosenOpt || !optimalOpt || chosenOpt.id === optimalOpt.id) continue
 
-      // Replay the entire mission from initialResources with ONLY swapIdx replaced
-      let simRes: Resources = { ...level.initialResources }
-      const simHistory: ChoiceRecord[] = []
-      let simExhausted = false
-
-      for (let i = 0; i < level.events.length; i += 1) {
-        const curEv = level.events[i]
-        const origRec = choiceHistory[i]
-        const useOpt =
-          i === swapIdx
-            ? optimalOpt
-            : curEv.choices.find((c) => c.id === origRec?.choiceId) ??
-              curEv.choices.find((c) => c.isOptimalHint) ??
-              curEv.choices[0]
-
-        const before = { ...simRes }
-        simRes = applyEffects(simRes, curEv.openingEffects, useOpt.effects)
-        simHistory.push({
-          stepNumber: i + 1,
-          eventId: curEv.id,
-          eventTitle: curEv.title,
-          choiceId: useOpt.id,
-          choiceLabel: useOpt.label,
-          openingEffectsApplied: curEv.openingEffects ?? {},
-          choiceEffectsApplied: useOpt.effects,
-          beforeResources: before,
-          afterResources: { ...simRes },
-          consequence: useOpt.consequence,
-          lessonSummary: '',
-          scienceFactIds: useOpt.scienceFactIds,
-        })
-        if (hasExhaustedResource(simRes)) {
-          simExhausted = true
-          break
-        }
-      }
-
-      const simBrief = buildMissionBrief(level, simRes, simHistory)
+      const swapped = [...baselineIndices]
+      swapped[swapIdx] = optimalOptIdx
+      const { simBrief, simExhausted } = simulateChoiceVector(swapped)
       const delta = simBrief.planningScore - actualScore
-      const wouldUnlockNext =
-        (isStabilization || actualScore < PASSING_MISSION_SCORE) &&
-        !simExhausted &&
-        simBrief.planningScore >= PASSING_MISSION_SCORE
+      const passesGate = !simExhausted && simBrief.planningScore >= PASSING_MISSION_SCORE
+      const pointsShort = simExhausted
+        ? PASSING_MISSION_SCORE
+        : Math.max(0, PASSING_MISSION_SCORE - simBrief.planningScore)
+      const wouldUnlockNext = needsPassGate && passesGate
 
       if (
         delta > 0 &&
         (!bestCounterfactual ||
-          delta > bestCounterfactual.deltaScore ||
-          (wouldUnlockNext && !bestCounterfactual.wouldUnlockNext))
+          (wouldUnlockNext && !bestCounterfactual.wouldUnlockNext) ||
+          (wouldUnlockNext === bestCounterfactual.wouldUnlockNext && delta > bestCounterfactual.deltaScore))
       ) {
+        const gateNoteEn: string = wouldUnlockNext
+          ? ' and unlocked the next mission!'
+          : needsPassGate && pointsShort > 0
+            ? ` (${simBrief.planningScore} / ${PASSING_MISSION_SCORE} — still ${pointsShort} pts short; see the full passing path below).`
+            : '!'
+        const gateNoteAr: string = wouldUnlockNext
+          ? ' وفتح المهمة التالية فوراً!'
+          : needsPassGate && pointsShort > 0
+            ? ` (${simBrief.planningScore} / ${PASSING_MISSION_SCORE} — لا يزال ينقصك ${pointsShort} نقطة؛ راجع المسار الكامل للاجتياز بالأسفل).`
+            : '!'
+
         bestCounterfactual = {
           eventTitle: ev.title,
           chosenLabel: chosenOpt.label,
@@ -352,20 +397,112 @@ export function generateFlightDirectorDebrief(
           actualScore,
           projectedScore: simBrief.planningScore,
           deltaScore: delta,
+          passesGate,
+          pointsShort,
           wouldUnlockNext,
           explanation:
             language === 'ar'
-              ? `في حدث «${ev.title}»، لو اخترت «${optimalOpt.label}» بدلاً من «${chosenOpt.label}» لارتفع سكورك من ${actualScore} إلى ${simBrief.planningScore} (+${delta} نقطة)${wouldUnlockNext ? ' وفتح المهمة التالية فوراً!' : '!'}`
-              : `At "${ev.title}", choosing "${optimalOpt.label}" instead of "${chosenOpt.label}" would have lifted your score from ${actualScore} to ${simBrief.planningScore} (+${delta} pts)${wouldUnlockNext ? ' and unlocked the next mission!' : '!'}`,
+              ? `في حدث «${ev.title}»، لو اخترت «${optimalOpt.label}» بدلاً من «${chosenOpt.label}» لارتفع سكورك من ${actualScore} إلى ${simBrief.planningScore} (+${delta} نقطة)${gateNoteAr}`
+              : `At "${ev.title}", choosing "${optimalOpt.label}" instead of "${chosenOpt.label}" would have lifted your score from ${actualScore} to ${simBrief.planningScore} (+${delta} pts)${gateNoteEn}`,
         }
+      }
+    }
+  }
+
+  // Exact Smallest Safe Passing Path Solver (1-choice -> 2-choice -> N-choice combinations)
+  // Guarantees cadets who scored < 700 or hit stabilization always see a concrete safe path >= 700!
+  let passingPath: PassingPathPlan | null = null
+  if (needsPassGate && choiceHistory.length > 0 && level.events.length <= 6) {
+    let bestCombo: {
+      changesCount: number
+      projectedScore: number
+      minProjectedResource: number
+      indices: number[]
+    } | null = null
+
+    const searchCombos = (evIdx: number, current: number[], changesSoFar: number) => {
+      if (bestCombo && changesSoFar > bestCombo.changesCount) return
+      if (evIdx === level.events.length) {
+        if (changesSoFar === 0) return
+        const { simBrief, simExhausted, minProjectedResource } = simulateChoiceVector(current)
+        if (simExhausted || simBrief.planningScore < PASSING_MISSION_SCORE) return
+        if (
+          !bestCombo ||
+          changesSoFar < bestCombo.changesCount ||
+          (changesSoFar === bestCombo.changesCount &&
+            (simBrief.planningScore > bestCombo.projectedScore ||
+              (simBrief.planningScore === bestCombo.projectedScore &&
+                minProjectedResource > bestCombo.minProjectedResource)))
+        ) {
+          bestCombo = {
+            changesCount: changesSoFar,
+            projectedScore: simBrief.planningScore,
+            minProjectedResource,
+            indices: [...current],
+          }
+        }
+        return
+      }
+
+      const choices = level.events[evIdx].choices
+      const baseIdx = baselineIndices[evIdx]
+      // Explore keeping baseline choice first (favors minimum changes)
+      current[evIdx] = baseIdx
+      searchCombos(evIdx + 1, current, changesSoFar)
+      // Then explore alternative choices (optimal first)
+      const altIndices = choices
+        .map((_, idx) => idx)
+        .filter((idx) => idx !== baseIdx)
+        .sort((a, b) => Number(Boolean(choices[b].isOptimalHint)) - Number(Boolean(choices[a].isOptimalHint)))
+      for (const altIdx of altIndices) {
+        current[evIdx] = altIdx
+        searchCombos(evIdx + 1, current, changesSoFar + 1)
+      }
+    }
+
+    searchCombos(0, [...baselineIndices], 0)
+
+    if (bestCombo) {
+      const winner = bestCombo as {
+        changesCount: number
+        projectedScore: number
+        minProjectedResource: number
+        indices: number[]
+      }
+      const changes: PassingPathChange[] = []
+      for (let i = 0; i < level.events.length; i += 1) {
+        if (winner.indices[i] !== baselineIndices[i]) {
+          const ev = level.events[i]
+          const oldOpt = ev.choices[baselineIndices[i]]
+          const newOpt = ev.choices[winner.indices[i]]
+          changes.push({
+            stepNumber: i + 1,
+            eventTitle: ev.title,
+            chosenLabel: oldOpt?.label ?? 'Previous choice',
+            recommendedLabel: newOpt?.label ?? 'Optimal choice',
+          })
+        }
+      }
+      const deltaScore = winner.projectedScore - actualScore
+      passingPath = {
+        changesCount: changes.length,
+        actualScore,
+        projectedScore: winner.projectedScore,
+        deltaScore,
+        minProjectedResource: winner.minProjectedResource,
+        changes,
+        summary:
+          language === 'ar'
+            ? `تعديل ${changes.length === 1 ? 'قرار واحد' : `${changes.length} قرارات`} فقط يرفع سكورك من ${actualScore} إلى ${winner.projectedScore}/1000 (+${deltaScore} نقطة) بأقل مورد آمن ${winner.minProjectedResource}% ويفتح المهمة التالية!`
+            : `Adjusting just ${changes.length} ${changes.length === 1 ? 'decision' : 'decisions'} raises your score from ${actualScore} to ${winner.projectedScore}/1000 (+${deltaScore} pts, lowest resource ${winner.minProjectedResource}%) and unlocks the next mission!`,
       }
     }
   }
 
   const voiceScript =
     language === 'ar'
-      ? `تقرير مدير الرحلة الذكي لمهمة ${level.title}. حصلت على ${actualScore} من 1000 نقطة بتصنيف ${archetypeTitle}، ونسبة دقة القرارات ${optimalHitRatePct} في المئة. ${bestCounterfactual ? bestCounterfactual.explanation : archetypeSummary}`
-      : `AI Flight Director Debrief for ${level.title}. Final score: ${actualScore} out of 1000. Archetype: ${archetypeTitle}, with ${optimalHitRatePct}% optimal decision accuracy. ${bestCounterfactual ? bestCounterfactual.explanation : archetypeSummary}`
+      ? `تقرير مدير الرحلة الذكي لمهمة ${level.title}. حصلت على ${actualScore} من 1000 نقطة بتصنيف ${archetypeTitle}، ونسبة دقة القرارات ${optimalHitRatePct} في المئة. ${passingPath ? passingPath.summary : bestCounterfactual ? bestCounterfactual.explanation : archetypeSummary}`
+      : `AI Flight Director Debrief for ${level.title}. Final score: ${actualScore} out of 1000. Archetype: ${archetypeTitle}, with ${optimalHitRatePct}% optimal decision accuracy. ${passingPath ? passingPath.summary : bestCounterfactual ? bestCounterfactual.explanation : archetypeSummary}`
 
   return {
     archetypeId,
@@ -373,6 +510,7 @@ export function generateFlightDirectorDebrief(
     archetypeSummary,
     skillAxes,
     counterfactual: bestCounterfactual,
+    passingPath,
     voiceScript,
     optimalHitRatePct,
   }

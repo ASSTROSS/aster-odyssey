@@ -134,6 +134,48 @@ describe('Championship AI Command Engine', () => {
     expect(preview.phaseHeadlines).toHaveLength(3)
   })
 
+  it('flags sub-700 single-swap What-If results with exact points short and computes the smallest safe multi-choice path to 700+ pass', () => {
+    const m1 = MISSION_LEVELS[0]
+    // Simulate a weak Mission 01 run picking all non-optimal choices (scores < 600)
+    let res = { ...m1.initialResources }
+    const weakHistory = m1.events.map((ev, idx) => {
+      const nonOpt = ev.choices.find((c) => !c.isOptimalHint)!
+      const before = { ...res }
+      res = applyEffects(res, ev.openingEffects, nonOpt.effects)
+      return {
+        stepNumber: idx + 1,
+        eventId: ev.id,
+        eventTitle: ev.title,
+        choiceId: nonOpt.id,
+        choiceLabel: nonOpt.label,
+        openingEffectsApplied: ev.openingEffects ?? {},
+        choiceEffectsApplied: nonOpt.effects,
+        beforeResources: before,
+        afterResources: { ...res },
+        consequence: nonOpt.consequence,
+        lessonSummary: '',
+        scienceFactIds: nonOpt.scienceFactIds,
+      }
+    })
+    const avg = Object.values(res).reduce((a, b) => a + b, 0) / 6
+    const weakScore = Math.round(avg * 7)
+    expect(weakScore).toBeLessThan(PASSING_MISSION_SCORE)
+
+    const debrief = generateFlightDirectorDebrief(m1, res, weakHistory, weakScore, false, 'en')
+    expect(debrief.counterfactual).not.toBeNull()
+    expect(debrief.counterfactual!.passesGate).toBe(false)
+    expect(debrief.counterfactual!.pointsShort).toBe(
+      PASSING_MISSION_SCORE - debrief.counterfactual!.projectedScore,
+    )
+    expect(debrief.counterfactual!.explanation).toMatch(/pts short/i)
+
+    // Smallest safe passing path MUST cross 700+ with zero exhausted resources
+    expect(debrief.passingPath).not.toBeNull()
+    expect(debrief.passingPath!.projectedScore).toBeGreaterThanOrEqual(PASSING_MISSION_SCORE)
+    expect(debrief.passingPath!.minProjectedResource).toBeGreaterThan(0)
+    expect(debrief.passingPath!.changes.length).toBeGreaterThanOrEqual(2)
+  })
+
   it('picks adaptive quiz questions targeting the student’s weakest STEM domain', () => {
     const questions = [
       { id: 'q1', badgeId: 'planetary-scout' },
