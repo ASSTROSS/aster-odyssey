@@ -32,6 +32,32 @@ afterEach(() => {
 describe('Full Mission Audit — Sequence, Data Integrity & Playthrough', () => {
   const campaignLevels = MISSION_LEVELS.filter((l) => l.id !== XPLORATION_MISSION_ID);
 
+  it('matches the canonical 12-mission campaign IDs, order, titles, and difficulty tiers (synced with Feature Plan & README)', () => {
+    const CANONICAL_CAMPAIGN = [
+      { levelNumber: 1, id: 'level-1-first-day', title: 'First Day on Mars', difficulty: 'Beginner' },
+      { levelNumber: 2, id: 'level-bio-dome-harvest', title: 'Greenhouse & Water Loop', difficulty: 'Beginner' },
+      { levelNumber: 3, id: 'level-2-power-crisis', title: 'Power Crisis', difficulty: 'Intermediate' },
+      { levelNumber: 4, id: 'level-5-silent-dust', title: 'The Silent Killer: Dust', difficulty: 'Intermediate' },
+      { levelNumber: 5, id: 'level-6-invisible-storm', title: 'The Invisible Storm', difficulty: 'Intermediate' },
+      { levelNumber: 6, id: 'level-7-hidden-ice', title: 'The Hidden Ice', difficulty: 'Intermediate' },
+      { levelNumber: 7, id: 'level-3-oxygen-emergency', title: 'Oxygen Emergency', difficulty: 'Intermediate–Advanced' },
+      { levelNumber: 8, id: 'level-8-unstable-visitor', title: 'The Unstable Visitor', difficulty: 'Advanced' },
+      { levelNumber: 9, id: 'level-canyon-rover-rescue', title: 'Canyon Rover Rescue', difficulty: 'Advanced' },
+      { levelNumber: 10, id: 'level-9-lost-communication', title: 'Lost in Communication', difficulty: 'Advanced' },
+      { levelNumber: 11, id: 'level-10-invisible-traffic', title: 'The Invisible Traffic', difficulty: 'Capstone' },
+      { levelNumber: 12, id: 'level-4-survival-challenge', title: 'Mars Survival Challenge', difficulty: 'Capstone' },
+    ];
+
+    expect(
+      campaignLevels.map((l) => ({
+        levelNumber: l.levelNumber,
+        id: l.id,
+        title: l.title,
+        difficulty: l.difficulty,
+      })),
+    ).toEqual(CANONICAL_CAMPAIGN);
+  });
+
   it('has strictly consecutive campaign levels 1..12 ordered by difficulty progression with unique IDs and valid metadata', () => {
     expect(campaignLevels).toHaveLength(12);
     expect(campaignLevels.map((l) => l.levelNumber)).toEqual([
