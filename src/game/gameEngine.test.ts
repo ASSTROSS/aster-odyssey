@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MISSION_LEVELS } from '../data/levels';
 import { XPLORATION_MISSION_ID } from '../data/xplorationMission';
 import { applyEffects, hasExhaustedResource } from './resourceEngine';
-import { isLevelUnlocked, sanitizeCompletedLevelIds } from './progression';
+import { getMissionDebriefOutcome, isLevelUnlocked, sanitizeCompletedLevelIds } from './progression';
 import type { GameStore, LevelId, Resources } from './types';
 
 class MemoryStorage implements Storage {
@@ -252,5 +252,50 @@ describe('progress persistence', () => {
     }));
     const futureVersionLoad = await loadFreshStore(futureVersionStorage);
     expect(futureVersionLoad.useGameStore.getState().completedLevelIds).toEqual([]);
+  });
+
+  it('distinguishes custom AI Crisis Lab debrief messaging from 12-mission campaign completion', () => {
+    const campaignIds = MISSION_LEVELS.filter((l) => l.id !== XPLORATION_MISSION_ID).map((l) => l.id);
+
+    // Custom AI Mission (#99) with only 1 campaign mission completed must NEVER claim 12-mission campaign complete!
+    const customPass = getMissionDebriefOutcome({
+      levelId: 'ai-custom-mars-canyon-solar-storm-12345',
+      status: 'reviewed',
+      planningScore: 882,
+      isStabilization: false,
+      completedLevelIds: [campaignIds[0]],
+      passingScore: 700,
+    });
+    expect(customPass.kind).toBe('custom-ai');
+    expect(customPass.scorePillText).toContain('CUSTOM AI MISSION COMPLETE');
+    expect(customPass.scorePillText).not.toContain('NEXT MISSION UNLOCKED');
+    expect(customPass.heroSubtitle).toContain('1/12');
+    expect(customPass.heroSubtitle).not.toContain('12-mission campaign is complete');
+
+    // Mid-campaign mission (01) passing unlocks Mission 02
+    const midPass = getMissionDebriefOutcome({
+      levelId: campaignIds[0],
+      status: 'reviewed',
+      planningScore: 882,
+      isStabilization: false,
+      completedLevelIds: [campaignIds[0]],
+      passingScore: 700,
+    });
+    expect(midPass.kind).toBe('campaign-mid');
+    expect(midPass.scorePillText).toContain('MISSION 02 UNLOCKED');
+    expect(midPass.heroSubtitle).toContain('Mission 02 is now unlocked');
+
+    // Final campaign mission (12) with all 12 complete celebrates full campaign completion
+    const finalPass = getMissionDebriefOutcome({
+      levelId: campaignIds[11],
+      status: 'reviewed',
+      planningScore: 890,
+      isStabilization: false,
+      completedLevelIds: campaignIds,
+      passingScore: 700,
+    });
+    expect(finalPass.kind).toBe('campaign-final');
+    expect(finalPass.scorePillText).toContain('12-MISSION CAMPAIGN COMPLETE');
+    expect(finalPass.heroSubtitle).toContain('12-mission campaign is complete');
   });
 });
