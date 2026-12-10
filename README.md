@@ -1,38 +1,45 @@
 <div align="center">
-  <img src="./docs/hero-banner.svg" alt="Aster Odyssey — 3D Mars and Deep-Space Simulation" width="100%" />
+  <img src="./docs/hero-banner.svg" alt="Aster Odyssey — 3D Mars Colony & AI Deep-Space Simulation" width="100%" />
 
   <br />
   <br />
 
+  <!-- Primary Action CTAs -->
   <p>
     <a href="https://aster-odyssey.vercel.app"><img src="https://img.shields.io/badge/▶_PLAY_LIVE_NOW-aster--odyssey.vercel.app-EA580C?style=for-the-badge&logo=vercel&logoColor=white" alt="Play Live on Vercel" /></a>
+    &nbsp;
+    <a href="./docs/Aster_Odyssey_Feature_Plan.pdf"><img src="https://img.shields.io/badge/📄_FEATURE_PLAN_PDF-Executive_Roadmap-F59E0B?style=for-the-badge&logo=adobeacrobatreader&logoColor=0B132B" alt="Download Feature Plan PDF" /></a>
   </p>
 
-  <!-- Tech & Mission Badges -->
+  <!-- Tech Stack Badges -->
   <p>
     <img src="https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React 19" />
-    <img src="https://img.shields.io/badge/TypeScript-6-0F172A?style=for-the-badge&logo=typescript&logoColor=3178C6" alt="TypeScript" />
+    <img src="https://img.shields.io/badge/TypeScript-5-0F172A?style=for-the-badge&logo=typescript&logoColor=3178C6" alt="TypeScript" />
     <img src="https://img.shields.io/badge/Three.js-R3F-000000?style=for-the-badge&logo=threedotjs&logoColor=white" alt="Three.js & React Three Fiber" />
     <img src="https://img.shields.io/badge/Vite-8-1E1B4B?style=for-the-badge&logo=vite&logoColor=646CFF" alt="Vite 8" />
     <img src="https://img.shields.io/badge/Zustand-5-2B1C10?style=for-the-badge&logo=react&logoColor=F97316" alt="Zustand 5" />
-    <img src="https://img.shields.io/badge/Vitest-5-1A2E05?style=for-the-badge&logo=vitest&logoColor=6E9F18" alt="Vitest 5" />
+    <img src="https://img.shields.io/badge/Vitest-84%2F84_Passing-1A2E05?style=for-the-badge&logo=vitest&logoColor=6E9F18" alt="84 of 84 Vitest Tests Passing" />
   </p>
 
+  <!-- Project & AI Capability Badges -->
   <p>
     <a href="https://github.com/ASSTROSS/aster-odyssey"><img src="https://img.shields.io/badge/Org-ASSTROSS-0B1F3A?style=flat-square&logo=github&logoColor=38BDF8" alt="ASSTROSS Organization" /></a>
-    <img src="https://img.shields.io/badge/Missions-12%20Campaign%20%2B%20Exclusive-EA580C?style=flat-square" alt="12 Campaign Missions + Exclusive Mode" />
-    <img src="https://img.shields.io/badge/NASA%20Data-DONKI%20%7C%20OSDR%20%7C%20RadLab-0369A1?style=flat-square&logo=nasa&logoColor=white" alt="NASA Data Grounded" />
-    <img src="https://img.shields.io/badge/Audio-Perseverance%20Mars%20Wind%20%2B%20WebAudio-7C3AED?style=flat-square" alt="NASA Mars Wind Audio" />
+    <img src="https://img.shields.io/badge/Missions-12%20Campaign%20%2B%203D%20Xploration-EA580C?style=flat-square" alt="12 Campaign Missions + Exclusive 3D Xploration" />
+    <img src="https://img.shields.io/badge/AI%20Suite-7%20Production%20Engines%20(EN%20%2F%20عربي)-7C3AED?style=flat-square" alt="7 Bilingual AI Engines" />
+    <img src="https://img.shields.io/badge/NASA%20Live-APOD%20%7C%20DONKI%20%7C%20NeoWs%20%7C%20OSDR-0369A1?style=flat-square&logo=nasa&logoColor=white" alt="Live NASA Open Data" />
+    <img src="https://img.shields.io/badge/Knowledge%20Base-92%C3%972%20EN%2FAR%20Docs%20%2B%20Live%20Search-059669?style=flat-square" alt="Bilingual NASA Knowledge Base" />
+    <img src="https://img.shields.io/badge/Audio-Perseverance%20Mars%20Wind%20%2B%20WebAudio-D97706?style=flat-square" alt="NASA Mars Wind Audio" />
   </p>
 
   <!-- Quick Navigation -->
   <p>
     <a href="#-mission-overview"><strong>Overview</strong></a> &nbsp;·&nbsp;
+    <a href="#-championship-ai-suite"><strong>7 AI Systems</strong></a> &nbsp;·&nbsp;
     <a href="#-key-features"><strong>Features</strong></a> &nbsp;·&nbsp;
     <a href="#-life-support--resource-engine"><strong>6 Systems</strong></a> &nbsp;·&nbsp;
-    <a href="#-12-mission-curriculum"><strong>12 Missions</strong></a> &nbsp;·&nbsp;
-    <a href="#-nasa-data--mars-audio"><strong>NASA Data</strong></a> &nbsp;·&nbsp;
+    <a href="#-12-mission-curriculum--exclusive-xploration"><strong>12+1 Missions</strong></a> &nbsp;·&nbsp;
     <a href="#-architecture"><strong>Architecture</strong></a> &nbsp;·&nbsp;
+    <a href="#-future-roadmap"><strong>Roadmap</strong></a> &nbsp;·&nbsp;
     <a href="#-quick-start"><strong>Quick Start</strong></a>
   </p>
 </div>
@@ -41,11 +48,54 @@
 
 ## 🚀 Mission Overview
 
-**Aster Odyssey** (set at **Aster Base**) is an interactive **3D Mars & Deep-Space Mission Simulation** built by **ASSTROSS**. Step into the boots of a mission cadet operating out of **Aster Base** on Mars — walk through an interactive 3D Martian habitat, inspect glowing life-support modules, read real telemetry, and make high-stakes engineering decisions where every choice creates visible trade-offs.
+**Aster Odyssey** (commanding **Aster Base** on Mars) is an **AI-powered 3D Mars Colony & Deep-Space Mission Control Simulator** built by **ASSTROSS** with **React 19, TypeScript, Vite 8, Three.js / React Three Fiber, and Vercel Serverless Functions**.
 
-Instead of treating a mistake as a dead end, every decision feeds into a complete **Mission Debrief** with resource trend charts, decision timelines, and real NASA science citations — turning complex systems engineering into hands-on discovery.
+Step into an animated deep-space landing experience, customize your astronaut identity (or map your own photo into the helmet visor), explore a living 3D Martian colony with crisp holographic subsystem labels, survive **12 progressive NASA-grounded crises** guarded by a strict **700+ Mastery Score Gate**, engineer and launch real deep-space vehicles in **Xploration: Mission Control**, consult **AstroBot AI 2.0** in **English or Arabic**, and earn a **HD Bilingual AI STEM Mastery Certificate**.
 
-> **Simulation Notice:** Aster Base is an educational learning simulation grounded in NASA science references and curated historical datasets. In-game resource bars (`0–100`) are normalized indicators designed to illustrate cause, effect, and systems thinking — not live spacecraft telemetry.
+> **Scientific Grounding Notice:** Aster Odyssey combines **live NASA Open-Data feeds** (`APOD`, `DONKI` Space Weather, and `NeoWs` Near-Earth Asteroids via `/api/v1/nasa-live`) with curated NASA/CSA reference datasets (`92` English + `92` Arabic mirror documents). In-game base resource bars (`0–100`) are normalized educational indicators designed to teach real systems-engineering cause and effect.
+
+<img src="./docs/mission-divider.svg" alt="" width="100%" />
+
+## 🧠 Championship AI Suite
+
+Rather than bolting on a single static chatbot, **Aster Odyssey** integrates **7 production AI capabilities** engineered for real gameplay utility and bilingual STEM discovery:
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🤖 1. AstroBot AI 2.0 (Bilingual EN / عربي)</h3>
+      <ul>
+        <li><strong>92 × 2 Verified NASA/CSA Mirror:</strong> 100% 1-to-1 Arabic &amp; English coverage of NASA missions, ECLSS, MOXIE, Artemis II, Jezero Crater, DONKI, OSDR &amp; CARA.</li>
+        <li><strong>Live Open-Knowledge Escalation:</strong> Any unfamiliar question automatically escalates to <code>POST /api/v1/ask-astro-bot</code> — powered by <strong>Gemini 2.5 Flash</strong> (when keyed) or our <strong>zero-key Bilingual Wikipedia (AR/EN) &amp; NASA Science Library</strong> engine with real clickable citations.</li>
+        <li><strong>Anti-Repetition &amp; Conversation Memory:</strong> Sentence-level query synthesis + multi-turn follow-ups (<em>"Tell me more" / "اشرحلي أكتر"</em>) pull fresh, unseen evidence instead of repeating canned answers.</li>
+        <li><strong>Bilingual Fuzzy Typo Predictor:</strong> Damerau-Levenshtein + Arabic phonetic matching catches misspellings with clickable <em>"Did you mean…?" / "هل تقصد أن تقول…؟"</em> banners.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🌌 2. Live NASA Hub &amp; 4-Scenario AI Crisis Lab</h3>
+      <ul>
+        <li><strong>Real-Time NASA Feeds (<code>/api/v1/nasa-live</code>):</strong> Streams today's live <strong>NASA APOD</strong>, <strong>DONKI Solar Flares</strong>, and <strong>NeoWs Asteroids</strong> directly inside the Mission Library.</li>
+        <li><strong>Bespoke AI Crisis Lab:</strong> Generates <strong>4 completely distinct 3-phase NASA crisis scenarios</strong> (<em>Solar Storm</em>, <em>Life-Support Leak</em>, <em>Dust Blackout</em>, <em>Orbital Debris</em>) × <strong>3 Planetary Physics Profiles</strong> (<em>Mars</em>, <em>Moon</em>, <em>Deep Space</em>) with live telemetry blueprint previews before launch.</li>
+      </ul>
+      <h3>🛡️ 3. Tactical Decision Risk Forecaster</h3>
+      <p>Click <strong>AI Risk Scan</strong> inside any mission decision panel to project post-choice resource levels and catch cascading failures (e.g., Power collapse starving Oxygen &amp; Thermal systems) before locking in your decision.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>📊 4. AI Flight Director Debrief &amp; What-If Lab</h3>
+      <p>After every run, review a bespoke <strong>6-Axis SVG Mastery Radar</strong>, explore <strong>What-If Counterfactual Simulations</strong> showing exact score gains from alternative engineering choices, and listen to an interactive <strong>Spoken Voice Debrief</strong>.</p>
+      <h3>🎙️ 5. Hands-Free Voice Mission Control</h3>
+      <p>Issue voice commands during 3D Mars gameplay and chat with AstroBot via the <strong>Web Speech API</strong> with bilingual English &amp; Arabic read-aloud support.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🛰️ 6. Xploration AI Co-Engineer &amp; 1-Click Optimizer</h3>
+      <p>Audits your 3D spacecraft across launch mass caps, 43% Martian solar irradiance, DSN range, pointing accuracy (L1–L3), rad-hard avionics, and Mars EDL — plus a <strong>1-Click Constraint-Satisfaction Optimizer</strong> verified to produce 100% passing blueprints across all 6 mission objectives.</p>
+      <h3>🏆 7. Adaptive AI Quiz &amp; Luxury HD STEM Certificate</h3>
+      <p>Tracks mastery across 6 STEM pillars to adapt quiz questions, and unlocks a popup-free gold-and-obsidian <strong>AI STEM Mastery Certificate</strong> modal with live Cadet Name editing, <strong>EN/AR toggle</strong>, <strong>1600×1130 HD PNG download</strong>, and print-ready PDF export.</p>
+    </td>
+  </tr>
+</table>
 
 <img src="./docs/mission-divider.svg" alt="" width="100%" />
 
@@ -54,32 +104,22 @@ Instead of treating a mistake as a dead end, every decision feeds into a complet
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>🪐 Interactive 3D Mars Base</h3>
-      Explore Aster Base in real time with <strong>Three.js & React Three Fiber</strong>. Navigate Martian terrain, habitats, solar arrays, greenhouse domes, and comms dishes with dynamic weather states (calm, dust storm, oxygen alert, radiation alert, restored).
+      <h3>🌠 Cinematic Animated Landing Page</h3>
+      Shimmering <strong>ASTER ODYSSEY</strong> wordmark, Mars &amp; Phobos horizon, gold-visored EVA astronaut with plasma jetpack, shooting stars, orbital radar rings, and an interactive 4-scene backdrop switcher.
     </td>
     <td width="50%" valign="top">
-      <h3>🤖 AstroBot AI 2.0 Copilot (EN / عربي)</h3>
-      Bilingual AI space copilot with <strong>Live Telemetry Diagnostics</strong>, cascading risk prediction, <strong>Xploration Spacecraft Audits</strong>, <strong>Voice Mic &amp; Read-Aloud</strong>, an interactive <strong>Space AI Quiz</strong>, and a built-in Vercel Gemini Serverless API (<code>POST /api/v1/ask-astro-bot</code>) with instant NASA knowledge fallback.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>🧑‍🚀 Custom Astronaut & Face Extractor</h3>
-      Pick your cadet avatar or customize your own astronaut identity with built-in face extraction and live preview before launching into the Mission Library.
-    </td>
-    <td width="50%" valign="top">
-      <h3>🔊 Real NASA Mars Wind & Web Audio</h3>
-      Hear actual Martian wind recorded by <strong>NASA's Perseverance Rover</strong> (Feb 20, 2021) seamlessly looped with procedural Web Audio API sound effects (proximity pings, dust gusts, scanner sweeps, and footsteps).
+      <h3>🪐 3D Mars Base &amp; Holographic Labels</h3>
+      Walk Aster Base in <strong>Three.js &amp; React Three Fiber</strong> across 7 interactive subsystems (<em>Habitat, Solar Array, Oxygen Unit, Water Recycler, Greenhouse, Comms Dish, Rover</em>) featuring retina-sharp <strong>dark-obsidian holographic 3D labels</strong> with gold objective glow &amp; cyan <code>[E]</code> quick-interact badges.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>📊 Deep Mission Debrief & Analytics</h3>
-      Review every decision in an interactive <strong>Mission Brief</strong> featuring resource trend charts, before/after deltas, curated NASA science facts, and actionable tips for your next run.
+      <h3>🧑‍🚀 Custom Astronaut &amp; Face Extractor</h3>
+      Choose from stylized cadet avatars or upload your own photo with built-in face framing directly inside the 3D astronaut helmet visor.
     </td>
     <td width="50%" valign="top">
-      <h3>🛰️ 12-Mission Campaign + Exclusive Mission Control</h3>
-      Progress cleanly across 4 difficulty acts (Beginner → Intermediate → Advanced → Capstone) spanning Mars, the Moon, asteroids, and orbital traffic — plus jump anytime into the full 3D <strong>Xploration: Mission Control</strong> spacecraft builder.
+      <h3>🔊 Real NASA Perseverance Mars Wind Audio</h3>
+      Authentic Martian wind recorded by <strong>NASA's Perseverance Rover</strong> (Feb 20, 2021) seamlessly looped with 100% original Web Audio API procedural SFX (proximity pings, dust gusts, scanner sweeps &amp; footsteps).
     </td>
   </tr>
 </table>
@@ -92,24 +132,24 @@ Instead of treating a mistake as a dead end, every decision feeds into a complet
   <img src="./docs/telemetry-bar.svg" alt="Aster Base 6-System Resource Telemetry HUD" width="100%" />
 </div>
 
-Every decision in Aster Base ripples across **six interconnected survival systems** managed by `src/game/resourceEngine.ts`:
+Every engineering choice in Aster Base ripples across **six interconnected survival systems** (`src/game/resourceEngine.ts`):
 
 | System | Role in Aster Base | Key Engineering Trade-Off |
 | :--- | :--- | :--- |
-| 🫧 **Oxygen** | Closed-loop ECLSS breathable air generation | Active generators boost air quickly but draw **Energy** and **Water** |
-| 💧 **Water** | Greywater & humidity distillation recycler | Supports crew hydration and greenhouse crops at an **Energy** cost |
-| 🌱 **Food** | Bio-dome LED hydroponic crops & rations | High-yield farming builds reserves but demands **Water** and **Energy** |
-| ⚡ **Energy** | Photovoltaic solar arrays & battery reserves | Mars dust storms cut generation; every subsystem competes for wattage |
-| 🛡️ **Radiation Protection** | Regolith shelters & active solar-storm shielding | Essential during invisible solar particle surges (CMEs / flares) |
-| 🌡️ **Temperature Control** | Habitat thermal insulation & active heaters | Balances interior survival against freezing Martian nights and grid load |
+| 🫧 **Oxygen** | Closed-loop ECLSS & MOXIE breathable air generation | Active generators boost O₂ quickly but draw **Energy** and **Water** |
+| 💧 **Water** | Greywater & humidity distillation recycler | Sustains crew hydration and greenhouse crops at an **Energy** cost |
+| 🌱 **Food** | Bio-dome LED hydroponic crops & rations | High-yield harvests build reserves but demand **Water** and **Energy** |
+| ⚡ **Energy** | Photovoltaic solar arrays & battery reserves | Mars dust storms slash generation; every subsystem competes for wattage |
+| 🛡️ **Radiation Protection** | Regolith shelters & active solar-storm shielding | Critical during invisible solar particle surges (CMEs / X-class flares) |
+| 🌡️ **Temperature Control** | Habitat thermal insulation & active heaters | Protects crew through `-70°C` Martian nights without draining batteries |
 
-> If any resource drops below `30`, caution alerts trigger; reaching `0` activates a **Support-Team Stabilization** outcome so cadets can study what happened in the debrief and retry.
+> **700+ Passing Score Gate (`PASSING_MISSION_SCORE = 700`):** To unlock the next campaign mission, cadets must score **at least 700 / 1000** (`avgResourceHealth × 7 + optimalRatio × 350`) with **zero exhausted systems (`> 0`)** — ensuring real engineering mastery instead of letting weak runs pass automatically.
 
 <img src="./docs/mission-divider.svg" alt="" width="100%" />
 
-## 🗺️ 12-Mission Curriculum
+## 🗺️ 12-Mission Curriculum & Exclusive Xploration
 
-Aster Base features a **12-level progressive 4-Act campaign** ordered strictly by difficulty and systems-engineering workflow (`Beginner → Intermediate → Intermediate–Advanced → Advanced → Capstone`) plus the **always-unlocked Exclusive Xploration: Mission Control** simulator:
+Ordered strictly by systems-engineering difficulty (`Beginner → Intermediate → Intermediate–Advanced → Advanced → Capstone`) plus the **always-unlocked 3D Xploration: Mission Control** spacecraft simulator:
 
 | # | Act | Mission | Difficulty | Domain & Scenario | NASA Science Grounding |
 | :-: | :--- | :--- | :---: | :--- | :--- |
@@ -123,34 +163,21 @@ Aster Base features a **12-level progressive 4-Act campaign** ordered strictly b
 | **08** | Act III · Advanced Ops | **The Unstable Visitor** | 🔵 Advanced | Build a 3D shape model of spinning asteroid *Kestrel-9* & pick a safe sample site | NASA OSIRIS-REx (Bennu) & Hayabusa2 |
 | **09** | Act III · Advanced Ops | **Canyon Rover Rescue** | 🔵 Advanced | Extract a shadowed canyon rover across a 14-minute Earth light delay via AutoNav | Perseverance Enhanced AutoNav & light delay |
 | **10** | Act III · Advanced Ops | **Lost in Communication** | 🔵 Advanced | Diagnose deep-space blackout geometry & forecast the next relay window | NASA Deep Space Network, MRO & TDRS |
-| **11** | Act IV · Capstone | **The Invisible Traffic** | 🔴 Capstone | Assess orbital debris conjunction odds & balance avoidance fuel vs. risk | NASA CARA & Orbital Debris Program |
-| **12** | Act IV · Capstone | **Mars Survival Challenge** | 🔴 Capstone | Grand Finale: coordinate all 6 systems through simultaneous radiation, power & water alerts | Solar particle shielding & Earth comms |
-| **★** | Exclusive Mode | **Xploration: Mission Control** | 🟣 Exclusive | Full 3D spacecraft builder, 4 flight roles, Go/No-Go poll, delayed radio ops & NASA fault diagnostics (6 missions) | Spacecraft systems, DSN & real fault postmortems |
+| **11** | Act IV · Capstone | **The Invisible Traffic** | 🟣 Capstone | Assess orbital debris conjunction odds & balance avoidance fuel vs. risk | NASA CARA & Orbital Debris Program |
+| **12** | Act IV · Capstone | **Mars Survival Challenge** | 🟣 Capstone | Grand Finale: coordinate all 6 systems through simultaneous radiation, power & water alerts | Solar particle shielding & Earth comms |
+| **★** | Exclusive Mode | **Xploration: Mission Control** | 🟣 Exclusive | Full 3D spacecraft builder, 6 NASA objectives, AI Co-Engineer & 1-Click Optimizer | Spacecraft systems, 43% Mars solar, DSN & EDL |
 
 <img src="./docs/mission-divider.svg" alt="" width="100%" />
 
 ## 🎮 Controls & Accessibility
 
-| Action | Desktop Keyboard | Mouse / Touch / UI |
+| Action | Desktop Keyboard | Mouse / Touch / Voice |
 | :--- | :--- | :--- |
 | **Move Astronaut** | `W` `A` `S` `D` or `↑` `↓` `←` `→` | On-screen directional pad (Touch) |
-| **Inspect Highlighted System** | `E` (when near hotspot) | **Inspect System** button in Task Prompt |
-| **Ask AstroBot** | Keyboard-focusable dialog | **AstroBot** button on Home & HUD |
+| **Inspect System** | `E` (when near glowing hotspot) | Click 3D building or **Inspect System** button |
+| **Voice Mission Control** | Focusable HUD trigger | **🎙️ Voice AI** button (Web Speech API) |
+| **Ask AstroBot AI 2.0** | Keyboard-focusable dialog | **Ask AstroBot AI** button on Home, Library & HUD |
 | **Audio Controls** | Command bar audio panel | Independent Ambient & SFX volume sliders |
-
-<img src="./docs/mission-divider.svg" alt="" width="100%" />
-
-## 🛰️ NASA Data & Mars Audio
-
-Aster Base integrates curated scientific snapshots, API clients, and real audio with transparent attribution:
-
-- **Space Weather & Mars Radiation (`src/integrations/nasa/`):**
-  - **NASA CCMC DONKI (v2.0)** — Solar flares, CMEs, and energetic particle event replay (including the May 20, 2024 solar storm).
-  - **NASA OSDR RadLab** — Curiosity rover (`MSL-RAD`) Mars surface radiation dosimetry snapshots.
-  - **NASA OSDR Environmental Data App (EDA) & BioData** — ISS cabin telemetry benchmarks and space-plant experiments (e.g., `OSD-655` VEG-04).
-- **Authentic Mars Soundscape (`public/audio/ATTRIBUTION.md`):**
-  - **Mars Wind Ambience:** Real filtered wind recorded on Mars by **NASA's Perseverance Rover** on February 20, 2021 (Credit: *NASA/JPL-Caltech*), seamlessly trimmed and looped.
-  - **Procedural UI & Effects:** 100% original Web Audio API synthesis (`src/audio/synth.ts`) for scanner pings, dust gusts, resource alerts, footsteps, and debrief chimes.
 
 <img src="./docs/mission-divider.svg" alt="" width="100%" />
 
@@ -158,24 +185,37 @@ Aster Base integrates curated scientific snapshots, API clients, and real audio 
 
 ```mermaid
 flowchart LR
-    UI["Pages & UI Components — Home, Library, Gameplay, Brief"]
-    ADAPTER["UI Adapter — src/game/uiAdapter.ts"]
-    STORE["Zustand Game Store — useGameStore + localStorage"]
-    ENGINE["Resource & Progression Engine — resourceEngine, briefBuilder"]
-    SCENE["3D Mars Scene — Three.js + React Three Fiber"]
-    BOT["AstroBot Service — API + Local Knowledge Fallback"]
-    NASA["NASA Data Layer — DONKI, RadLab, OSDR"]
-    AUDIO["Audio Engine — Perseverance Loop + WebAudio"]
+    UI["Pages & UI — Home, Library, Gameplay, Brief, Xploration, Certificate Modal"]
+    STORE["Zustand Game Store — useGameStore + 700+ Unlock Gate"]
+    ENGINE["Simulation & AI Engine — resourceEngine, briefBuilder, aiCommandEngine"]
+    SCENE["3D Mars & Orbital Viewports — Three.js + React Three Fiber + Holographic Labels"]
+    BOT["AstroBot AI 2.0 — 92x2 EN/AR NASA KB + History Memory + Fuzzy Typo Engine"]
+    API["Vercel Serverless — /api/v1/ask-astro-bot & /api/v1/nasa-live"]
+    EXT["External Live Intelligence — Gemini 2.5 Flash, Wikipedia AR/EN, NASA APOD/DONKI/NeoWs"]
+    AUDIO["Audio Engine — Perseverance Mars Wind + WebAudio Synth + Web Speech"]
 
-    UI <--> ADAPTER
-    ADAPTER <--> STORE
+    UI <--> STORE
     STORE <--> ENGINE
     UI <--> SCENE
     UI <--> BOT
-    BOT <--> NASA
-    ENGINE <--> NASA
+    BOT <--> API
+    UI <--> API
+    API <--> EXT
     UI --> AUDIO
 ```
+
+<img src="./docs/mission-divider.svg" alt="" width="100%" />
+
+## 🧭 Future Roadmap
+
+Our complete 5-page executive product plan is available in **[Aster_Odyssey_Feature_Plan.pdf](./docs/Aster_Odyssey_Feature_Plan.pdf)**:
+
+| Phase | Timeline | Flagship Initiatives |
+| :--- | :---: | :--- |
+| **Phase 1 · Cloud & Scale** | Months 1–2 | Cadet Cloud Profiles & Cross-Device Sync · Global Verified Leaderboard · Full Offline PWA Mode · Dedicated Production Gemini Tier |
+| **Phase 2 · Co-op & Schools** | Months 3–5 | 4-Player Co-op Mars Colony Roles · Teacher STEM Analytics Dashboard & Grade Export · Full-App Arabic RTL Toggle · NGSS/MENA Curriculum Packs |
+| **Phase 3 · Multi-World & XR** | Months 6–9 | Artemis Lunar South Pole 3D Colony · Europa Icy Moon Outpost · WebXR / VR First-Person Mars EVA · AI Mission Replay Coach |
+| **Phase 4 · Creator Ecosystem** | Months 10–12 | No-Code Community Mission Studio · Native iOS & Android Apps · Live NOAA/DONKI Community Crisis Triggers · QR-Verifiable STEM Certificates |
 
 <img src="./docs/mission-divider.svg" alt="" width="100%" />
 
@@ -192,25 +232,24 @@ cd aster-odyssey
 npm install
 ```
 
-### 2. Launch Dev Server
-```bash
-npm run dev
-```
-Open the local URL printed by Vite in your browser to enter **Aster Base**.
+### 2. Optional Environment Variables (`.env.local`)
+```env
+# Optional: Enables Gemini 2.5 Flash LLM in /api/v1/ask-astro-bot
+# Without this key, AstroBot seamlessly uses the 92x2 EN/AR NASA KB + Zero-Key Live Wikipedia & NASA Search API!
+GEMINI_API_KEY=your_gemini_api_key
 
-### 3. Quality Checks & Production Build
-```bash
-npm test         # Run Vitest unit & engine test suite
-npm run lint     # Run ESLint across the TypeScript codebase
-npm run build    # Type-check with tsc -b and build dist/
-npm run preview  # Preview the production build locally
+# Optional: Higher rate limit for /api/v1/nasa-live (defaults cleanly to NASA DEMO_KEY)
+NASA_API_KEY=your_nasa_api_key
 ```
 
-### 4. Optional Automated Browser QA
+### 3. Launch Dev Server & Verify Quality
 ```bash
-npm run qa:browser
+npm run dev      # Start Vite dev server
+npm test         # Run all 84 Vitest unit, AI, Xploration & 12-mission playthrough audits
+npm run lint     # Run ESLint across the full TypeScript codebase (0 warnings/errors)
+npm run build    # Type-check with tsc -b and produce production dist/
+npm run preview  # Preview production build locally
 ```
-> Requires Chrome or Edge. Set `CHROME_PATH` if your browser executable is in a custom directory.
 
 <img src="./docs/mission-divider.svg" alt="" width="100%" />
 
@@ -221,43 +260,47 @@ npm run qa:browser
 
 ```text
 aster-odyssey/
+├── api/v1/
+│   ├── ask-astro-bot.ts                # Serverless AI endpoint (Gemini 2.5 Flash + Zero-Key Wikipedia AR/EN & NASA Search)
+│   └── nasa-live.ts                    # Serverless live NASA Open-Data proxy (APOD, DONKI Solar Flares, NeoWs Asteroids)
 ├── docs/
-│   ├── *.svg                   # Custom animated SVG banners & HUD visuals
-│   ├── TECHNICAL_OVERVIEW.md   # Architecture, state flow & data contracts
-│   └── USER_GUIDE.md           # Cadet gameplay manual & controls
+│   ├── Aster_Odyssey_Feature_Plan.pdf  # 5-page Executive Feature Plan & 4-Phase Roadmap PDF
+│   ├── *.svg                           # Custom animated SVG banners & telemetry visuals
+│   ├── TECHNICAL_OVERVIEW.md           # Architecture, state flow & data contracts
+│   └── USER_GUIDE.md                   # Cadet gameplay manual & controls
 ├── public/
-│   └── audio/                  # Perseverance Mars wind loop & attribution
-├── scripts/
-│   └── final-gameplay-browser-qa.mjs
+│   └── audio/                          # Perseverance Mars wind loop & NASA attribution
 ├── src/
-│   ├── audio/                  # AudioManager, Web Audio synth, footsteps & tests
-│   ├── components/ui/          # HUD, DecisionPanel, AstroBot, Avatar & Face Extractor
-│   ├── data/                   # 11 mission definitions, knowledge corpus & NASA snapshots
-│   ├── game/                   # Zustand store, resourceEngine, progression & briefBuilder
-│   ├── integrations/nasa/      # DONKI, OSDR EDA, OSDR BioData & RadLab clients
-│   ├── pages/                  # HomePage, MissionLibraryPage, GameplayPage, MissionBriefPage
-│   ├── scene/                  # Three.js MarsTerrain, MarsBase, Astronaut, Hotspots & Touch
-│   ├── science/                # AstroBot routing & curated space-science facts
-│   └── styles/                 # Theme, gameplay & audio stylesheets
+│   ├── audio/                          # AudioManager, Web Audio synth, footsteps & tests
+│   ├── components/ui/                  # AstroChatbot, AiFlightDirectorCard, NasaLiveAndAiLab, StemCertificateModal, DecisionPanel, HUD
+│   ├── data/                           # 12 mission definitions, 92 EN knowledge docs & 92 1-to-1 Arabic mirror docs (knowledgeAr.ts)
+│   ├── game/                           # Zustand store, resourceEngine, 700+ progression gate, briefBuilder & full playthrough audits
+│   ├── integrations/nasa/              # DONKI, OSDR EDA, OSDR BioData & RadLab clients + sourceRegistry
+│   ├── pages/                          # HomePage, MissionLibraryPage, GameplayPage, MissionBriefPage, XplorationPage
+│   ├── scene/                          # Three.js MarsTerrain, MarsBase, Astronaut, SceneHotspot (Holographic 3D Labels) & TouchControls
+│   ├── science/                        # astroBotService.ts (AI 2.0 Copilot), aiCommandEngine.ts (Risk/Radar/Optimizer/Crisis Lab) & tests
+│   ├── xploration/                     # 3D Mission Control spacecraft catalog, physics simulation & orbital viewport
+│   └── styles/                         # Theme, cinematic landing, gameplay, AI labs & print-ready certificate CSS
 ├── index.html
 ├── package.json
-├── vercel.json                 # Ready for instant Vercel deployment
+├── vercel.json                         # Vercel deployment & SPA/API routing configuration
 └── vite.config.ts
 ```
 
 </details>
 
-## 📚 Guides & Documentation
+## 📚 Documentation & Resources
 
 | Document | Description |
 | :--- | :--- |
+| 📄 [Executive Feature Plan & Roadmap (PDF)](docs/Aster_Odyssey_Feature_Plan.pdf) | 5-page competition-ready feature matrix, AI architecture diagram, and 4-phase roadmap |
 | 📖 [Player User Guide](docs/USER_GUIDE.md) | Starting missions, 3D controls, decisions, AstroBot, and reading debriefs |
-| 🛠️ [Technical Overview](docs/TECHNICAL_OVERVIEW.md) | Runtime flow, game-state model, persistence, AstroBot fallback, and dev workflow |
-| 🎧 [Audio Attribution](public/audio/ATTRIBUTION.md) | Exact provenance for NASA's Perseverance Mars wind recording and procedural Web Audio SFX |
-| 🛰️ [NASA Source Registry](src/integrations/nasa/sourceRegistry.ts) | Machine-readable provenance, disclaimers, and verification details for all NASA sources |
+| 🛠️ [Technical Overview](docs/TECHNICAL_OVERVIEW.md) | Runtime flow, game-state model, persistence, AstroBot routing, and dev workflow |
+| 🎧 [Audio Attribution](public/audio/ATTRIBUTION.md) | Provenance for NASA's Perseverance Mars wind recording and procedural Web Audio SFX |
+| 🛰️ [NASA Source Registry](src/integrations/nasa/sourceRegistry.ts) | Machine-readable provenance, disclaimers, and verification links for all NASA sources |
 
 <br />
 
 <div align="center">
-  <img src="./docs/footer-banner.svg" alt="Aster Base — Team ASSTROSS" width="100%" />
+  <img src="./docs/footer-banner.svg" alt="Aster Odyssey — Team ASSTROSS" width="100%" />
 </div>
