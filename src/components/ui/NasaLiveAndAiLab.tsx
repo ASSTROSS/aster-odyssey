@@ -169,6 +169,32 @@ export function NasaLiveAndAiLab({
               : `Solar Alert: ${briefing.spaceWeather.alertLevel} · Closest NEO: ${(briefing.asteroidsToday.closestMissKm / 1_000_000).toFixed(2)}M km`}
           </span>
         </div>
+
+        <div className="nasa-freshness-strip" aria-label="NASA data freshness status">
+          <span className={`nasa-freshness-pill ${briefing.mode === 'live-nasa' ? 'nasa-freshness-pill--live' : 'nasa-freshness-pill--fallback'}`}>
+            {briefing.mode === 'live-nasa'
+              ? lang === 'ar'
+                ? '🟢 مصدر مباشر: NASA APIs'
+                : '🟢 LIVE · NASA Open APIs'
+              : lang === 'ar'
+                ? '🟡 لقطة مرجعية محفوظة (Fallback)'
+                : '🟡 FALLBACK · Verified NASA Snapshot'}
+          </span>
+          <span>
+            {lang === 'ar' ? 'المصادر: APOD · CCMC DONKI · JPL NeoWs' : 'Sources: APOD · CCMC DONKI · JPL NeoWs'}
+          </span>
+          <span>
+            {lang === 'ar' ? 'آخر تحديث: ' : 'Last updated: '}
+            <strong>
+              {Number.isNaN(Date.parse(briefing.updatedAt))
+                ? briefing.updatedAt
+                : new Date(briefing.updatedAt).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })}
+            </strong>
+          </span>
+        </div>
       </section>
 
       {/* 2. Pro AI Procedural Crisis Lab with Live NASA Blueprint Preview */}

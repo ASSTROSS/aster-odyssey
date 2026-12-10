@@ -200,19 +200,25 @@ export function AiFlightDirectorCard({
           {debrief.counterfactual ? (
             <div className="ai-whatif-box">
               <span className="ai-whatif-box__kicker">
-                ⚡ {lang === 'ar' ? 'محاكاة «ماذا لو؟» بالذكاء الاصطناعي' : 'AI COUNTERFACTUAL "WHAT-IF" SIMULATION'}
+                ⚡ {lang === 'ar' ? 'محاكاة «ماذا لو؟» بالذكاء الاصطناعي (تغيير قرار واحد)' : 'AI SINGLE-SWAP "WHAT-IF" SIMULATION'}
               </span>
               <p>{debrief.counterfactual.explanation}</p>
               <div className="ai-whatif-box__delta">
                 <span>
-                  {debrief.counterfactual.actualScore} → <strong>{debrief.counterfactual.projectedScore}</strong>
+                  {debrief.counterfactual.actualScore} → <strong>{debrief.counterfactual.projectedScore}</strong> / 700
                 </span>
                 <span className="ai-whatif-badge">+{debrief.counterfactual.deltaScore} PTS</span>
-                {debrief.counterfactual.wouldUnlockNext && (
+                {debrief.counterfactual.wouldUnlockNext ? (
                   <span className="ai-whatif-badge ai-whatif-badge--unlock">
-                    {lang === 'ar' ? 'يفتح المهمة التالية!' : 'UNLOCKS NEXT MISSION!'}
+                    {lang === 'ar' ? '✅ يفتح المهمة التالية!' : '✅ UNLOCKS NEXT MISSION!'}
                   </span>
-                )}
+                ) : !debrief.counterfactual.passesGate && debrief.counterfactual.pointsShort > 0 ? (
+                  <span className="ai-whatif-badge ai-whatif-badge--short">
+                    {lang === 'ar'
+                      ? `⚠️ ينقص ${debrief.counterfactual.pointsShort} نقطة للاجتياز`
+                      : `⚠️ ${debrief.counterfactual.pointsShort} PTS SHORT OF 700`}
+                  </span>
+                ) : null}
               </div>
             </div>
           ) : (
@@ -225,6 +231,36 @@ export function AiFlightDirectorCard({
                   ? 'كل قراراتك تطابقت مع المعيار الهندسي الأمثل لوكالة ناسا — لا توجد أي نقطة ضائعة في هذه المهمة!'
                   : 'Every engineering choice matched the optimal NASA systems trajectory — zero missed optimization opportunities!'}
               </p>
+            </div>
+          )}
+
+          {debrief.passingPath && (
+            <div className="ai-whatif-box ai-whatif-box--pass-path">
+              <span className="ai-whatif-box__kicker">
+                🎯 {lang === 'ar' ? 'أقصر مسار آمن للوصول إلى +700 وفتح المهمة التالية' : 'FASTEST SAFE PATH TO 700+ PASS'}
+              </span>
+              <p>{debrief.passingPath.summary}</p>
+              <ul className="ai-pass-path-list">
+                {debrief.passingPath.changes.map((chg) => (
+                  <li key={chg.stepNumber}>
+                    <strong>
+                      {lang === 'ar' ? `الخطوة ${chg.stepNumber}` : `Step ${chg.stepNumber}`} · {chg.eventTitle}:
+                    </strong>{' '}
+                    <span className="ai-pass-path-old">{chg.chosenLabel}</span> →{' '}
+                    <span className="ai-pass-path-new">{chg.recommendedLabel}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="ai-whatif-box__delta">
+                <span>
+                  {debrief.passingPath.actualScore} → <strong>{debrief.passingPath.projectedScore}</strong> / 1000
+                </span>
+                <span className="ai-whatif-badge ai-whatif-badge--unlock">
+                  {lang === 'ar'
+                    ? `✅ يجتاز +700 · أقل مورد ${debrief.passingPath.minProjectedResource}%`
+                    : `✅ CLEARS 700+ · MIN RESOURCE ${debrief.passingPath.minProjectedResource}%`}
+                </span>
+              </div>
             </div>
           )}
 
