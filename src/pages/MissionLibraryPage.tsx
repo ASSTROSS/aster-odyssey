@@ -6,10 +6,16 @@ import { AvatarPicker } from "../components/ui/AvatarPicker";
 import { BRAND } from "../components/ui/brand";
 import {
   ArrowRightIcon,
-  AstronautIcon,
+  AsteroidIcon,
+  BoltIcon,
   BotIcon,
-  PlanetIcon,
+  LeafIcon,
+  LockIcon,
+  MoonIcon,
+  OrbitIcon,
+  OxygenIcon,
   RocketIcon,
+  RoverIcon,
   ShieldIcon,
   SignalIcon,
   SparkIcon,
@@ -25,18 +31,21 @@ import { useAvatarSelection } from "./useAvatarSelection";
 
 const missionIcons: ReactNode[] = [
   <RocketIcon key="first-day" />,
-  <SparkIcon key="bio-dome" />,
-  <SunIcon key="power-crisis" />,
+  <LeafIcon key="bio-dome" />,
+  <BoltIcon key="power-crisis" />,
   <SunIcon key="silent-dust" />,
   <SparkIcon key="invisible-storm" />,
-  <PlanetIcon key="hidden-ice" />,
-  <>O₂</>,
-  <AstronautIcon key="asteroid" />,
-  <RocketIcon key="canyon-rescue" />,
+  <MoonIcon key="hidden-ice" />,
+  <OxygenIcon key="oxygen-emergency" />,
+  <AsteroidIcon key="asteroid" />,
+  <RoverIcon key="canyon-rescue" />,
   <SignalIcon key="comms" />,
-  <ShieldIcon key="debris" />,
+  <OrbitIcon key="debris" />,
   <ShieldIcon key="capstone-survival" />,
 ];
+
+const difficultyClass = (difficulty: string) =>
+  `difficulty difficulty--${difficulty.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 
 const workflowActLabel = (order: number) => {
   if (order <= 2) return "ACT I · FOUNDATIONS";
@@ -169,7 +178,9 @@ export function MissionLibraryPage() {
                   TARGET
                 </span>
                 {!unlocked && (
-                  <span className="mission-card__lock" aria-hidden="true" />
+                  <span className="mission-card__lock" aria-hidden="true">
+                    <LockIcon size={15} />
+                  </span>
                 )}
               </div>
               <div className="mission-card__body">
@@ -177,9 +188,7 @@ export function MissionLibraryPage() {
                   <span>
                     LEVEL {orderLabel(level.order)} · {workflowActLabel(level.order)}
                   </span>
-                  <span
-                    className={`difficulty difficulty--${level.difficulty.toLowerCase()}`}
-                  >
+                  <span className={difficultyClass(level.difficulty)}>
                     {level.difficulty}
                   </span>
                 </div>
