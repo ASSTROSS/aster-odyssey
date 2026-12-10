@@ -1570,7 +1570,12 @@ function searchClientKnowledge(
     }
 
     const coverage = matchedTokens / queryTokens.length
-    const passesThreshold = titleOrKeywordHits > 0 ? coverage >= 0.34 || score >= 6.5 : coverage >= 0.5
+    const passesThreshold =
+      titleOrKeywordHits > 0
+        ? coverage >= 0.34 || score >= 6.5
+        : queryTokens.length === 1
+          ? score >= 1.8
+          : matchedTokens >= 2 && coverage >= 0.75
     const localizedDoc: KnowledgeDoc =
       language === 'ar' && arDoc
         ? { title: arDoc.title, source: arDoc.source, url: arDoc.url, text: arDoc.text }
@@ -2561,6 +2566,7 @@ export async function askAstroBot(
 
   const topSearchCoversQuery =
     searchResults.length > 0 &&
+    (searchResults[0].titleOrKeywordHits > 0 || searchResults[0].matchedRatio >= 0.75) &&
     textCoversSpecificQuery(
       `${searchResults[0].enDoc.title} ${searchResults[0].enDoc.text} ${searchResults[0].arDoc?.title ?? ''} ${searchResults[0].arDoc?.text ?? ''} ${(searchResults[0].arDoc?.keywords ?? []).join(' ')}`,
       question,

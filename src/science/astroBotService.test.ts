@@ -322,6 +322,26 @@ describe('AstroBot AI 2.0 Copilot upgrades', () => {
     expect(res.answer).toMatch(/سلطان بن سلمان/)
     expect(res.sources[0]?.url).toContain('wikipedia.org')
     expect(res.followUps?.length).toBeGreaterThanOrEqual(2)
+
+    // Must NOT falsely match Jezero Crater's "الملاحة النسبية للتضاريس" when user asks about Einstein's Theory of Relativity!
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        answer: 'النظرية النسبية هي إحدى أشهر نظريات الفيزياء الحديثة التي طوّرها ألبرت أينشتاين، وتشمل النسبية الخاصة والعامة.',
+        sources: [
+          {
+            title: 'النظرية النسبية',
+            dataset: 'الموسوعة العلمية المفتوحة (ويكيبيديا)',
+            url: 'https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%86%D8%B8%D8%B1%D9%8A%D8%A9_%D8%A7%D9%84%D9%86%D8%B3%D8%A8%D9%8A%D8%A9',
+          },
+        ],
+        jargon: ['النظرية النسبية: نظرية ألبرت أينشتاين في الزمكان والجاذبية'],
+        followUps: ['احكيلي عن: ألبرت أينشتاين'],
+      }),
+    })
+    const relRes = await askAstroBot('ما هي نظرية النسبية؟')
+    expect(relRes.backend).toBe('connected-service')
+    expect(relRes.answer).toMatch(/أينشتاين|النسبية/)
   })
 
   it('uses conversation history for follow-ups ("اشرحلي اكتر") and avoids repeating the same fallback or answer', async () => {
