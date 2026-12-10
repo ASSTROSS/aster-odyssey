@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MissionEvent, DecisionRecord, Resources } from '../../game/uiAdapter'
 import {
   evaluateAdaptiveGameplayDirector,
@@ -6,6 +6,32 @@ import {
 } from '../../science/aiCommandEngine'
 import type { BotLanguage } from '../../science/astroBotService'
 import { ArrowRightIcon, SparkIcon } from './icons'
+
+function shuffleEventOptions<T extends { id: string }>(
+  options: T[],
+  lowRiskId: string | undefined,
+  prevLowRiskSlot: number,
+): T[] {
+  if (options.length <= 1) return options
+  const copy = [...options]
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const tmp = copy[i]
+    copy[i] = copy[j]
+    copy[j] = tmp
+  }
+  // Ensure the low-risk / safest option rotates slots instead of staying fixed at position 1
+  if (lowRiskId) {
+    const curSlot = copy.findIndex((o) => o.id === lowRiskId)
+    if (curSlot >= 0 && curSlot === prevLowRiskSlot) {
+      const targetSlot = (curSlot + 1 + Math.floor(Math.random() * (copy.length - 1))) % copy.length
+      const tmp = copy[curSlot]
+      copy[curSlot] = copy[targetSlot]
+      copy[targetSlot] = tmp
+    }
+  }
+  return copy
+}
 
 interface DecisionPanelProps {
   event: MissionEvent
@@ -37,6 +63,37 @@ export function DecisionPanel({
     () => forecastDecisionRisk(event.openingEffects, event.options, resources, scanLang),
     [event.openingEffects, event.options, resources, scanLang],
   )
+
+  const prevLowRiskSlotRef = useRef<number>(0)
+  const [orderedOptionIds, setOrderedOptionIds] = useState<string[]>(() =>
+    event.options.map((o) => o.id),
+  )
+
+  useEffect(() => {
+    const lowRiskOpt = event.options.find(
+      (o) => forecast.optionProfiles[o.id]?.riskLevel === 'safe',
+    )
+    const shuffled = shuffleEventOptions(
+      event.options,
+      lowRiskOpt?.id,
+      prevLowRiskSlotRef.current,
+    )
+    if (lowRiskOpt) {
+      prevLowRiskSlotRef.current = shuffled.findIndex((o) => o.id === lowRiskOpt.id)
+    }
+    setOrderedOptionIds(shuffled.map((o) => o.id))
+    // Re-shuffle only when a new mission event starts (not when toggling language or scanning)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [event.id])
+
+  const eventOptions = event.options
+  const displayedOptions = useMemo(() => {
+    const byId = new Map(eventOptions.map((o) => [o.id, o]))
+    const ordered = orderedOptionIds
+      .map((id) => byId.get(id))
+      .filter((o): o is (typeof eventOptions)[number] => Boolean(o))
+    return ordered.length === eventOptions.length ? ordered : eventOptions
+  }, [eventOptions, orderedOptionIds])
 
   return (
     <section className="decision-panel panel" aria-labelledby="decision-title">
@@ -98,7 +155,7 @@ export function DecisionPanel({
       )}
 
       <div className="decision-options">
-        {event.options.map((item, index) => {
+        {displayedOptions.map((item, index) => {
           const profile = forecast.optionProfiles[item.id]
           return (
             <button

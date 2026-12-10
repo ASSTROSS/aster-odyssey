@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { speakBilingual, stopBilingualSpeech } from '../../audio/bilingualSpeech'
 import { generateFlightDirectorDebrief, type SkillAxis } from '../../science/aiCommandEngine'
 import type { BotLanguage } from '../../science/astroBotService'
 import type { ChoiceRecord, MissionLevel, Resources } from '../../game/types'
@@ -129,20 +130,19 @@ export function AiFlightDirectorCard({
     [level, finalResources, choiceHistory, planningScore, isStabilization, lang],
   )
 
+  useEffect(() => () => stopBilingualSpeech(), [])
+
   const handleToggleVoice = () => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
-    window.speechSynthesis.cancel()
     if (isSpeaking) {
+      stopBilingualSpeech()
       setIsSpeaking(false)
       return
     }
-    const utter = new SpeechSynthesisUtterance(debrief.voiceScript)
-    utter.lang = lang === 'ar' ? 'ar-EG' : 'en-US'
-    utter.rate = 1.02
-    utter.onend = () => setIsSpeaking(false)
-    utter.onerror = () => setIsSpeaking(false)
     setIsSpeaking(true)
-    window.speechSynthesis.speak(utter)
+    void speakBilingual(debrief.voiceScript, lang, {
+      onEnd: () => setIsSpeaking(false),
+      onError: () => setIsSpeaking(false),
+    })
   }
 
   return (
@@ -160,9 +160,7 @@ export function AiFlightDirectorCard({
             type="button"
             className="ai-mini-pill-btn"
             onClick={() => {
-              if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-                window.speechSynthesis.cancel()
-              }
+              stopBilingualSpeech()
               setIsSpeaking(false)
               setLang((prev) => (prev === 'en' ? 'ar' : 'en'))
             }}

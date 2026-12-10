@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { speakBilingual, stopBilingualSpeech } from '../../audio/bilingualSpeech'
 import {
   analyzeMissionTelemetry,
   askAstroBot,
@@ -168,20 +169,20 @@ export function AstroChatbot({
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }
 
+  useEffect(() => () => stopBilingualSpeech(), [])
+
   const handleSpeak = (msgId: string, text: string) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
-    window.speechSynthesis.cancel()
     if (speakingMsgId === msgId) {
+      stopBilingualSpeech()
       setSpeakingMsgId(null)
       return
     }
-    const utterance = new SpeechSynthesisUtterance(text)
-    utterance.lang = hasArabic(text) ? 'ar-EG' : 'en-US'
-    utterance.rate = 1.03
-    utterance.onend = () => setSpeakingMsgId(null)
-    utterance.onerror = () => setSpeakingMsgId(null)
+    const targetLang: BotLanguage = hasArabic(text) ? 'ar' : 'en'
     setSpeakingMsgId(msgId)
-    window.speechSynthesis.speak(utterance)
+    void speakBilingual(text, targetLang, {
+      onEnd: () => setSpeakingMsgId(null),
+      onError: () => setSpeakingMsgId(null),
+    })
   }
 
   const handleToggleVoiceInput = () => {
