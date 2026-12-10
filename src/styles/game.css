@@ -98,13 +98,16 @@
 .mission-card--4 .mission-card__visual { background: radial-gradient(circle, rgba(224, 123, 57, 0.26), transparent 44%), linear-gradient(145deg, #262d38, #161b22); }
 .mission-card__visual::after { content: ''; position: absolute; width: 190px; height: 60px; bottom: -35px; border-radius: 50%; background: #bc593c; box-shadow: 0 -12px 30px rgba(224, 123, 57, 0.16); }
 .mission-card__number { position: absolute; top: 14px; left: 16px; color: rgba(230, 237, 243, 0.18); font-size: 2.5rem; font-weight: 700; }
-.mission-card__icon { position: relative; z-index: 1; font-size: 4rem; filter: drop-shadow(0 12px 16px rgba(1, 4, 9, 0.35)); }
+.mission-card__icon { position: relative; z-index: 1; width: 78px; height: 78px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(230, 237, 243, 0.16); background: rgba(13, 17, 23, 0.5); box-shadow: 0 12px 24px rgba(1, 4, 9, 0.38); color: #e6edf3; font-size: 2.2rem; }
 .mission-card__minutes { position: absolute; right: 12px; bottom: 10px; z-index: 1; padding: 0.35rem 0.5rem; border-radius: 8px; color: var(--muted); background: rgba(13, 17, 23, 0.68); font-size: 0.57rem; font-weight: 700; letter-spacing: 0.04em; }
 .mission-card__body { display: flex; flex: 1; flex-direction: column; padding: 1.35rem; }
 .mission-card__meta { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; color: var(--blue-500); font-size: 0.64rem; font-weight: 700; letter-spacing: 0.04em; }
-.difficulty { padding: 0.35rem 0.5rem; border-radius: 99px; color: var(--success); background: rgba(63, 185, 80, 0.1); letter-spacing: 0.05em; }
-.difficulty--intermediate { color: var(--yellow-400); background: rgba(210, 153, 34, 0.1); }
-.difficulty--advanced { color: #f86560; background: rgba(248, 81, 73, 0.1); }
+.difficulty { padding: 0.35rem 0.6rem; border-radius: 99px; color: var(--success); background: rgba(63, 185, 80, 0.12); border: 1px solid rgba(63, 185, 80, 0.28); letter-spacing: 0.05em; white-space: nowrap; }
+.difficulty--intermediate { color: #e3b341; background: rgba(210, 153, 34, 0.14); border-color: rgba(210, 153, 34, 0.32); }
+.difficulty--intermediate-advanced,
+.difficulty--intermediate–advanced { color: #fb923c; background: rgba(251, 146, 60, 0.16); border-color: rgba(251, 146, 60, 0.4); }
+.difficulty--advanced { color: #f86560; background: rgba(248, 81, 73, 0.14); border-color: rgba(248, 81, 73, 0.34); }
+.difficulty--capstone { color: #c084fc; background: rgba(192, 132, 252, 0.16); border-color: rgba(192, 132, 252, 0.42); }
 .mission-card h2 { min-height: 2.4em; margin: 0.9rem 0 0.55rem; font-size: 1.45rem; line-height: 1.15; }
 .mission-card__story { color: #b0bac4; font-size: 0.87rem; line-height: 1.55; }
 .learning-objective { margin: auto 0 1.1rem; padding: 0.85rem; border-radius: 5px; background: rgba(139, 152, 170, 0.07); }
@@ -681,16 +684,17 @@
 
 .mission-card__lock {
   position: absolute;
+  top: 12px;
+  right: 12px;
   z-index: 2;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 32px;
+  height: 32px;
   color: var(--yellow-400);
   border: 1px solid rgba(210, 153, 34, 0.45);
   border-radius: 50%;
-  background: rgba(13, 17, 23, 0.88);
-  font-size: 1.35rem;
+  background: rgba(13, 17, 23, 0.85);
 }
 
 .mission-card--locked {
@@ -2731,14 +2735,19 @@
   box-shadow: none;
 }
 
-.mission-card__icon svg { width: 42px; height: 42px; }
-.mission-card--6 .mission-card__icon svg,
-.mission-card--10 .mission-card__icon svg,
-.mission-card--11 .mission-card__icon svg { color: #c9d1d9; }
-.mission-card--5 .mission-card__icon svg,
-.mission-card--12 .mission-card__icon svg { color: #e07b39; }
-.mission-card--7 .mission-card__icon svg,
-.mission-card--9 .mission-card__icon svg { color: #8b98a9; }
+.mission-card__icon svg { width: 38px; height: 38px; }
+.mission-card--1 .mission-card__icon svg { color: #fb923c; }
+.mission-card--2 .mission-card__icon svg { color: #4ade80; }
+.mission-card--3 .mission-card__icon svg { color: #facc15; }
+.mission-card--4 .mission-card__icon svg { color: #f59e0b; }
+.mission-card--5 .mission-card__icon svg { color: #f472b6; }
+.mission-card--6 .mission-card__icon svg { color: #93c5fd; }
+.mission-card--7 .mission-card__icon svg { color: #38bdf8; }
+.mission-card--8 .mission-card__icon svg { color: #cbd5e1; }
+.mission-card--9 .mission-card__icon svg { color: #fb923c; }
+.mission-card--10 .mission-card__icon svg { color: #60a5fa; }
+.mission-card--11 .mission-card__icon svg { color: #c084fc; }
+.mission-card--12 .mission-card__icon svg { color: #a855f7; }
 
 .mission-grid { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
 
@@ -2746,5 +2755,6 @@
   .mission-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
 }
 
-.difficulty--capstone,
-.difficulty--intermediate–advanced { color: #f86560; background: rgba(248, 81, 73, 0.1); }
+.difficulty--intermediate-advanced,
+.difficulty--intermediate–advanced { color: #fb923c; background: rgba(251, 146, 60, 0.16); border-color: rgba(251, 146, 60, 0.4); }
+.difficulty--capstone { color: #c084fc; background: rgba(192, 132, 252, 0.16); border-color: rgba(192, 132, 252, 0.42); }
