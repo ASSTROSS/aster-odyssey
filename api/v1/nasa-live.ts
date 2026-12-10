@@ -4,6 +4,11 @@
 interface NasaLiveBriefing {
   mode: 'live-nasa' | 'verified-snapshot'
   updatedAt: string
+  sourceStatus: {
+    apod: 'live' | 'fallback'
+    donki: 'live' | 'fallback'
+    neows: 'live' | 'fallback'
+  }
   apod: {
     title: string
     date: string
@@ -29,7 +34,12 @@ interface NasaLiveBriefing {
 
 const FALLBACK_BRIEFING: NasaLiveBriefing = {
   mode: 'verified-snapshot',
-  updatedAt: new Date().toISOString().slice(0, 10),
+  updatedAt: new Date().toISOString(),
+  sourceStatus: {
+    apod: 'fallback',
+    donki: 'fallback',
+    neows: 'fallback',
+  },
   apod: {
     title: 'Perseverance & Jezero Crater Ancient River Delta',
     date: 'NASA Archive',
@@ -92,9 +102,15 @@ export async function GET(): Promise<Response> {
     clearTimeout(timer)
 
     let gotAnyLive = false
+    const nowIso = new Date().toISOString()
     const result: NasaLiveBriefing = {
       ...FALLBACK_BRIEFING,
-      updatedAt: today,
+      updatedAt: nowIso,
+      sourceStatus: {
+        apod: 'fallback',
+        donki: 'fallback',
+        neows: 'fallback',
+      },
     }
 
     if (apodRes.status === 'fulfilled' && apodRes.value.ok) {
@@ -107,6 +123,7 @@ export async function GET(): Promise<Response> {
       }
       if (apod.title && apod.url) {
         gotAnyLive = true
+        result.sourceStatus.apod = 'live'
         result.apod = {
           title: apod.title,
           date: apod.date || today,
@@ -121,6 +138,7 @@ export async function GET(): Promise<Response> {
       const flares = (await flrRes.value.json()) as { classType?: string }[]
       if (Array.isArray(flares)) {
         gotAnyLive = true
+        result.sourceStatus.donki = 'live'
         const rank = (cls = 'A1') => {
           const map: Record<string, number> = { A: 1, B: 2, C: 3, M: 4, X: 5 }
           return (map[cls[0]?.toUpperCase()] ?? 0) * 100 + (parseFloat(cls.slice(1)) || 0)
@@ -144,6 +162,7 @@ export async function GET(): Promise<Response> {
       const cmes = (await cmeRes.value.json()) as unknown[]
       if (Array.isArray(cmes)) {
         gotAnyLive = true
+        result.sourceStatus.donki = 'live'
         result.spaceWeather.cmesLast7Days = cmes.length
       }
     }
@@ -163,6 +182,7 @@ export async function GET(): Promise<Response> {
       const list = neo.near_earth_objects?.[today] ?? []
       if (list.length > 0) {
         gotAnyLive = true
+        result.sourceStatus.neows = 'live'
         const hazardous = list.filter((a) => a.is_potentially_hazardous_asteroid).length
         const sorted = [...list].sort(
           (a, b) =>
@@ -196,9 +216,15 @@ export async function GET(): Promise<Response> {
     })
   } catch {
     clearTimeout(timer)
-    return new Response(JSON.stringify(FALLBACK_BRIEFING), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    })
+    return new Response(
+      JSON.stringify({
+        ...FALLBACK_BRIEFING,
+        updatedAt: new Date().toISOString(),
+      }),
+      {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      },
+    )
   }
 }
