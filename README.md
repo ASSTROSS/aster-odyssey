@@ -44,6 +44,8 @@
   </p>
 </div>
 
+<img src="./docs/mission-divider.svg" alt="" width="100%" />
+
 ## 🚀 Mission Overview
 
 **Aster Odyssey** (commanding **Aster Base** on Mars) is an **AI-powered 3D Mars Colony & Deep-Space Mission Control Simulator** built by **ASSTROSS** with **React 19, TypeScript, Vite 8, Three.js / React Three Fiber, and Vercel Serverless Functions**.
@@ -51,6 +53,8 @@
 Step into an animated deep-space landing experience, customize your astronaut identity (or map your own photo into the helmet visor), explore a living 3D Martian colony with crisp holographic subsystem labels, survive **12 progressive NASA-grounded crises** guarded by a strict **700+ Mastery Score Gate**, engineer and launch real deep-space vehicles in **Xploration: Mission Control**, consult **AstroBot AI 2.0** in **English or Arabic**, and earn a **HD Bilingual AI STEM Mastery Certificate**.
 
 > **Scientific Grounding Notice:** Aster Odyssey combines **live NASA Open-Data feeds** (`APOD`, `DONKI` Space Weather, and `NeoWs` Near-Earth Asteroids via `/api/v1/nasa-live`) with curated NASA/CSA reference datasets (`92` English + `92` Arabic mirror documents). In-game base resource bars (`0–100`) are normalized educational indicators designed to teach real systems-engineering cause and effect.
+
+<img src="./docs/mission-divider.svg" alt="" width="100%" />
 
 ## 🧠 Championship AI Suite
 
@@ -93,6 +97,8 @@ Rather than bolting on a single static chatbot, **Aster Odyssey** integrates **7
   </tr>
 </table>
 
+<img src="./docs/mission-divider.svg" alt="" width="100%" />
+
 ## ✨ Key Features
 
 <table>
@@ -118,6 +124,8 @@ Rather than bolting on a single static chatbot, **Aster Odyssey** integrates **7
   </tr>
 </table>
 
+<img src="./docs/mission-divider.svg" alt="" width="100%" />
+
 ## ⚡ Life-Support & Resource Engine
 
 <div align="center">
@@ -137,9 +145,11 @@ Every engineering choice in Aster Base ripples across **six interconnected survi
 
 > **700+ Passing Score Gate (`PASSING_MISSION_SCORE = 700`):** To unlock the next campaign mission, cadets must score **at least 700 / 1000** (`avgResourceHealth × 7 + optimalRatio × 350`) with **zero exhausted systems (`> 0`)** — ensuring real engineering mastery instead of letting weak runs pass automatically.
 
+<img src="./docs/mission-divider.svg" alt="" width="100%" />
+
 ## 🗺️ 12-Mission Curriculum & Exclusive Xploration
 
-Ordered strictly by systems-engineering difficulty (`Beginner → Intermediate → Intermediate–Advanced → Advanced → Capstone`) plus the **always-unlocked 3D Xploration: Mission Control** spacecraft simulator:
+Ordered strictly by systems-engineering difficulty (`Beginner → Intermediate → Intermediate Advanced → Advanced → Capstone`) plus the **always-unlocked 3D Xploration: Mission Control** spacecraft simulator:
 
 | # | Act | Mission | Difficulty | Domain & Scenario | NASA Science Grounding |
 | :-: | :--- | :--- | :---: | :--- | :--- |
@@ -149,13 +159,15 @@ Ordered strictly by systems-engineering difficulty (`Beginner → Intermediate �
 | **04** | Act II · Field Ops | **The Silent Killer: Dust** | 🟡 Intermediate | Analyze rover telemetry & atmospheric dust opacity (τ) to save a scout rover | Opportunity & InSight solar dust studies |
 | **05** | Act II · Field Ops | **The Invisible Storm** | 🟡 Intermediate | Cross-check conflicting space-weather sensors & time Safe Mode for a solar flare | NASA CCMC DONKI & energetic particles |
 | **06** | Act II · Field Ops | **The Hidden Ice** | 🟡 Intermediate | Prospect for water ice in permanently shadowed Lunar South Pole craters | NASA LRO, LCROSS & SOFIA lunar ice |
-| **07** | Act III · Advanced Ops | **Oxygen Emergency** | 🟠 Intermediate–Advanced | Diagnose a slow airlock manifold leak, isolate bulkheads & seal permanently | Cabin pressure & ECLSS leak response |
+| **07** | Act III · Advanced Ops | **Oxygen Emergency** | 🟠 Intermediate Advanced | Diagnose a slow airlock manifold leak, isolate bulkheads & seal permanently | Cabin pressure & ECLSS leak response |
 | **08** | Act III · Advanced Ops | **The Unstable Visitor** | 🔵 Advanced | Build a 3D shape model of spinning asteroid *Kestrel-9* & pick a safe sample site | NASA OSIRIS-REx (Bennu) & Hayabusa2 |
 | **09** | Act III · Advanced Ops | **Canyon Rover Rescue** | 🔵 Advanced | Extract a shadowed canyon rover across a 14-minute Earth light delay via AutoNav | Perseverance Enhanced AutoNav & light delay |
 | **10** | Act III · Advanced Ops | **Lost in Communication** | 🔵 Advanced | Diagnose deep-space blackout geometry & forecast the next relay window | NASA Deep Space Network, MRO & TDRS |
 | **11** | Act IV · Capstone | **The Invisible Traffic** | 🟣 Capstone | Assess orbital debris conjunction odds & balance avoidance fuel vs. risk | NASA CARA & Orbital Debris Program |
 | **12** | Act IV · Capstone | **Mars Survival Challenge** | 🟣 Capstone | Grand Finale: coordinate all 6 systems through simultaneous radiation, power & water alerts | Solar particle shielding & Earth comms |
 | **★** | Exclusive Mode | **Xploration: Mission Control** | 🟣 Exclusive | Full 3D spacecraft builder, 6 NASA objectives, AI Co-Engineer & 1-Click Optimizer | Spacecraft systems, 43% Mars solar, DSN & EDL |
+
+<img src="./docs/mission-divider.svg" alt="" width="100%" />
 
 ## 🎮 Controls & Accessibility
 
@@ -166,6 +178,8 @@ Ordered strictly by systems-engineering difficulty (`Beginner → Intermediate �
 | **Voice Mission Control** | Focusable HUD trigger | **🎙️ Voice AI** button (Web Speech API) |
 | **Ask AstroBot AI 2.0** | Keyboard-focusable dialog | **Ask AstroBot AI** button on Home, Library & HUD |
 | **Audio Controls** | Command bar audio panel | Independent Ambient & SFX volume sliders |
+
+<img src="./docs/mission-divider.svg" alt="" width="100%" />
 
 ## 🏗️ Architecture
 
@@ -190,6 +204,8 @@ flowchart LR
     UI --> AUDIO
 ```
 
+<img src="./docs/mission-divider.svg" alt="" width="100%" />
+
 ## 🧭 Future Roadmap
 
 Our complete 5-page executive product plan is available in **[Aster_Odyssey_Feature_Plan.pdf](./docs/Aster_Odyssey_Feature_Plan.pdf)**:
@@ -200,6 +216,8 @@ Our complete 5-page executive product plan is available in **[Aster_Odyssey_Feat
 | **Phase 2 · Co-op & Schools** | Months 3–5 | 4-Player Co-op Mars Colony Roles · Teacher STEM Analytics Dashboard & Grade Export · Full-App Arabic RTL Toggle · NGSS/MENA Curriculum Packs |
 | **Phase 3 · Multi-World & XR** | Months 6–9 | Artemis Lunar South Pole 3D Colony · Europa Icy Moon Outpost · WebXR / VR First-Person Mars EVA · AI Mission Replay Coach |
 | **Phase 4 · Creator Ecosystem** | Months 10–12 | No-Code Community Mission Studio · Native iOS & Android Apps · Live NOAA/DONKI Community Crisis Triggers · QR-Verifiable STEM Certificates |
+
+<img src="./docs/mission-divider.svg" alt="" width="100%" />
 
 ## 💻 Quick Start
 
@@ -232,6 +250,8 @@ npm run lint     # Run ESLint across the full TypeScript codebase (0 warnings/er
 npm run build    # Type-check with tsc -b and produce production dist/
 npm run preview  # Preview production build locally
 ```
+
+<img src="./docs/mission-divider.svg" alt="" width="100%" />
 
 ## 📂 Project Structure
 
