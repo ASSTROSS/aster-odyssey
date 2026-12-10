@@ -2809,6 +2809,16 @@
   background: rgba(14, 116, 144, 0.28);
   color: #e0f2fe;
 }
+.astro-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.astro-chip svg {
+  flex-shrink: 0;
+}
 .astro-chip--ai {
   border-color: rgba(56, 189, 248, 0.55) !important;
   background: rgba(14, 116, 144, 0.24) !important;
@@ -2931,3 +2941,24 @@
 .astro-quiz-feedback p { margin: 0.4rem 0 0.75rem; color: #cbd5e1; line-height: 1.5; }
 .astro-quiz-footer { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
 .astro-quiz-footer a { color: #7dd3fc; font-size: 0.8rem; }
+
+.debrief-pass-pill {
+  display: inline-block;
+  margin: 0.5rem 0 0.2rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  font-family: monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.debrief-pass-pill--pass {
+  color: #4ade80;
+  background: rgba(20, 83, 45, 0.35);
+  border: 1px solid rgba(74, 222, 128, 0.45);
+}
+.debrief-pass-pill--fail {
+  color: #fca5a5;
+  background: rgba(127, 29, 29, 0.35);
+  border: 1px solid rgba(248, 113, 113, 0.5);
+}
