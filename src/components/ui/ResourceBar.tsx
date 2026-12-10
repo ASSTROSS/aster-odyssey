@@ -16,7 +16,7 @@ export function ResourceBar({ resourceKey, value, compact = false }: ResourceBar
     <div className={`resource-bar resource-bar--${health} ${compact ? 'resource-bar--compact' : ''}`}>
       <div className="resource-bar__heading">
         <span className="resource-bar__icon" aria-hidden="true"><ResourceGlyph resourceKey={resourceKey} /></span>
-        <span className="resource-bar__label">{meta.label}</span>
+        <span className="resource-bar__label" title={meta.label}>{meta.hudLabel}</span>
         <strong>{value}</strong>
       </div>
       <div
