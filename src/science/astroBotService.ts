@@ -31,6 +31,7 @@ export interface BotResponse {
   followUps?: string[]
   confidence?: 'high' | 'medium' | 'low'
   language?: BotLanguage
+  didYouMean?: string
 }
 
 export interface TelemetryDiagnosis {
@@ -72,10 +73,15 @@ function normalizeForMatching(text: string): string {
 
 function stemArabicToken(token: string): string {
   if (!hasArabic(token) || token.length <= 3) return token
-  return token
-    .replace(/^(وال|بال|كال|فال|لل|ال)/, '')
-    .replace(/^(وب|ول|وك|وف)/, '')
-    .replace(/^(و|ب|ل|ف|ك)(?=.{3,})/, '')
+  if (/^(وال|بال|كال|فال|لل|ال)/.test(token)) {
+    const stripped = token.replace(/^(وال|بال|كال|فال|لل|ال)/, '')
+    return stripped.length >= 3 ? stripped : token
+  }
+  if (/^(وب|ول|وك|وف)/.test(token)) {
+    const stripped = token.replace(/^(وب|ول|وك|وف)/, '')
+    return stripped.length >= 3 ? stripped : token
+  }
+  return token.replace(/^(و|ب|ل|ف|ك)(?=.{3,})/, '')
 }
 
 function normalizeArabicStems(text: string): string[] {
@@ -83,6 +89,67 @@ function normalizeArabicStems(text: string): string[] {
     .split(/\s+/)
     .filter(Boolean)
     .map(stemArabicToken)
+}
+
+function phoneticNormalize(token: string): string {
+  const collapsed = token.replace(/(.)\1+/g, '$1')
+  if (!hasArabic(collapsed)) return collapsed
+  return collapsed
+    .replace(/[ثص]/g, 'س')
+    .replace(/[ذظ]/g, 'ز')
+    .replace(/ط/g, 'ت')
+    .replace(/ض/g, 'د')
+}
+
+/**
+ * Optimal String Alignment (Damerau-Levenshtein) distance handling insertions,
+ * deletions, substitutions, and adjacent letter transpositions (e.g. اكسجني <-> اكسجين, roket <-> rocket).
+ */
+function damerauLevenshtein(a: string, b: string): number {
+  const m = a.length
+  const n = b.length
+  if (m === 0) return n
+  if (n === 0) return m
+
+  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0))
+  for (let i = 0; i <= m; i += 1) dp[i][0] = i
+  for (let j = 0; j <= n; j += 1) dp[0][j] = j
+
+  for (let i = 1; i <= m; i += 1) {
+    for (let j = 1; j <= n; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1
+      let best = Math.min(
+        dp[i - 1][j] + 1,
+        dp[i][j - 1] + 1,
+        dp[i - 1][j - 1] + cost,
+      )
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        best = Math.min(best, dp[i - 2][j - 2] + 1)
+      }
+      dp[i][j] = best
+    }
+  }
+  return dp[m][n]
+}
+
+function fuzzyTokenSimilarity(rawA: string, rawB: string): number {
+  if (!rawA || !rawB) return 0
+  if (rawA === rawB) return 1
+  const a = phoneticNormalize(rawA)
+  const b = phoneticNormalize(rawB)
+  if (a === b) return 0.96
+  const maxLen = Math.max(a.length, b.length)
+  if (maxLen < 3) return 0
+  // Avoid spurious 1-char swaps on tiny 3-letter words unless phonetically identical
+  if (maxLen === 3) return 0
+  // Avoid English 4-char false matches on unrelated short words (e.g. "time" vs "mars")
+  if (!hasArabic(a) && !hasArabic(b) && Math.min(a.length, b.length) <= 3 && maxLen <= 4) {
+    return damerauLevenshtein(a, b) === 1 && a[0] === b[0] ? 0.78 : 0
+  }
+  const dist = damerauLevenshtein(a, b)
+  const allowedMaxDist = maxLen <= 4 ? 1 : maxLen <= 7 ? 2 : 3
+  if (dist > allowedMaxDist) return 0
+  return Math.max(0, 1 - dist / maxLen)
 }
 
 function containsKeyword(text: string, keyword: string): boolean {
@@ -298,6 +365,7 @@ export interface GeneralKnowledgeEntry {
   badgeId: string
   title: string
   arabicTitle?: string
+  suggestedQuestion?: { en: string; ar: string }
   answer: string
   arabicAnswer?: string
   source: string
@@ -345,6 +413,10 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     badgeId: 'planetary-scout',
     title: 'Mars Environment, Gravity, Temperature & Travel',
     arabicTitle: 'بيئة المريخ: الجاذبية والحرارة والغلاف الجوي ومدة الرحلة',
+    suggestedQuestion: {
+      en: 'What are Mars temperature, gravity, and atmosphere like?',
+      ar: 'ما هي درجة حرارة المريخ وجاذبيته وغلافه الجوي؟',
+    },
     answer:
       'Mars averages ~225 million km from Earth (a 6–9 month spacecraft journey). Its surface gravity is only 38% of Earth’s, its thin atmosphere is 95% CO₂, and iron-oxide dust gives the Red Planet its rusty color! Daytime equator highs can touch +20°C, while Martian nights plunge below -70°C (and -140°C at the poles)—making habitat insulation and thermal control vital for crew survival.',
     arabicAnswer:
@@ -386,6 +458,10 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     badgeId: 'planetary-scout',
     title: 'Planning Mars Relay Communications',
     arabicTitle: 'تخطيط اتصالات الفضاء العميق والربط اللاسلكي على المريخ',
+    suggestedQuestion: {
+      en: 'How does NASA Deep Space Network communicate with Mars?',
+      ar: 'كيف تتواصل شبكة الفضاء العميق (DSN) مع المريخ؟',
+    },
     answer:
       'NASA’s Deep Space Network uses large radio antennas at several Earth stations to communicate with distant spacecraft. A rover and relay also need a clear line of sight; terrain and orbital geometry can block a signal even when the hardware is healthy. Mission controllers compare timestamps with route and orbit data to predict the next contact window. In this training mission, check that evidence before increasing transmitter power or replacing equipment.',
     arabicAnswer:
@@ -414,6 +490,10 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     badgeId: 'planetary-scout',
     title: 'Perseverance Enhanced AutoNav & Autonomous Driving',
     arabicTitle: 'القيادة الذاتية لروفر Perseverance بنظام Enhanced AutoNav',
+    suggestedQuestion: {
+      en: 'How does Perseverance AutoNav drive autonomously on Mars?',
+      ar: 'كيف يقود روفر Perseverance نفسه بالذكاء الاصطناعي AutoNav؟',
+    },
     answer:
       'Because radio signals take 4–20 minutes one way between Earth and Mars, humans cannot joystick rovers in real time. NASA’s Perseverance uses Enhanced AutoNav—an onboard AI vision processor that builds 3D terrain hazard maps while driving—paired with Visual Odometry to detect wheel slip in soft regolith and steer safely around boulders autonomously.',
     arabicAnswer:
@@ -440,6 +520,10 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     badgeId: 'space-biologist',
     title: 'Martian Bio-Domes & NASA Veggie Hydroponics',
     arabicTitle: 'الصوبات المريخية والزراعة المائية (NASA Veggie)',
+    suggestedQuestion: {
+      en: 'How does NASA grow food with hydroponics in space?',
+      ar: 'كيف تعمل الزراعة المائية والصوبة الزراعية على المريخ؟',
+    },
     answer:
       'NASA’s Veggie and VEG-04 experiments on the ISS grow fresh crops like lettuce and mizuna using tuned red, blue, and soft green LEDs—maximizing photosynthesis per watt because Mars gets only 43% of Earth’s sunlight. Closed-loop hydroponics delivers metered water directly to roots while dehumidifiers recapture plant transpiration back into clean drinking water.',
     arabicAnswer:
@@ -466,6 +550,10 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     badgeId: 'planetary-scout',
     title: 'Martian Dust Storms & Solar Degradation',
     arabicTitle: 'عواصف المريخ الرملية وتراجع الطاقة الشمسية',
+    suggestedQuestion: {
+      en: 'How do Martian dust storms affect solar power?',
+      ar: 'كيف تؤثر العواصف الرملية على الطاقة الشمسية في المريخ؟',
+    },
     answer:
       'Fine iron-oxide Martian dust lifts high into the thin atmosphere during regional and global storms, raising optical depth (tau) and blocking sunlight from solar arrays. Mars already receives only ~43% of Earth’s solar intensity, so dust storms can starve rovers like Opportunity and InSight—which is why flagship missions like Curiosity and Perseverance carry MMRTG nuclear generators.',
     arabicAnswer:
@@ -492,6 +580,10 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     badgeId: 'rocket-engineer',
     title: 'Spacecraft Systems Engineering (Xploration Guide)',
     arabicTitle: 'هندسة أنظمة المركبات الفضائية (دليل Xploration)',
+    suggestedQuestion: {
+      en: 'How do I design a successful spacecraft in Xploration?',
+      ar: 'كيف أصمم مركبة فضائية ناجحة في مهمة Xploration؟',
+    },
     answer:
       'Every spacecraft is a tight mass-and-power balancing act! For Mars missions in Xploration: remember sunlight is 43% (use Deep-Space Solar Arrays or MMRTG nuclear power), protect computers from deep-space cosmic rays with Rad-Hard Avionics, match Attitude Control pointing level (L1–L3) to your instruments, pair a High-Gain Dish + X-Band + DSN stations, and always bring the Mars EDL Heatshield & Skycrane Kit for surface landings!',
     arabicAnswer:
@@ -518,6 +610,10 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     badgeId: 'planetary-scout',
     title: 'Lunar South Pole Permanently Shadowed Water Ice',
     arabicTitle: 'الجليد المائي في فوهات الظل الدائم بالقطب الجنوبي للقمر',
+    suggestedQuestion: {
+      en: 'Where is water ice hidden at the Moon’s South Pole?',
+      ar: 'أين يختبئ الجليد المائي عند القطب الجنوبي للقمر؟',
+    },
     answer:
       'Because the Moon’s axis tilts only 1.5°, deep craters near the Lunar South Pole never see sunlight—creating Permanently Shadowed Regions (PSRs) colder than -200°C that trap ancient water ice! NASA’s LRO, LCROSS, and SOFIA confirmed water signatures there, which future Artemis crews can convert into drinking water, breathable oxygen, and rocket fuel.',
     arabicAnswer:
@@ -544,6 +640,10 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     badgeId: 'rocket-engineer',
     title: 'Asteroid Sampling & Orbital Debris Safety',
     arabicTitle: 'جمع عينات الكويكبات وسلامة المدار من الحطام الفضائي',
+    suggestedQuestion: {
+      en: 'How does NASA sample asteroids and avoid orbital debris?',
+      ar: 'كيف تجمع ناسا عينات الكويكبات وتتفادى الحطام الفضائي؟',
+    },
     answer:
       'Near-Earth asteroids like Bennu (visited by NASA’s OSIRIS-REx) are spinning, low-gravity rubble piles covered in hazards—so spacecraft build 3D stereo shape models before executing a brief Touch-and-Go sample grab. Meanwhile in Earth orbit, NASA’s Conjunction Assessment Risk Analysis (CARA) tracks tens of thousands of debris fragments moving at 28,000 km/h and calculates tiny fuel-efficient trim burns whenever collision odds pass safety thresholds.',
     arabicAnswer:
@@ -570,6 +670,10 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     badgeId: 'deep-space',
     title: 'Black Holes & The Fabric of Spacetime',
     arabicTitle: 'الثقوب السوداء ونسيج الزمكان',
+    suggestedQuestion: {
+      en: 'What is a black hole and what happens if you get close?',
+      ar: 'ما هو الثقب الأسود وماذا يحدث لو اقتربت منه؟',
+    },
     answer:
       'A black hole is a region in space where gravity is so intense that nothing—not even light—can escape! At the boundary called the "event horizon," escape velocity exceeds light speed. In the center sits a supermassive point called a singularity. If an astronaut got too close, gravity would stretch them into a long noodle, a fun scientific term called "spaghettification"!',
     arabicAnswer:
@@ -593,6 +697,10 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     badgeId: 'rocket-engineer',
     title: 'How Space Rockets Reach Orbit',
     arabicTitle: 'كيف تنطلق صواريخ الفضاء وتصل إلى المدار؟',
+    suggestedQuestion: {
+      en: 'How do space rockets launch and reach escape velocity?',
+      ar: 'كيف تنطلق الصواريخ وتصل إلى المدار وسرعة الإفلات؟',
+    },
     answer:
       'Rockets work by Newton’s Third Law: for every action, there is an equal and opposite reaction! Rocket engines burn liquid fuel and oxidizer to blast hot gas downward at hypersonic speeds, pushing the rocket upward into space. To leave Earth’s gravitational pull, a rocket must accelerate to escape velocity—about 40,000 km/h (25,000 mph)!',
     arabicAnswer:
@@ -616,6 +724,10 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     badgeId: 'astronaut-cadet',
     title: 'How Astronauts Live and Work in Space',
     arabicTitle: 'كيف يعيش ويعمل رواد الفضاء في انعدام الجاذبية؟',
+    suggestedQuestion: {
+      en: 'How do astronauts eat, sleep, and live in microgravity?',
+      ar: 'كيف يعيش وينام ويأكل رواد الفضاء في انعدام الجاذبية؟',
+    },
     answer:
       'In microgravity, astronauts float everywhere! They sleep strapped inside sleeping bags fastened to cabin walls so they don’t drift away. Space food is freeze-dried or vacuum-sealed—astronauts inject hot water into pouches to eat macaroni or stew. Because muscles and bones weaken when floating, every astronaut must exercise on a specialized treadmill and bike for 2 hours every single day!',
     arabicAnswer:
@@ -639,6 +751,10 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     badgeId: 'solar-physicist',
     title: 'The Sun & Space Weather',
     arabicTitle: 'الشمس وطقس الفضاء والعواصف الشمسية',
+    suggestedQuestion: {
+      en: 'What are solar flares, CMEs, and space weather?',
+      ar: 'ما هي العواصف الشمسية والتوهجات الشمسية وكيف نحمي رواد الفضاء؟',
+    },
     answer:
       'The Sun is a giant ball of glowing plasma powered by nuclear fusion, fusing 600 million tons of hydrogen into helium every second! It frequently erupts with Solar Flares and Coronal Mass Ejections (CMEs)—giant magnetic plasma bubbles traveling millions of miles per hour. When solar particles hit Earth’s magnetic field, they create the colorful glowing Aurora (Northern Lights)!',
     arabicAnswer:
@@ -662,6 +778,10 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     badgeId: 'life-support',
     title: 'Environmental Control and Life Support Systems',
     arabicTitle: 'أنظمة التحكم البيئي ودعم الحياة (ECLSS) وتجربة MOXIE',
+    suggestedQuestion: {
+      en: 'How does NASA make breathable oxygen and recycle water on Mars?',
+      ar: 'كيف تصنع ناسا الأكسجين وتعيد تدوير المياه على المريخ؟',
+    },
     answer:
       'Spacecraft life-support systems manage breathable air and clean water. NASA’s ECLSS includes air revitalization, oxygen generation, and water recovery equipment. On the International Space Station, the water system treats wastewater to strict purity standards so it can be reused, reducing the amount launched from Earth.',
     arabicAnswer:
@@ -685,6 +805,10 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     badgeId: 'cosmic-observer',
     title: 'Deep Space Eyes: James Webb & Hubble Telescopes',
     arabicTitle: 'عيون الفضاء العميق: تلسكوبا جيمس ويب (JWST) وهابل',
+    suggestedQuestion: {
+      en: 'What has the James Webb Space Telescope discovered?',
+      ar: 'ماذا اكتشف تلسكوب جيمس ويب الفضائي (JWST) وهابل؟',
+    },
     answer:
       'The James Webb Space Telescope (JWST) is the largest and most powerful space telescope ever built! It orbits 1.5 million kilometers from Earth at Lagrange Point 2. Equipped with a giant tennis-court-sized sunshield and gold-coated beryllium mirrors, Webb detects invisible infrared light to see the very first stars and galaxies born over 13.5 billion years ago!',
     arabicAnswer:
@@ -708,6 +832,10 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     badgeId: 'planetary-scout',
     title: 'Wonders of Our Solar System',
     arabicTitle: 'عجائب كواكب مجموعتنا الشمسية',
+    suggestedQuestion: {
+      en: 'What are the planets and wonders of our Solar System?',
+      ar: 'ما هي كواكب وعجائب مجموعتنا الشمسية؟',
+    },
     answer:
       'Our Solar System has 8 major planets! Mercury is closest and fastest; Venus is the hottest due to a runaway greenhouse effect; Mars has the tallest volcano (Olympus Mons, 3x Mount Everest!); Jupiter is a gas giant so huge that over 1,300 Earths could fit inside; Saturn features glorious icy rings; and Uranus spins sideways like a rolling ball!',
     arabicAnswer:
@@ -731,6 +859,10 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     badgeId: 'deep-space',
     title: 'Stars, Supernovas & The Milky Way Galaxy',
     arabicTitle: 'النجوم والمستعرات العظمى ومجرة درب التبانة',
+    suggestedQuestion: {
+      en: 'How are stars born and how do supernovas happen?',
+      ar: 'كيف تولد النجوم وتنفجر كمستعرات عظمى في مجرة درب التبانة؟',
+    },
     answer:
       'Stars are cosmic nuclear factories born inside swirling clouds of gas and dust called nebulae. When giant stars run out of fuel, they collapse and detonate in catastrophic explosions called Supernovas, scattering elements like iron, calcium, and gold across the universe. Our solar system belongs to the Milky Way galaxy, which contains over 100 billion stars!',
     arabicAnswer:
@@ -754,6 +886,10 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     badgeId: 'space-biologist',
     title: 'Astrobiology & Hunting for Habitable Worlds',
     arabicTitle: 'علم الأحياء الفلكية والبحث عن الكواكب الصالحة للحياة',
+    suggestedQuestion: {
+      en: 'Could life exist on exoplanets or moons like Europa?',
+      ar: 'هل توجد حياة فضائية على الكواكب الخارجية أو قمر يوروبا؟',
+    },
     answer:
       'Astrobiology is the search for life beyond Earth! Astronomers search for "exoplanets" orbiting distant stars in the "Goldilocks Zone" where liquid water can exist. In our own solar system, moons like Jupiter’s Europa and Saturn’s Enceladus hide warm, salty oceans beneath their thick outer ice shells—promising spots where microbial space life might thrive!',
     arabicAnswer:
@@ -1060,6 +1196,7 @@ interface SearchHit {
   doc: KnowledgeDoc
   score: number
   titleOrKeywordHits: number
+  matchedRatio: number
 }
 
 /**
@@ -1152,12 +1289,184 @@ function searchClientKnowledge(
       doc: localizedDoc,
       score: passesThreshold ? score : 0,
       titleOrKeywordHits,
+      matchedRatio: coverage,
     }
   })
     .filter((item) => item.score > 0)
     .sort((a, b) => b.score - a.score)
 
   return scored.slice(0, maxResults)
+}
+
+interface TypoCandidate {
+  score: number
+  specificity: number
+  suggestedQuestion: string
+  kind: 'general' | 'doc' | 'game-help'
+  generalEntry?: GeneralKnowledgeEntry
+  docIndex?: number
+}
+
+const FUZZY_GENERIC_TOKENS = new Set([
+  'space', 'nasa', 'mission', 'missions', 'system', 'systems', 'data', 'life', 'weather', 'earth',
+  'mars', 'planet', 'moon',
+  'فضاء', 'ناسا', 'مهمه', 'مهمات', 'نظام', 'انظمه', 'بيانات', 'حياه', 'طقس', 'ارض', 'مسبار',
+  'مريخ', 'كوكب', 'قمر',
+])
+
+function formatDocQuestion(enDoc: KnowledgeDoc, arDoc: KnowledgeDocAr | undefined, lang: BotLanguage): string {
+  if (lang === 'ar' && arDoc) {
+    return arDoc.title.endsWith('؟') ? arDoc.title : `أخبرني عن: ${arDoc.title}`
+  }
+  return enDoc.title.endsWith('?') ? enDoc.title : `Tell me about: ${enDoc.title}`
+}
+
+function bestPhraseFuzzySimilarity(queryTokens: string[], phrase: string): number {
+  const phraseTokens = normalizeForMatching(phrase)
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((t) => (hasArabic(t) ? stemArabicToken(t) : t))
+    .filter((t) => (hasArabic(t) ? t.length >= 2 && !ARABIC_STOP_WORDS.has(t) : t.length >= 3 && !ENGLISH_STOP_WORDS.has(t)))
+
+  if (phraseTokens.length === 0) return 0
+
+  let sum = 0
+  let matched = 0
+  for (const pt of phraseTokens) {
+    let bestForPt = 0
+    for (const qt of queryTokens) {
+      const sim = fuzzyTokenSimilarity(qt, pt)
+      if (sim > bestForPt) bestForPt = sim
+    }
+    if (bestForPt >= 0.72) {
+      sum += bestForPt
+      matched += 1
+    }
+  }
+
+  if (matched === 0) return 0
+  if (phraseTokens.length === 1) {
+    // Single-word keyword must not be a generic word alone
+    if (FUZZY_GENERIC_TOKENS.has(phraseTokens[0])) return 0
+    return sum
+  }
+  // Multi-word phrase: require at least half of phrase tokens to match fuzzily
+  const coverage = matched / phraseTokens.length
+  if (coverage < 0.5) return 0
+  return (sum / phraseTokens.length) * (coverage === 1 ? 1.08 : 0.92)
+}
+
+/**
+ * Predicts what the user meant when their message has Arabic/English typos or spelling mistakes.
+ * Never hallucinates on unrelated gibberish (returns empty array if no candidate passes threshold).
+ */
+function predictCorrectedIntents(query: string, language: BotLanguage): TypoCandidate[] {
+  const rawTokens = normalizeForMatching(query).split(/\s+/).filter(Boolean)
+  const queryTokens = rawTokens
+    .map((t) => (hasArabic(t) ? stemArabicToken(t) : t))
+    .filter((token) => {
+      if (hasArabic(token)) return token.length >= 2 && !ARABIC_STOP_WORDS.has(token)
+      return token.length >= 3 && !ENGLISH_STOP_WORDS.has(token)
+    })
+
+  if (queryTokens.length === 0) return []
+  if (queryTokens.every((t) => FUZZY_GENERIC_TOKENS.has(t))) return []
+
+  const candidates: TypoCandidate[] = []
+
+  // 1. Check Game Help typos (e.g., "ازي العب اللعبه", "حيف العب")
+  const gameHelpPhrases = [
+    'how to play', 'game controls', 'aster odyssey', 'aster base',
+    'اللعبه', 'التحكم', 'شرح اللعبه', 'التحكم في اللعبه',
+  ]
+  let bestHelp = 0
+  for (const p of gameHelpPhrases) {
+    const s = bestPhraseFuzzySimilarity(queryTokens, p)
+    if (s > bestHelp) bestHelp = s
+  }
+  if (bestHelp >= 0.74) {
+    candidates.push({
+      score: bestHelp,
+      specificity: 2,
+      suggestedQuestion:
+        language === 'ar'
+          ? 'ازاي ألعب لعبة Aster Odyssey والمهمات؟'
+          : 'How do I play Aster Odyssey and its missions?',
+      kind: 'game-help',
+    })
+  }
+
+  // 2. Check all GENERAL_SPACE_KNOWLEDGE entries
+  for (const entry of GENERAL_SPACE_KNOWLEDGE) {
+    const allKw = [...entry.keywords, ...(entry.arabicKeywords ?? [])]
+    let bestSim = 0
+    let matchedCount = 0
+    for (const kw of allKw) {
+      const sim = bestPhraseFuzzySimilarity(queryTokens, kw)
+      if (sim >= 0.72) {
+        matchedCount += 1
+        if (sim > bestSim) bestSim = sim
+      }
+    }
+    if (bestSim >= 0.74) {
+      const q = entry.suggestedQuestion
+        ? entry.suggestedQuestion[language]
+        : language === 'ar' && entry.arabicTitle
+          ? `أخبرني عن: ${entry.arabicTitle}`
+          : `Tell me about: ${entry.title}`
+      candidates.push({
+        score: Math.min(1.15, bestSim + Math.min(matchedCount - 1, 2) * 0.05),
+        specificity: matchedCount,
+        suggestedQuestion: q,
+        kind: 'general',
+        generalEntry: entry,
+      })
+    }
+  }
+
+  // 3. Check all 92 NASA/CSA documents (KNOWLEDGE + KNOWLEDGE_AR)
+  KNOWLEDGE.forEach((enDoc, idx) => {
+    const arDoc = KNOWLEDGE_AR[idx]
+    const enTitleKeywords = normalizeForMatching(enDoc.title)
+      .split(/\s+/)
+      .filter((w) => w.length >= 6 && !ENGLISH_STOP_WORDS.has(w) && !FUZZY_GENERIC_TOKENS.has(w))
+    const phrases = [
+      enDoc.title,
+      ...enTitleKeywords,
+      ...(arDoc ? [arDoc.title, ...arDoc.keywords] : []),
+    ]
+    let bestSim = 0
+    let hits = 0
+    for (const p of phrases) {
+      const sim = bestPhraseFuzzySimilarity(queryTokens, p)
+      if (sim >= 0.74) {
+        hits += 1
+        if (sim > bestSim) bestSim = sim
+      }
+    }
+    if (bestSim >= 0.75) {
+      candidates.push({
+        score: Math.min(1.15, bestSim + Math.min(hits - 1, 2) * 0.04),
+        specificity: hits + 1,
+        suggestedQuestion: formatDocQuestion(enDoc, arDoc, language),
+        kind: 'doc',
+        docIndex: idx,
+      })
+    }
+  })
+
+  // Deduplicate by suggestedQuestion and sort best first
+  candidates.sort((a, b) => b.score - a.score || b.specificity - a.specificity)
+  const seen = new Set<string>()
+  const unique: TypoCandidate[] = []
+  for (const c of candidates) {
+    if (!seen.has(c.suggestedQuestion)) {
+      seen.add(c.suggestedQuestion)
+      unique.push(c)
+    }
+    if (unique.length >= 3) break
+  }
+  return unique
 }
 
 function extractRelevantJargon(text: string, language: BotLanguage = 'en'): string[] {
@@ -1469,7 +1778,16 @@ export async function askAstroBot(
         topSearch.score >= 8 &&
         (bestGeneralScore <= 3 || topSearch.score >= bestGeneralScore * 2.4)))
 
-  if (generalMatch && !preferDeepKb) {
+  // If generalMatch only matched a single generic word (like "mars"/"المريخ") while the rest of the
+  // query appears to be a typo (e.g. "mars tempratur" or "اكسجني على المريخ"), let the typo predictor
+  // handle it first so we predict the exact intended topic instead of a generic summary!
+  const weakGenericOnlyMatch =
+    Boolean(generalMatch) &&
+    bestGeneralScore <= 1 &&
+    normalizeForMatching(question).split(/\s+/).filter(Boolean).length >= 2 &&
+    predictCorrectedIntents(question, detectedLang).some((c) => c.score >= 0.78)
+
+  if (generalMatch && !preferDeepKb && !weakGenericOnlyMatch) {
     return {
       answer: pickAnswer(generalMatch),
       sources: [
@@ -1490,6 +1808,38 @@ export async function askAstroBot(
 
   if (searchResults.length > 0) {
     const top = searchResults[0]
+    // If key query words failed exact matching (likely a typo like "فوهه جيزبرو"),
+    // let the typo predictor surface "Did you mean...?" alongside the answer.
+    if (top.matchedRatio < 0.8 && top.score < 7) {
+      const partialTypo = predictCorrectedIntents(question, detectedLang)
+      if (partialTypo.length > 0 && partialTypo[0].score >= 0.78) {
+        const best = partialTypo[0]
+        const didYouMeanHeader =
+          detectedLang === 'ar'
+            ? `هل تقصد أن تقول: «${best.suggestedQuestion}»؟`
+            : `Did you mean: "${best.suggestedQuestion}"?`
+        const jargon = extractRelevantJargon(
+          `${question} ${top.enDoc.text} ${top.doc.text}`,
+          detectedLang,
+        )
+        return {
+          answer: `${didYouMeanHeader}\n\n${formatDocAnswer(top)}`,
+          didYouMean: best.suggestedQuestion,
+          sources: searchResults.map((r) => ({
+            title: r.doc.title,
+            dataset: r.doc.source,
+            url: r.doc.url,
+          })),
+          jargon,
+          followUps: partialTypo.map((c) => c.suggestedQuestion).slice(0, 3),
+          confidence: 'medium',
+          language: detectedLang,
+          backend: 'client-kb',
+          unlockedBadgeId: detectBadgeForQuery(`${question} ${top.enDoc.text}`),
+        }
+      }
+    }
+
     const jargon = extractRelevantJargon(
       `${question} ${top.enDoc.text} ${top.doc.text}`,
       detectedLang,
@@ -1512,6 +1862,115 @@ export async function askAstroBot(
       language: detectedLang,
       backend: 'client-kb',
       unlockedBadgeId: detectedBadge,
+    }
+  }
+
+  // 4. Smart Bilingual Typo Prediction ("Did you mean ...?") instead of giving up when user mistyped!
+  const typoCandidates = predictCorrectedIntents(question, detectedLang)
+  if (typoCandidates.length > 0) {
+    const best = typoCandidates[0]
+    const altSuggestions = typoCandidates.map((c) => c.suggestedQuestion)
+    const didYouMeanHeader =
+      detectedLang === 'ar'
+        ? `هل تقصد أن تقول: «${best.suggestedQuestion}»؟`
+        : `Did you mean: "${best.suggestedQuestion}"?`
+
+    if (best.score >= 0.76) {
+      if (best.kind === 'game-help') {
+        const helpAnswer =
+          detectedLang === 'ar'
+            ? 'في لعبة Aster Odyssey (قاعدة Aster Base) عندك 12 مهمة متدرجة من Beginner لحد Capstone + مهمة Xploration: Mission Control الحصرية! داخل المهمات تحرك بـ WASD أو الأسهم، اقترب من النظام المضيء باللون الأصفر واضغط E لاتخاذ قرار هندسي يوازن الـ 6 موارد وتحقق سكور 700+ لفتح المهمة التالية!'
+            : 'In Aster Odyssey (Aster Base), play through 12 progressive NASA-grounded missions plus Xploration: Mission Control! Move with WASD or Arrow keys, walk near the glowing system, press E to make engineering trade-offs, and score 700+ to unlock the next mission.'
+        return {
+          answer: `${didYouMeanHeader}\n\n${helpAnswer}`,
+          didYouMean: best.suggestedQuestion,
+          sources: [
+            {
+              title: detectedLang === 'ar' ? 'دليل هندسة الأنظمة الفضائية من ناسا' : 'NASA Systems Engineering Handbook',
+              dataset: detectedLang === 'ar' ? 'تصميم مهمات ناسا' : 'NASA Mission Design',
+              url: 'https://www.nasa.gov/reference/systems-engineering-handbook/',
+            },
+          ],
+          jargon: [],
+          followUps: altSuggestions.slice(0, 3),
+          confidence: 'medium',
+          language: detectedLang,
+          backend: 'client-kb',
+        }
+      }
+
+      if (best.kind === 'general' && best.generalEntry) {
+        const entry = best.generalEntry
+        const combinedFollowUps = Array.from(
+          new Set([...altSuggestions.slice(1), ...(pickFollowUps(entry) ?? [])]),
+        ).slice(0, 3)
+        return {
+          answer: `${didYouMeanHeader}\n\n${pickAnswer(entry)}`,
+          didYouMean: best.suggestedQuestion,
+          sources: [
+            {
+              title: pickTitle(entry),
+              dataset: pickSource(entry),
+              url: entry.url,
+            },
+          ],
+          jargon: pickJargon(entry),
+          followUps: combinedFollowUps,
+          confidence: 'medium',
+          language: detectedLang,
+          backend: 'client-kb',
+          unlockedBadgeId: entry.badgeId,
+        }
+      }
+
+      if (best.kind === 'doc' && best.docIndex !== undefined) {
+        const enDoc = KNOWLEDGE[best.docIndex]
+        const arDoc = KNOWLEDGE_AR[best.docIndex]
+        const localizedDoc: KnowledgeDoc =
+          detectedLang === 'ar' && arDoc
+            ? { title: arDoc.title, source: arDoc.source, url: arDoc.url, text: arDoc.text }
+            : enDoc
+        const cleanSentences = localizedDoc.text
+          .split(/(?<=[.!?؟])\s+/)
+          .slice(0, 3)
+          .join(' ')
+        const body =
+          detectedLang === 'ar'
+            ? `${cleanSentences} (المصدر: ${localizedDoc.source}).`
+            : `${cleanSentences} Source: ${localizedDoc.source}.`
+        return {
+          answer: `${didYouMeanHeader}\n\n${body}`,
+          didYouMean: best.suggestedQuestion,
+          sources: [
+            {
+              title: localizedDoc.title,
+              dataset: localizedDoc.source,
+              url: localizedDoc.url,
+            },
+          ],
+          jargon: extractRelevantJargon(`${enDoc.text} ${localizedDoc.text}`, detectedLang),
+          followUps: altSuggestions.slice(0, 3),
+          confidence: 'medium',
+          language: detectedLang,
+          backend: 'client-kb',
+          unlockedBadgeId: detectBadgeForQuery(enDoc.text),
+        }
+      }
+    }
+
+    // Moderate typo similarity: ask for confirmation with clickable corrected sentences!
+    return {
+      answer:
+        detectedLang === 'ar'
+          ? `يبدو أن هناك خطأ إملائي بسيط — ${didYouMeanHeader} اضغط على الجملة الصحيحة بالأسفل وسأجيبك فوراً:`
+          : `It looks like there was a small spelling mistake — ${didYouMeanHeader} Tap the corrected sentence below and I will answer right away:`,
+      didYouMean: best.suggestedQuestion,
+      sources: [],
+      jargon: [],
+      followUps: altSuggestions.slice(0, 3),
+      confidence: 'low',
+      language: detectedLang,
+      backend: 'client-kb',
     }
   }
 

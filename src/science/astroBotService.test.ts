@@ -233,4 +233,35 @@ describe('AstroBot AI 2.0 Copilot upgrades', () => {
       }
     }
   })
+
+  it('predicts corrected sentences ("Did you mean...?") for Arabic and English typos instead of returning no sources', async () => {
+    useOfflineBackend()
+
+    const typoCases: { q: string; expectedLang: 'ar' | 'en'; expectedPrediction: RegExp }[] = [
+      { q: 'ايه هو السقب الاسود', expectedLang: 'ar', expectedPrediction: /الثقب الأسود/ },
+      { q: 'احكيلي عن ارتمس 2', expectedLang: 'ar', expectedPrediction: /أرتميس 2/ },
+      { q: 'كيف اصنع اكسجني على المربخ', expectedLang: 'ar', expectedPrediction: /الأكسجين/ },
+      { q: 'فوهه جيزبرو', expectedLang: 'ar', expectedPrediction: /جيزيرو/ },
+      { q: 'ازي العاب اللعبا', expectedLang: 'ar', expectedPrediction: /ألعب|Aster Odyssey/ },
+      { q: 'صاورخ للفضاء', expectedLang: 'ar', expectedPrediction: /الصواريخ/ },
+      { q: 'تلسكبو جيمس وبي', expectedLang: 'ar', expectedPrediction: /جيمس ويب/ },
+      { q: 'what is a blak hol', expectedLang: 'en', expectedPrediction: /black hole/i },
+      { q: 'how do rokets lanuch', expectedLang: 'en', expectedPrediction: /rockets/i },
+      { q: 'mars tempratur', expectedLang: 'en', expectedPrediction: /Mars temperature/i },
+      { q: 'oxygn on mars', expectedLang: 'en', expectedPrediction: /oxygen/i },
+      { q: 'artems 2', expectedLang: 'en', expectedPrediction: /Artemis II/i },
+    ]
+
+    for (const tc of typoCases) {
+      const res = await askAstroBot(tc.q)
+      expect(res.language, `Wrong lang for typo "${tc.q}"`).toBe(tc.expectedLang)
+      expect(res.didYouMean, `Missing didYouMean for "${tc.q}" (got: ${res.answer})`).toBeDefined()
+      expect(res.didYouMean!, `Wrong prediction for "${tc.q}": ${res.didYouMean}`).toMatch(tc.expectedPrediction)
+      expect(res.answer).not.toMatch(/لا توجد مصادر كافية|do not have enough source evidence/i)
+      expect(
+        res.answer,
+        `Answer should include Did You Mean phrase for "${tc.q}"`,
+      ).toMatch(tc.expectedLang === 'ar' ? /هل تقصد أن تقول/ : /Did you mean/i)
+    }
+  })
 })
