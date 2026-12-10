@@ -159,7 +159,7 @@ Ordered strictly by systems-engineering difficulty (`Beginner → Intermediate �
 | **04** | Act II · Field Ops | **The Silent Killer: Dust** | 🟡 Intermediate | Analyze rover telemetry & atmospheric dust opacity (τ) to save a scout rover | Opportunity & InSight solar dust studies |
 | **05** | Act II · Field Ops | **The Invisible Storm** | 🟡 Intermediate | Cross-check conflicting space-weather sensors & time Safe Mode for a solar flare | NASA CCMC DONKI & energetic particles |
 | **06** | Act II · Field Ops | **The Hidden Ice** | 🟡 Intermediate | Prospect for water ice in permanently shadowed Lunar South Pole craters | NASA LRO, LCROSS & SOFIA lunar ice |
-| **07** | Act III · Advanced Ops | **Oxygen Emergency** | 🟠 Interm.–Adv. | Diagnose a slow airlock manifold leak, isolate bulkheads & seal permanently | Cabin pressure & ECLSS leak response |
+| **07** | Act III · Advanced Ops | **Oxygen Emergency** | 🟠 Intermediate–Advanced | Diagnose a slow airlock manifold leak, isolate bulkheads & seal permanently | Cabin pressure & ECLSS leak response |
 | **08** | Act III · Advanced Ops | **The Unstable Visitor** | 🔵 Advanced | Build a 3D shape model of spinning asteroid *Kestrel-9* & pick a safe sample site | NASA OSIRIS-REx (Bennu) & Hayabusa2 |
 | **09** | Act III · Advanced Ops | **Canyon Rover Rescue** | 🔵 Advanced | Extract a shadowed canyon rover across a 14-minute Earth light delay via AutoNav | Perseverance Enhanced AutoNav & light delay |
 | **10** | Act III · Advanced Ops | **Lost in Communication** | 🔵 Advanced | Diagnose deep-space blackout geometry & forecast the next relay window | NASA Deep Space Network, MRO & TDRS |
