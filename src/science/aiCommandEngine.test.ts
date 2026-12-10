@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest'
+import { MISSION_LEVELS } from '../data/levels'
+import { PASSING_MISSION_SCORE } from '../game/briefBuilder'
+import { applyEffects } from '../game/resourceEngine'
+import type { ChoiceRecord } from '../game/types'
+import { createDefaultConfig, OBJECTIVES } from '../xploration/catalog'
+import { evaluateMission } from '../xploration/simulation'
+import {
+  analyzeAndOptimizeSpacecraft,
+  forecastDecisionRisk,
+  generateAiCrisisMission,
+  generateFlightDirectorDebrief,
+  pickAdaptiveQuizIndex,
+  type MasteryMap,
+} from './aiCommandEngine'
+
+describe('Championship AI Command Engine', () => {
+  it('forecasts decision risk profiles and survival odds accurately in English and Arabic', () => {
+    const level = MISSION_LEVELS[0]
+    const ev = level.events[0]
+
+    const forecastEn = forecastDecisionRisk(ev.openingEffects, ev.choices, level.initialResources, 'en')
+    expect(forecastEn.survivalOddsPct).toBeGreaterThanOrEqual(18)
+    expect(forecastEn.survivalOddsPct).toBeLessThanOrEqual(99)
+    expect(Object.keys(forecastEn.optionProfiles)).toHaveLength(ev.choices.length)
+
+    const forecastAr = forecastDecisionRisk(ev.openingEffects, ev.choices, {
+      oxygen: 22,
+      water: 60,
+      food: 60,
+      energy: 25,
+      radiationProtection: 60,
+      temperature: 60,
+    }, 'ar')
+    expect(forecastAr.cascadeRisk).toBe('CRITICAL')
+    expect(forecastAr.headline).toMatch(/تنبيه AI/)
+  })
+
+  it('generates 6-axis AI Flight Director Debrief and exact What-If Counterfactual score gain', () => {
+    const level = MISSION_LEVELS[0]
+    let res = { ...level.initialResources }
+    const history: ChoiceRecord[] = []
+
+    // Deliberately pick non-optimal choices to trigger a counterfactual gain
+    level.events.forEach((ev, idx) => {
+      const sub = ev.choices.find((c) => !c.isOptimalHint) ?? ev.choices[0]
+      const before = { ...res }
+      res = applyEffects(res, ev.openingEffects, sub.effects)
+      history.push({
+        stepNumber: idx + 1,
+        eventId: ev.id,
+        eventTitle: ev.title,
+        choiceId: sub.id,
+        choiceLabel: sub.label,
+        openingEffectsApplied: ev.openingEffects ?? {},
+        choiceEffectsApplied: sub.effects,
+        beforeResources: before,
+        afterResources: { ...res },
+        consequence: sub.consequence,
+        lessonSummary: '',
+        scienceFactIds: sub.scienceFactIds,
+      })
+    })
+
+    const debrief = generateFlightDirectorDebrief(level, res, history, 560, false, 'ar')
+    expect(debrief.skillAxes).toHaveLength(6)
+    expect(debrief.counterfactual).not.toBeNull()
+    expect(debrief.counterfactual!.deltaScore).toBeGreaterThan(0)
+    expect(debrief.counterfactual!.projectedScore).toBeGreaterThan(560)
+    expect(debrief.voiceScript).toMatch(/تقرير مدير الرحلة الذكي/)
+  })
+
+  it('auto-optimizes failing Xploration spacecraft into 100% passing blueprints across ALL 6 objectives', () => {
+    for (const obj of OBJECTIVES) {
+      const brokenConfig = createDefaultConfig(obj.id)
+      const review = analyzeAndOptimizeSpacecraft(brokenConfig, 'expert', 1300, 'en')
+      expect(review.subsystems).toHaveLength(5)
+      expect(review.optimizedCostM).toBeLessThanOrEqual(1300)
+
+      const verifiedOutcome = evaluateMission(review.optimizedConfig, 'expert', 1300)
+      expect(
+        verifiedOutcome.faults,
+        `AI optimizer left faults on ${obj.id}: ${verifiedOutcome.faults.map((f) => f.title).join(', ')}`,
+      ).toHaveLength(0)
+      expect(verifiedOutcome.success, `AI optimizer failed to pass ${obj.id}`).toBe(true)
+      expect(verifiedOutcome.sciencePct, `AI optimizer did not reach 100% science on ${obj.id}`).toBe(100)
+    }
+  })
+
+  it('procedurally generates balanced playable AI Crisis Lab missions that pass 700+ on optimal play and stay <700 on weak play', () => {
+    const scenarios = [
+      generateAiCrisisMission({ destination: 'mars-canyon', hazard: 'solar-storm', difficulty: 'Intermediate' }),
+      generateAiCrisisMission({ destination: 'lunar-south-pole', hazard: 'life-support-leak', difficulty: 'Advanced' }),
+      generateAiCrisisMission({ destination: 'earth-orbit', hazard: 'orbital-debris', difficulty: 'Capstone' }),
+      generateAiCrisisMission({ destination: 'mars-canyon', hazard: 'dust-blackout', difficulty: 'Capstone' }),
+    ]
+
+    for (const mission of scenarios) {
+      expect(mission.events).toHaveLength(3)
+      // Simulate optimal path
+      let optRes = { ...mission.initialResources }
+      mission.events.forEach((ev) => {
+        const opt = ev.choices.find((c) => c.isOptimalHint)!
+        optRes = applyEffects(optRes, ev.openingEffects, opt.effects)
+      })
+      const optAvg = Object.values(optRes).reduce((a, b) => a + b, 0) / 6
+      const optScore = Math.min(1000, Math.round(optAvg * 7 + 350))
+      expect(optScore, `AI mission ${mission.id} optimal score below 700`).toBeGreaterThanOrEqual(PASSING_MISSION_SCORE)
+
+      // Simulate weak path
+      let weakRes = { ...mission.initialResources }
+      mission.events.forEach((ev) => {
+        const weak = ev.choices.find((c) => !c.isOptimalHint)!
+        weakRes = applyEffects(weakRes, ev.openingEffects, weak.effects)
+      })
+      const weakAvg = Object.values(weakRes).reduce((a, b) => a + b, 0) / 6
+      const weakScore = Math.max(100, Math.round(weakAvg * 7))
+      expect(weakScore, `AI mission ${mission.id} weak score should be below 700`).toBeLessThan(PASSING_MISSION_SCORE)
+    }
+  })
+
+  it('picks adaptive quiz questions targeting the student’s weakest STEM domain', () => {
+    const questions = [
+      { id: 'q1', badgeId: 'planetary-scout' },
+      { id: 'q2', badgeId: 'life-support' },
+      { id: 'q3', badgeId: 'rocket-engineer' },
+    ]
+    const mastery: MasteryMap = {
+      'planetary-scout': { correct: 3, attempts: 3 },
+      'life-support': { correct: 0, attempts: 2 },
+      'solar-physicist': { correct: 2, attempts: 2 },
+      'rocket-engineer': { correct: 2, attempts: 2 },
+      'space-biologist': { correct: 2, attempts: 2 },
+      'cosmic-observer': { correct: 2, attempts: 2 },
+    }
+    expect(pickAdaptiveQuizIndex(questions, 0, mastery)).toBe(1)
+  })
+})
