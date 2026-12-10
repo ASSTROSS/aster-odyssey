@@ -733,6 +733,19 @@ export function AstroChatbot({
                           <span>{msg.timestamp}</span>
                         </div>
                       </div>
+                      {msg.responseDetails?.didYouMean && (
+                        <button
+                          type="button"
+                          className="astro-did-you-mean"
+                          onClick={() => handleSend(msg.responseDetails?.didYouMean)}
+                        >
+                          <SparkIcon size={13} />
+                          <span>
+                            {isRtl ? 'هل تقصد:' : 'Did you mean:'}{' '}
+                            <strong>{msg.responseDetails.didYouMean}</strong>
+                          </span>
+                        </button>
+                      )}
                       <p className="astro-message-text">{msg.text}</p>
 
                       {/* Citations, Terms & Interactive AI Follow-Ups */}
