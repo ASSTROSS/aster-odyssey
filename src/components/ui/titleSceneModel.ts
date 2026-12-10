@@ -1,21 +1,47 @@
 import { useEffect, useState } from 'react'
 import { MoonScene, MarsScene, OrbitScene, DustScene } from './sceneArt'
 
-/** Scene registry + cycling hook, kept out of the component file for fast refresh. */
+/** Scene registry + interactive cycling hook, kept out of the component file for fast refresh. */
 
 export const SCENES = [
-  { id: 'moon', accent: '#e07b39', Component: MoonScene },
-  { id: 'mars', accent: '#55bdeb', Component: MarsScene },
-  { id: 'orbit', accent: '#63e6c1', Component: OrbitScene },
-  { id: 'dust', accent: '#d29922', Component: DustScene },
+  {
+    id: 'mars',
+    label: 'Jezero Horizon',
+    telemetry: 'MARS · 225M KM · 0.38G · SOL 001',
+    accent: '#fb923c',
+    Component: MarsScene,
+  },
+  {
+    id: 'orbit',
+    label: 'Deep Orbit',
+    telemetry: 'LEO / TRANS-MARS · 28,000 KM/H · DSN LINK',
+    accent: '#38bdf8',
+    Component: OrbitScene,
+  },
+  {
+    id: 'moon',
+    label: 'Lunar South Pole',
+    telemetry: 'SHACKLETON PSR · 384,400 KM · -163°C',
+    accent: '#63e6c1',
+    Component: MoonScene,
+  },
+  {
+    id: 'dust',
+    label: 'Solar Dust Storm',
+    telemetry: 'TAU 4.2 · 43% SOLAR · SHELTER READY',
+    accent: '#f59e0b',
+    Component: DustScene,
+  },
 ] as const
 
 export type TitleScene = (typeof SCENES)[number]
+export type TitleSceneId = TitleScene['id']
 
-const SCENE_INTERVAL_MS = 6000
+const SCENE_INTERVAL_MS = 7500
 
-export function useTitleScene(): TitleScene {
+export function useTitleScene() {
   const [index, setIndex] = useState(0)
+
   useEffect(() => {
     const timer = window.setInterval(
       () => setIndex((current) => (current + 1) % SCENES.length),
@@ -23,5 +49,11 @@ export function useTitleScene(): TitleScene {
     )
     return () => window.clearInterval(timer)
   }, [])
-  return SCENES[index]
+
+  const selectScene = (id: TitleSceneId) => {
+    const idx = SCENES.findIndex((s) => s.id === id)
+    if (idx >= 0) setIndex(idx)
+  }
+
+  return { scene: SCENES[index], selectScene }
 }
