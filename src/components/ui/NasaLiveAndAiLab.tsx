@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   generateAiCrisisMission,
   loadAdaptiveMastery,
-  openPrintableStemCertificate,
+  previewAiCrisisMission,
   type AiMissionDestination,
   type AiMissionDifficulty,
   type AiMissionHazard,
@@ -10,6 +10,7 @@ import {
 import type { BotLanguage } from '../../science/astroBotService'
 import type { MissionLevel } from '../../game/types'
 import { ArrowRightIcon, PlanetIcon, SignalIcon, SparkIcon, SunIcon } from './icons'
+import { StemCertificateModal } from './StemCertificateModal'
 
 interface LiveBriefingPayload {
   mode: 'live-nasa' | 'verified-snapshot'
@@ -79,11 +80,17 @@ export function NasaLiveAndAiLab({
 }: NasaLiveAndAiLabProps) {
   const [lang, setLang] = useState<BotLanguage>('en')
   const [briefing, setBriefing] = useState<LiveBriefingPayload>(DEFAULT_BRIEFING)
+  const [isCertOpen, setIsCertOpen] = useState(false)
 
   // AI Crisis Lab Controls
   const [destination, setDestination] = useState<AiMissionDestination>('mars-canyon')
   const [hazard, setHazard] = useState<AiMissionHazard>('solar-storm')
   const [difficulty, setDifficulty] = useState<AiMissionDifficulty>('Advanced')
+
+  const blueprintPreview = useMemo(
+    () => previewAiCrisisMission({ destination, hazard, difficulty }),
+    [destination, hazard, difficulty],
+  )
 
   useEffect(() => {
     let active = true
@@ -105,15 +112,6 @@ export function NasaLiveAndAiLab({
   const handleGenerateAndLaunch = () => {
     const customMission = generateAiCrisisMission({ destination, hazard, difficulty })
     onLaunchAiMission(customMission)
-  }
-
-  const handleOpenCertificate = () => {
-    openPrintableStemCertificate({
-      cadetName: 'Aster Odyssey Commander',
-      completedCount,
-      totalCampaign,
-      mastery: loadAdaptiveMastery(),
-    })
   }
 
   return (
@@ -150,7 +148,7 @@ export function NasaLiveAndAiLab({
             <button
               type="button"
               className="ai-mini-pill-btn ai-mini-pill-btn--accent"
-              onClick={handleOpenCertificate}
+              onClick={() => setIsCertOpen(true)}
             >
               🎓 {lang === 'ar' ? 'شهادة STEM بالـ AI' : 'AI STEM Certificate'}
             </button>
@@ -173,50 +171,50 @@ export function NasaLiveAndAiLab({
         </div>
       </section>
 
-      {/* 2. AI Procedural Crisis Lab ("Infinite AI Mission Architect") */}
+      {/* 2. Pro AI Procedural Crisis Lab with Live NASA Blueprint Preview */}
       <section className="ai-crisis-lab" aria-labelledby="ai-crisis-lab-title">
         <div className="ai-crisis-lab__header">
           <div>
             <span className="eyebrow">
-              <SparkIcon size={12} /> AI PROCEDURAL MISSION ARCHITECT · INFINITE REPLAY
+              <SparkIcon size={12} /> AI PROCEDURAL MISSION ARCHITECT · 36 UNIQUE NASA SCENARIOS
             </span>
-            <h2 id="ai-crisis-lab-title">AI Crisis Lab — Generate Custom NASA Scenario</h2>
+            <h2 id="ai-crisis-lab-title">AI Crisis Lab — Synthesize Custom NASA Mission</h2>
             <p>
-              Pick any planetary target, space hazard, and difficulty. Our AI synthesizes a
-              mathematically balanced 3-phase crisis playable live in the 3D Mars simulator with
-              real NASA citations and 700+ scoring.
+              Every hazard and destination generates a distinct 3-phase aerospace scenario grounded in
+              real NASA flight rules (DONKI, ECLSS/MOXIE, MEDA, CARA) with live 3D simulation &amp;
+              700+ Flight Director scoring.
             </p>
           </div>
         </div>
 
         <div className="ai-crisis-lab__controls">
           <label className="ai-lab-field">
-            <span>DESTINATION</span>
+            <span>DESTINATION PHYSICS</span>
             <select
               value={destination}
               onChange={(e) => setDestination(e.target.value as AiMissionDestination)}
             >
-              <option value="mars-canyon">Valles Marineris (Mars)</option>
-              <option value="lunar-south-pole">Shackleton Crater (Moon)</option>
-              <option value="earth-orbit">LEO Orbital Station</option>
+              <option value="mars-canyon">Valles Marineris (Mars · 0.38G)</option>
+              <option value="lunar-south-pole">Shackleton Crater (Moon · -200°C)</option>
+              <option value="earth-orbit">LEO Orbital Station (28,000 km/h)</option>
             </select>
           </label>
 
           <label className="ai-lab-field">
-            <span>PRIMARY HAZARD</span>
+            <span>BESPOKE NASA HAZARD</span>
             <select
               value={hazard}
               onChange={(e) => setHazard(e.target.value as AiMissionHazard)}
             >
-              <option value="solar-storm">X-Class Solar Storm</option>
-              <option value="life-support-leak">ECLSS Pressure &amp; Water Leak</option>
-              <option value="dust-blackout">Tau-4 Dust Solar Blackout</option>
-              <option value="orbital-debris">Orbital Debris Conjunction</option>
+              <option value="solar-storm">X4.2 Solar Flare &amp; SEP Surge (DONKI)</option>
+              <option value="life-support-leak">ECLSS Pressure &amp; Brine Cascade (MOXIE)</option>
+              <option value="dust-blackout">Tau-4.5 Dust Blackout &amp; -95°C Night (MEDA)</option>
+              <option value="orbital-debris">High-Speed Conjunction Pc Alert (CARA)</option>
             </select>
           </label>
 
           <label className="ai-lab-field">
-            <span>DIFFICULTY</span>
+            <span>DIFFICULTY TIER</span>
             <select
               value={difficulty}
               onChange={(e) => setDifficulty(e.target.value as AiMissionDifficulty)}
@@ -232,10 +230,42 @@ export function NasaLiveAndAiLab({
             className="primary-button ai-lab-launch-btn"
             onClick={handleGenerateAndLaunch}
           >
-            <SparkIcon size={16} /> Generate &amp; Play AI Mission <ArrowRightIcon size={16} />
+            <SparkIcon size={16} /> Launch Custom Mission <ArrowRightIcon size={16} />
           </button>
         </div>
+
+        {/* Live Mission Blueprint Preview */}
+        <div className="ai-lab-preview">
+          <div className="ai-lab-preview__meta">
+            <strong>{blueprintPreview.missionTitle}</strong>
+            <span className="ai-lab-env-pill">{blueprintPreview.environmentTag}</span>
+            <div className="ai-lab-datasets">
+              {blueprintPreview.nasaDatasets.map((ds) => (
+                <span key={ds} className="ai-lab-dataset-tag">
+                  {ds}
+                </span>
+              ))}
+            </div>
+          </div>
+          <ol className="ai-lab-phases">
+            {blueprintPreview.phaseHeadlines.map((headline, idx) => (
+              <li key={idx}>
+                <span className="ai-lab-phase-num">0{idx + 1}</span>
+                <span>{headline}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
+
+      {/* Luxury Popup-Free In-App AI STEM Certificate Modal */}
+      <StemCertificateModal
+        isOpen={isCertOpen}
+        onClose={() => setIsCertOpen(false)}
+        completedCount={completedCount}
+        totalCampaign={totalCampaign}
+        mastery={loadAdaptiveMastery()}
+      />
     </div>
   )
 }
