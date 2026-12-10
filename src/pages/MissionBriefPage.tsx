@@ -17,6 +17,7 @@ import {
   type ResourceKey,
 } from "../game/uiAdapter";
 import { XPLORATION_MISSION_ID } from "../data/xplorationMission";
+import { PASSING_MISSION_SCORE } from "../game/briefBuilder";
 
 const resourceOrder = Object.keys(resourceMeta) as ResourceKey[];
 
@@ -46,6 +47,8 @@ export function MissionBriefPage() {
   const nextLevelUnlocked = nextLevel
     ? isLevelUnlocked(nextLevel.id, completedLevelIds)
     : false;
+  const passedScore =
+    !report.isStabilization && report.planningScore >= PASSING_MISSION_SCORE;
   const facts = report.scienceFactIds
     .map((id) => scienceFacts[id])
     .filter(Boolean)
@@ -71,15 +74,17 @@ export function MissionBriefPage() {
                   : "Support Needed"}
             </strong>
             <small>
-              {report.status === "reviewed"
-                ? nextLevel
-                  ? `Mission ${String(nextLevel.order).padStart(2, "0")} is now ready to play.`
-                  : report.levelId === XPLORATION_MISSION_ID
-                    ? "The exclusive mission is complete. Replay it or return to Mission Library."
-                    : "The training campaign is complete."
-                : report.status === "stabilized"
-                  ? "The crew stabilized the base. Review your decisions and continue training."
-                  : "The crew still needs support. Review the mission and try a different strategy."}
+              {report.isStabilization
+                ? `The crew stabilized the base before failure. Score at least ${PASSING_MISSION_SCORE}/1000 without exhausting a system to unlock the next mission.`
+                : !passedScore
+                  ? `You scored ${report.planningScore}/1000. Score at least ${PASSING_MISSION_SCORE}/1000 to unlock the next mission — review the trade-offs and replay!`
+                  : report.status === "reviewed"
+                    ? nextLevel
+                      ? `Mission ${String(nextLevel.order).padStart(2, "0")} is now unlocked and ready to play.`
+                      : report.levelId === XPLORATION_MISSION_ID
+                        ? "The exclusive mission is complete. Replay it or return to Mission Library."
+                        : "The 12-mission campaign is complete!"
+                    : `Passed the ${PASSING_MISSION_SCORE}+ score threshold! Review any resource warnings to polish your next run.`}
             </small>
           </div>
         </div>
@@ -222,10 +227,10 @@ export function MissionBriefPage() {
           </button>
           <button
             type="button"
-            className="secondary-button"
+            className={passedScore ? "secondary-button" : "primary-button"}
             onClick={restartLevel}
           >
-            Replay Mission
+            {passedScore ? "Replay Mission" : `Replay to Reach ${PASSING_MISSION_SCORE}+`}
           </button>
           {nextLevel && nextLevelUnlocked && (
             <button

@@ -27,6 +27,7 @@ import {
   useGameStore,
 } from "../game/uiAdapter";
 import { XPLORATION_MISSION_ID } from "../data/xplorationMission";
+import { PASSING_MISSION_SCORE } from "../game/briefBuilder";
 import { useAvatarSelection } from "./useAvatarSelection";
 
 const missionIcons: ReactNode[] = [
@@ -95,8 +96,9 @@ export function MissionLibraryPage() {
         <span className="eyebrow">TRAINING PROGRAM</span>
         <h1>Mission Library</h1>
         <p>
-          Begin with Mission 01. Complete each training mission to unlock the
-          next challenge while keeping completed missions ready to replay.
+          Begin with Mission 01. Score {PASSING_MISSION_SCORE}+ in each training
+          mission to unlock the next challenge while keeping completed missions
+          ready to replay.
         </p>
         <div className="library-avatar-control">
           <AvatarIdentity avatarId={selectedAvatarId} />
@@ -205,9 +207,9 @@ export function MissionLibraryPage() {
                 </div>
                 {!unlocked && (
                   <p className="mission-unlock-copy">
-                    Complete Mission {orderLabel(previousLevel?.order ?? level.order - 1)}{" "}
-                    · {previousLevel?.title ?? "the previous mission"} to
-                    unlock.
+                    Score {PASSING_MISSION_SCORE}+ in Mission{" "}
+                    {orderLabel(previousLevel?.order ?? level.order - 1)} ·{" "}
+                    {previousLevel?.title ?? "the previous mission"} to unlock.
                   </p>
                 )}
                 <button
