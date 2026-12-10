@@ -9,9 +9,9 @@ interface ResponsibleAiModalProps {
 
 const MODEL_DISCLOSURES = [
   {
-    name: 'Google Gemini (gemini-3.5-flash-lite / gemini-3-flash)',
-    roleEn: 'Live bilingual space & open-science LLM reasoning via /api/v1/ask-astro-bot with automatic zero-key fallback.',
-    roleAr: 'محرك ذكاء اصطناعي حي ثنائي اللغة عبر /api/v1/ask-astro-bot مع بديل تلقائي بدون مفتاح.',
+    name: 'Google Gemini (gemini-3.5-flash-lite → gemini-3-flash-preview → gemini-2.5-flash)',
+    roleEn: 'Ordered 3-model live bilingual LLM cascade via /api/v1/ask-astro-bot with automatic failover to zero-key Wikipedia & NASA APIs.',
+    roleAr: 'سلسلة ذكاء اصطناعي حية مرتّبة من 3 نماذج عبر /api/v1/ask-astro-bot مع تحويل تلقائي إلى ويكيبيديا ومكتبة ناسا بدون مفتاح.',
     privacyEn: 'Question text + anonymized 0–100 game bars only (zero PII).',
     privacyAr: 'نص السؤال وقيم موارد اللعبة المجهّلة فقط (بدون أي بيانات شخصية).',
   },
