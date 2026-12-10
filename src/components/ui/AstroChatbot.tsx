@@ -9,6 +9,15 @@ import {
   type BotResponse,
   type SpaceBadge,
 } from '../../science/astroBotService'
+import {
+  getDomainMasteryPct,
+  loadAdaptiveMastery,
+  pickAdaptiveQuizIndex,
+  recordAdaptiveQuizAttempt,
+  STEM_DOMAIN_LABELS,
+  type MasteryMap,
+  type StemDomainId,
+} from '../../science/aiCommandEngine'
 import type { Resources } from '../../game/types'
 import { BRAND } from './brand'
 import {
@@ -125,7 +134,8 @@ export function AstroChatbot({
   const [newlyUnlockedBadge, setNewlyUnlockedBadge] = useState<SpaceBadge | null>(null)
   const [showBadgeDeck, setShowBadgeDeck] = useState(false)
 
-  // Space AI Quiz state
+  // Adaptive Space AI Quiz state
+  const [mastery, setMastery] = useState<MasteryMap>(loadAdaptiveMastery)
   const [quizIndex, setQuizIndex] = useState(0)
   const [quizSelected, setQuizSelected] = useState<number | null>(null)
   const [quizScore, setQuizScore] = useState(0)
@@ -313,7 +323,10 @@ export function AstroChatbot({
   const handleQuizPick = (optionIndex: number) => {
     if (quizSelected !== null) return
     setQuizSelected(optionIndex)
-    if (optionIndex === currentQuiz.correctIndex) {
+    const isCorrect = optionIndex === currentQuiz.correctIndex
+    const updatedMastery = recordAdaptiveQuizAttempt(currentQuiz.badgeId, isCorrect)
+    setMastery(updatedMastery)
+    if (isCorrect) {
       setQuizScore((s) => s + 100)
       setQuizStreak((st) => st + 1)
       unlockBadge(currentQuiz.badgeId)
@@ -324,7 +337,7 @@ export function AstroChatbot({
 
   const handleNextQuiz = () => {
     setQuizSelected(null)
-    setQuizIndex((idx) => (idx + 1) % SPACE_QUIZ_QUESTIONS.length)
+    setQuizIndex((idx) => pickAdaptiveQuizIndex(SPACE_QUIZ_QUESTIONS, idx, mastery))
   }
 
   return (
@@ -964,13 +977,31 @@ export function AstroChatbot({
             <div className="astro-quiz-header">
               <span>
                 {lang === 'ar'
-                  ? `سؤال ${quizIndex + 1} / ${SPACE_QUIZ_QUESTIONS.length}`
-                  : `Question ${quizIndex + 1} / ${SPACE_QUIZ_QUESTIONS.length}`}
+                  ? `🧠 اختبار تكيّفي · سؤال ${quizIndex + 1}/${SPACE_QUIZ_QUESTIONS.length}`
+                  : `🧠 Adaptive AI · Q${quizIndex + 1}/${SPACE_QUIZ_QUESTIONS.length}`}
               </span>
               <strong>
                 ⭐ {quizScore} XP · 🔥 {quizStreak} {lang === 'ar' ? 'تتابع' : 'streak'}
               </strong>
             </div>
+
+            {(() => {
+              const domKey = (
+                currentQuiz.badgeId in STEM_DOMAIN_LABELS
+                  ? currentQuiz.badgeId
+                  : 'planetary-scout'
+              ) as StemDomainId
+              const domMastery = getDomainMasteryPct(mastery[domKey])
+              return (
+                <div className="astro-adaptive-pill">
+                  <span>
+                    🎯 {lang === 'ar' ? 'المجال المستهدف:' : 'Focus Domain:'}{' '}
+                    <strong>{STEM_DOMAIN_LABELS[domKey][lang]}</strong>
+                  </span>
+                  <small>{domMastery}%</small>
+                </div>
+              )
+            })()}
 
             <h3 className="astro-quiz-question">{currentQuiz.question[lang]}</h3>
 

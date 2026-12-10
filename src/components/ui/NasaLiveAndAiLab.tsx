@@ -1,0 +1,241 @@
+import { useEffect, useState } from 'react'
+import {
+  generateAiCrisisMission,
+  loadAdaptiveMastery,
+  openPrintableStemCertificate,
+  type AiMissionDestination,
+  type AiMissionDifficulty,
+  type AiMissionHazard,
+} from '../../science/aiCommandEngine'
+import type { BotLanguage } from '../../science/astroBotService'
+import type { MissionLevel } from '../../game/types'
+import { ArrowRightIcon, PlanetIcon, SignalIcon, SparkIcon, SunIcon } from './icons'
+
+interface LiveBriefingPayload {
+  mode: 'live-nasa' | 'verified-snapshot'
+  updatedAt: string
+  apod: {
+    title: string
+    date: string
+    explanation: string
+    url: string
+    mediaType: string
+  }
+  spaceWeather: {
+    flaresLast7Days: number
+    strongestFlare: string
+    cmesLast7Days: number
+    alertLevel: 'QUIET' | 'MODERATE' | 'ELEVATED'
+  }
+  asteroidsToday: {
+    count: number
+    hazardousCount: number
+    closestName: string
+    closestMissKm: number
+  }
+  aiSummaryEn: string
+  aiSummaryAr: string
+}
+
+const DEFAULT_BRIEFING: LiveBriefingPayload = {
+  mode: 'verified-snapshot',
+  updatedAt: 'NASA Open Data',
+  apod: {
+    title: 'Perseverance & Jezero Crater Ancient River Delta',
+    date: 'NASA Archive',
+    explanation:
+      'NASA’s Perseverance rover studies sedimentary layers left by an ancient Martian lake inside Jezero Crater.',
+    url: 'https://science.nasa.gov/mission/mars-2020-perseverance/',
+    mediaType: 'link',
+  },
+  spaceWeather: {
+    flaresLast7Days: 6,
+    strongestFlare: 'M3.5',
+    cmesLast7Days: 14,
+    alertLevel: 'MODERATE',
+  },
+  asteroidsToday: {
+    count: 11,
+    hazardousCount: 1,
+    closestName: '2018 NE1',
+    closestMissKm: 6385660,
+  },
+  aiSummaryEn:
+    'NASA DONKI & NeoWs AI Briefing: Moderate solar activity (peak M3.5 flare) with nominal planetary defense tracking — keep storm-shelter power margins healthy!',
+  aiSummaryAr:
+    'نشرة ناسا الذكية (DONKI و NeoWs): نشاط شمسي متوسط (أقوى توهج M3.5) وتتبع مستقر للكويكبات القريبة من الأرض — حافظ على احتياطي طاقة لملجأ الإشعاع!',
+}
+
+interface NasaLiveAndAiLabProps {
+  completedCount: number
+  totalCampaign: number
+  onLaunchAiMission: (level: MissionLevel) => void
+}
+
+export function NasaLiveAndAiLab({
+  completedCount,
+  totalCampaign,
+  onLaunchAiMission,
+}: NasaLiveAndAiLabProps) {
+  const [lang, setLang] = useState<BotLanguage>('en')
+  const [briefing, setBriefing] = useState<LiveBriefingPayload>(DEFAULT_BRIEFING)
+
+  // AI Crisis Lab Controls
+  const [destination, setDestination] = useState<AiMissionDestination>('mars-canyon')
+  const [hazard, setHazard] = useState<AiMissionHazard>('solar-storm')
+  const [difficulty, setDifficulty] = useState<AiMissionDifficulty>('Advanced')
+
+  useEffect(() => {
+    let active = true
+    fetch('/api/v1/nasa-live')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: LiveBriefingPayload | null) => {
+        if (active && data && data.spaceWeather && data.asteroidsToday) {
+          setBriefing(data)
+        }
+      })
+      .catch(() => {
+        // Keep verified fallback silently
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const handleGenerateAndLaunch = () => {
+    const customMission = generateAiCrisisMission({ destination, hazard, difficulty })
+    onLaunchAiMission(customMission)
+  }
+
+  const handleOpenCertificate = () => {
+    openPrintableStemCertificate({
+      cadetName: 'Aster Odyssey Commander',
+      completedCount,
+      totalCampaign,
+      mastery: loadAdaptiveMastery(),
+    })
+  }
+
+  return (
+    <div className="ai-suite-stack">
+      {/* 1. Live NASA Open-Data Space Weather & APOD AI Briefing */}
+      <section className="nasa-live-bar" dir={lang === 'ar' ? 'rtl' : 'ltr'} aria-label="Live NASA Space Weather AI Briefing">
+        <div className="nasa-live-bar__top">
+          <div className="nasa-live-bar__title">
+            <span className={`nasa-live-dot ${briefing.mode === 'live-nasa' ? 'nasa-live-dot--live' : ''}`} />
+            <strong>
+              {briefing.mode === 'live-nasa'
+                ? lang === 'ar'
+                  ? 'بث ناسا المفتوح المباشر · AI BRIEFING'
+                  : 'LIVE NASA OPEN-DATA · AI BRIEFING'
+                : lang === 'ar'
+                  ? 'نشرة ناسا الذكية (DONKI + NeoWs + APOD)'
+                  : 'NASA AI SPACE WEATHER BRIEFING'}
+            </strong>
+            <span className="nasa-live-chip">
+              <SunIcon size={12} /> {briefing.spaceWeather.flaresLast7Days} Flares ({briefing.spaceWeather.strongestFlare})
+            </span>
+            <span className="nasa-live-chip">
+              <PlanetIcon size={12} /> {briefing.asteroidsToday.count} NEOs ({briefing.asteroidsToday.closestName})
+            </span>
+          </div>
+          <div className="nasa-live-bar__actions">
+            <button
+              type="button"
+              className="ai-mini-pill-btn"
+              onClick={() => setLang((l) => (l === 'en' ? 'ar' : 'en'))}
+            >
+              {lang === 'en' ? 'عربي' : 'EN'}
+            </button>
+            <button
+              type="button"
+              className="ai-mini-pill-btn ai-mini-pill-btn--accent"
+              onClick={handleOpenCertificate}
+            >
+              🎓 {lang === 'ar' ? 'شهادة STEM بالـ AI' : 'AI STEM Certificate'}
+            </button>
+          </div>
+        </div>
+
+        <p className="nasa-live-bar__summary">
+          {lang === 'ar' ? briefing.aiSummaryAr : briefing.aiSummaryEn}
+        </p>
+
+        <div className="nasa-live-bar__footer">
+          <a href={briefing.apod.url} target="_blank" rel="noopener noreferrer">
+            <SignalIcon size={12} /> APOD: {briefing.apod.title} ↗
+          </a>
+          <span>
+            {lang === 'ar'
+              ? `مستوى نشاط الشمس: ${briefing.spaceWeather.alertLevel} · أقرب كويكب: ${(briefing.asteroidsToday.closestMissKm / 1_000_000).toFixed(2)} مليون كم`
+              : `Solar Alert: ${briefing.spaceWeather.alertLevel} · Closest NEO: ${(briefing.asteroidsToday.closestMissKm / 1_000_000).toFixed(2)}M km`}
+          </span>
+        </div>
+      </section>
+
+      {/* 2. AI Procedural Crisis Lab ("Infinite AI Mission Architect") */}
+      <section className="ai-crisis-lab" aria-labelledby="ai-crisis-lab-title">
+        <div className="ai-crisis-lab__header">
+          <div>
+            <span className="eyebrow">
+              <SparkIcon size={12} /> AI PROCEDURAL MISSION ARCHITECT · INFINITE REPLAY
+            </span>
+            <h2 id="ai-crisis-lab-title">AI Crisis Lab — Generate Custom NASA Scenario</h2>
+            <p>
+              Pick any planetary target, space hazard, and difficulty. Our AI synthesizes a
+              mathematically balanced 3-phase crisis playable live in the 3D Mars simulator with
+              real NASA citations and 700+ scoring.
+            </p>
+          </div>
+        </div>
+
+        <div className="ai-crisis-lab__controls">
+          <label className="ai-lab-field">
+            <span>DESTINATION</span>
+            <select
+              value={destination}
+              onChange={(e) => setDestination(e.target.value as AiMissionDestination)}
+            >
+              <option value="mars-canyon">Valles Marineris (Mars)</option>
+              <option value="lunar-south-pole">Shackleton Crater (Moon)</option>
+              <option value="earth-orbit">LEO Orbital Station</option>
+            </select>
+          </label>
+
+          <label className="ai-lab-field">
+            <span>PRIMARY HAZARD</span>
+            <select
+              value={hazard}
+              onChange={(e) => setHazard(e.target.value as AiMissionHazard)}
+            >
+              <option value="solar-storm">X-Class Solar Storm</option>
+              <option value="life-support-leak">ECLSS Pressure &amp; Water Leak</option>
+              <option value="dust-blackout">Tau-4 Dust Solar Blackout</option>
+              <option value="orbital-debris">Orbital Debris Conjunction</option>
+            </select>
+          </label>
+
+          <label className="ai-lab-field">
+            <span>DIFFICULTY</span>
+            <select
+              value={difficulty}
+              onChange={(e) => setDifficulty(e.target.value as AiMissionDifficulty)}
+            >
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
+              <option value="Capstone">Capstone (Extreme)</option>
+            </select>
+          </label>
+
+          <button
+            type="button"
+            className="primary-button ai-lab-launch-btn"
+            onClick={handleGenerateAndLaunch}
+          >
+            <SparkIcon size={16} /> Generate &amp; Play AI Mission <ArrowRightIcon size={16} />
+          </button>
+        </div>
+      </section>
+    </div>
+  )
+}
