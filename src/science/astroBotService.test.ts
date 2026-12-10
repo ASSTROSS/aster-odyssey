@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { askAstroBot } from './astroBotService'
+import {
+  analyzeMissionTelemetry,
+  askAstroBot,
+  SPACE_QUIZ_QUESTIONS,
+} from './astroBotService'
 import { SCIENCE_FACTS } from './scienceFacts'
 
 afterEach(() => {
@@ -92,5 +96,79 @@ describe('science fact links', () => {
     expect(SCIENCE_FACTS['NASA-OXYGEN'].url).toContain('nasa.gov/space-technology-mission-directorate')
     expect(SCIENCE_FACTS['NASA-DUST'].url).toContain('science.nasa.gov/helio-and-you')
     expect(SCIENCE_FACTS['NASA-PLANTS'].url).toBe('https://science.nasa.gov/mission/veggie/')
+  })
+})
+
+describe('AstroBot AI 2.0 Copilot upgrades', () => {
+  it('understands and answers Arabic space science queries with NASA citations & follow-ups', async () => {
+    useOfflineBackend()
+    const response = await askAstroBot('كيف نصنع الأكسجين على المريخ؟')
+
+    expect(response.language).toBe('ar')
+    expect(response.answer).toMatch(/MOXIE|أكسجين|ECLSS/)
+    expect(response.sources.length).toBeGreaterThan(0)
+    expect(response.followUps?.length).toBeGreaterThan(0)
+    expect(response.unlockedBadgeId).toBe('life-support')
+  })
+
+  it('runs real-time colony telemetry diagnostics and detects cascading risks', () => {
+    const diag = analyzeMissionTelemetry(
+      {
+        oxygen: 62,
+        water: 38,
+        food: 55,
+        energy: 24,
+        radiationProtection: 70,
+        temperature: 40,
+      },
+      'Power Crisis',
+      'en',
+    )
+
+    expect(diag.threatLevel).toBe('CRITICAL')
+    expect(diag.weakestKey).toBe('energy')
+    expect(diag.weakestValue).toBe(24)
+    expect(diag.cascadingRisks.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('answers live base diagnosis queries using active gameplay resources', async () => {
+    useOfflineBackend()
+    const response = await askAstroBot('Diagnose base status', 'Power Crisis', {
+      liveResources: {
+        oxygen: 70,
+        water: 68,
+        food: 65,
+        energy: 25,
+        radiationProtection: 72,
+        temperature: 60,
+      },
+    })
+
+    expect(response.answer).toMatch(/CRITICAL/)
+    expect(response.answer).toMatch(/Energy \(25%\)/)
+    expect(response.sources[0]?.url).toMatch(/^https:\/\//)
+  })
+
+  it('provides Xploration spacecraft AI review when spacecraftSummary is attached', async () => {
+    useOfflineBackend()
+    const response = await askAstroBot('Diagnose my spacecraft', 'Xploration', {
+      spacecraftSummary: 'Power: 600 W used / 300 W generated (POWER DEFICIT!)',
+    })
+
+    expect(response.answer).toMatch(/POWER DEFICIT/)
+    expect(response.unlockedBadgeId).toBe('rocket-engineer')
+  })
+
+  it('provides valid bilingual Space AI Quiz questions', () => {
+    expect(SPACE_QUIZ_QUESTIONS.length).toBeGreaterThanOrEqual(6)
+    for (const q of SPACE_QUIZ_QUESTIONS) {
+      expect(q.question.en.length).toBeGreaterThan(5)
+      expect(q.question.ar.length).toBeGreaterThan(5)
+      expect(q.options.en).toHaveLength(3)
+      expect(q.options.ar).toHaveLength(3)
+      expect(q.correctIndex).toBeGreaterThanOrEqual(0)
+      expect(q.correctIndex).toBeLessThan(3)
+      expect(q.sourceUrl.startsWith('https://')).toBe(true)
+    }
   })
 })
