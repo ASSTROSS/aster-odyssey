@@ -352,9 +352,13 @@ export function AstroChatbot({
                 )}
               </div>
               <small className="astro-chatbot-sub">
-                {mode === 'pre-mission'
-                  ? `Bilingual NASA AI Copilot · ${BRAND.siteName}`
-                  : `Live Telemetry Context: ${currentMissionContext}`}
+                {lang === 'ar'
+                  ? mode === 'pre-mission'
+                    ? `مساعد ناسا الذكي (92 مرجعاً عربياً) · ${BRAND.siteName}`
+                    : `سياق القياسات المباشرة: ${currentMissionContext}`
+                  : mode === 'pre-mission'
+                    ? `Bilingual NASA AI Copilot (92 NASA Docs) · ${BRAND.siteName}`
+                    : `Live Telemetry Context: ${currentMissionContext}`}
               </small>
             </div>
           </div>
@@ -437,25 +441,47 @@ export function AstroChatbot({
 
         {/* Badge Showcase Drawer */}
         {showBadgeDeck && (
-          <div className="astro-badge-deck" role="region" aria-label="Collected space badges">
+          <div className="astro-badge-deck" role="region" aria-label="Collected space badges" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
             <div className="astro-badge-grid">
               {SPACE_BADGES.map((badge) => {
                 const isUnlocked = collectedBadges.includes(badge.id)
+                const displayName = lang === 'ar' ? badge.nameAr : badge.name
+                const displayDesc = lang === 'ar' ? badge.descriptionAr : badge.description
                 return (
                   <div
                     key={badge.id}
                     className={`astro-badge-card ${isUnlocked ? 'astro-badge-card--unlocked' : ''}`}
                     onClick={() => {
                       if (!isUnlocked) {
-                        handleSend(`Tell me about ${badge.name} and ${badge.category}`)
+                        handleSend(
+                          lang === 'ar'
+                            ? `احكيلي عن ${badge.nameAr} و${badge.categoryAr}`
+                            : `Tell me about ${badge.name} and ${badge.category}`,
+                        )
                       }
                     }}
-                    title={isUnlocked ? badge.description : `Click to ask AstroBot about ${badge.name}!`}
+                    title={
+                      isUnlocked
+                        ? displayDesc
+                        : lang === 'ar'
+                          ? `اضغط لسؤال AstroBot عن ${badge.nameAr}`
+                          : `Click to ask AstroBot about ${badge.name}!`
+                    }
                   >
                     <span className="astro-badge-avatar"><BadgeGlyph badgeId={badge.id} /></span>
                     <div className="astro-badge-info">
-                      <strong>{badge.name}</strong>
-                      <small>{isUnlocked ? (<><CheckIcon size={12} /> Collected</>) : 'Tap to unlock'}</small>
+                      <strong>{displayName}</strong>
+                      <small>
+                        {isUnlocked ? (
+                          <>
+                            <CheckIcon size={12} /> {lang === 'ar' ? 'مكتسبة' : 'Collected'}
+                          </>
+                        ) : lang === 'ar' ? (
+                          'اضغط للاستكشاف'
+                        ) : (
+                          'Tap to unlock'
+                        )}
+                      </small>
                     </div>
                   </div>
                 )
@@ -466,10 +492,11 @@ export function AstroChatbot({
 
         {/* Newly Unlocked Badge Toast */}
         {newlyUnlockedBadge && (
-          <div className="astro-unlocked-toast">
-            <span>NEW KNOWLEDGE BADGE UNLOCKED</span>
+          <div className="astro-unlocked-toast" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+            <span>{lang === 'ar' ? 'تم فتح شارة معرفية جديدة!' : 'NEW KNOWLEDGE BADGE UNLOCKED'}</span>
             <strong>
-              <BadgeGlyph badgeId={newlyUnlockedBadge.id} /> {newlyUnlockedBadge.name}
+              <BadgeGlyph badgeId={newlyUnlockedBadge.id} />{' '}
+              {lang === 'ar' ? newlyUnlockedBadge.nameAr : newlyUnlockedBadge.name}
             </strong>
             <button
               type="button"
@@ -689,8 +716,8 @@ export function AstroChatbot({
                           {msg.responseDetails && (
                             <span className="astro-engine-tag">
                               {msg.responseDetails.backend === 'connected-service'
-                                ? 'LIVE AI'
-                                : 'NASA ENGINE'}
+                                ? isRtl ? 'ذكاء مباشر' : 'LIVE AI'
+                                : isRtl ? 'موسوعة ناسا' : 'NASA ENGINE'}
                             </span>
                           )}
                           {msg.sender === 'bot' && (
@@ -714,7 +741,7 @@ export function AstroChatbot({
                           {msg.responseDetails.jargon.length > 0 && (
                             <div className="astro-jargon-box">
                               <span className="astro-extra-title">
-                                <SparkIcon size={12} /> SCIENCE TERMS
+                                <SparkIcon size={12} /> {isRtl ? 'مصطلحات علمية' : 'SCIENCE TERMS'}
                               </span>
                               <div className="astro-jargon-tags">
                                 {msg.responseDetails.jargon.map((item, i) => (
@@ -729,7 +756,7 @@ export function AstroChatbot({
                           {msg.responseDetails.sources.length > 0 && (
                             <div className="astro-sources-box">
                               <span className="astro-extra-title">
-                                <SignalIcon size={12} /> NASA SOURCES
+                                <SignalIcon size={12} /> {isRtl ? 'مصادر ناسا الرسمية' : 'NASA SOURCES'}
                               </span>
                               <div className="astro-sources-list">
                                 {msg.responseDetails.sources.map((src, i) => (
@@ -741,7 +768,7 @@ export function AstroChatbot({
                                     className="astro-source-link"
                                   >
                                     <span>{src.title}</span>
-                                    <small>{src.dataset || 'NASA Science Data'}</small>
+                                    <small>{src.dataset || (isRtl ? 'بيانات علوم ناسا' : 'NASA Science Data')}</small>
                                   </a>
                                 ))}
                               </div>
@@ -970,7 +997,7 @@ export function AstroChatbot({
                 <p>{currentQuiz.explanation[lang]}</p>
                 <div className="astro-quiz-footer">
                   <a href={currentQuiz.sourceUrl} target="_blank" rel="noopener noreferrer">
-                    🔗 NASA Reference ↗
+                    🔗 {lang === 'ar' ? 'مرجع ناسا الرسمي ↗' : 'NASA Reference ↗'}
                   </a>
                   <button type="button" className="primary-button" onClick={handleNextQuiz}>
                     {lang === 'ar' ? 'السؤال التالي →' : 'Next Question →'}
