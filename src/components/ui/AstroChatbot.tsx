@@ -367,10 +367,10 @@ export function AstroChatbot({
               <small className="astro-chatbot-sub">
                 {lang === 'ar'
                   ? mode === 'pre-mission'
-                    ? `مساعد ناسا الذكي (92 مرجعاً عربياً) · ${BRAND.siteName}`
+                    ? `مساعد ناسا الذكي · ${BRAND.siteName}`
                     : `سياق القياسات المباشرة: ${currentMissionContext}`
                   : mode === 'pre-mission'
-                    ? `Bilingual NASA AI Copilot (92 NASA Docs) · ${BRAND.siteName}`
+                    ? `Bilingual NASA AI Copilot · ${BRAND.siteName}`
                     : `Live Telemetry Context: ${currentMissionContext}`}
               </small>
             </div>
