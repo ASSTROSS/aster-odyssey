@@ -5,6 +5,7 @@ import { HOTSPOT_BY_ID, STATUS_VISUALS } from '../scene/sceneConfig';
 import { SCIENCE_FACTS } from '../science/scienceFacts';
 import { ALL_RESOURCE_KEYS } from './resourceEngine';
 import { isLevelUnlocked } from './progression';
+import { PASSING_MISSION_SCORE } from './briefBuilder';
 import {
   INSTRUMENTS,
   OBJECTIVES,
@@ -148,6 +149,10 @@ describe('Full Mission Audit — Sequence, Data Integrity & Playthrough', () => 
       const finalState = useGameStore.getState();
       expect(finalState.isMissionComplete, `${level.id} did not complete`).toBe(true);
       expect(finalState.missionBrief, `${level.id} missing brief`).not.toBeNull();
+      expect(
+        finalState.missionBrief!.planningScore,
+        `${level.id} optimal path scored ${finalState.missionBrief!.planningScore}, below ${PASSING_MISSION_SCORE}`,
+      ).toBeGreaterThanOrEqual(PASSING_MISSION_SCORE);
       expect(finalState.completedLevelIds).toContain(level.id);
 
       // Next mission must now be unlocked!
@@ -157,6 +162,63 @@ describe('Full Mission Audit — Sequence, Data Integrity & Playthrough', () => 
     }
 
     expect(useGameStore.getState().completedLevelIds).toHaveLength(12);
+  });
+
+  it('requires planningScore >= 700 to complete a mission and unlock the next one', async () => {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: new MemoryStorage(),
+    });
+    vi.resetModules();
+    const { useGameStore } = await import('./useGameStore');
+    await useGameStore.persist.rehydrate();
+
+    const level1 = campaignLevels[0];
+    const level2 = campaignLevels[1];
+    useGameStore.getState().selectLevel(level1.id);
+
+    // Pick suboptimal (non-optimal) choices and lower resources slightly without exhausting any system
+    level1.events.forEach((event, idx) => {
+      if (idx === level1.events.length - 1) {
+        // Ensure final resource average stays moderate (~45 avg -> ~360 score, well below 700, zero exhausted)
+        useGameStore.setState({
+          resources: {
+            oxygen: 45,
+            water: 45,
+            food: 45,
+            energy: 45,
+            radiationProtection: 45,
+            temperature: 45,
+          },
+        });
+      }
+      const suboptimal = event.choices.find((c) => !c.isOptimalHint) ?? event.choices[0];
+      useGameStore.getState().chooseOption(suboptimal.id);
+      useGameStore.getState().continueMission();
+    });
+
+    const failedRun = useGameStore.getState();
+    expect(failedRun.isMissionComplete).toBe(true);
+    expect(failedRun.isStabilizationTriggered).toBe(false);
+    expect(failedRun.missionBrief).not.toBeNull();
+    expect(failedRun.missionBrief!.planningScore).toBeLessThan(PASSING_MISSION_SCORE);
+    expect(failedRun.missionBrief!.status).toBe('Support Needed');
+    expect(failedRun.completedLevelIds).not.toContain(level1.id);
+    expect(isLevelUnlocked(level2.id, failedRun.completedLevelIds)).toBe(false);
+
+    // Replaying and scoring >= 700 unlocks Mission 02
+    useGameStore.getState().restartLevel();
+    for (const event of level1.events) {
+      const optimal = event.choices.find((c) => c.isOptimalHint) ?? event.choices[0];
+      useGameStore.getState().chooseOption(optimal.id);
+      useGameStore.getState().continueMission();
+    }
+
+    const passedRun = useGameStore.getState();
+    expect(passedRun.isMissionComplete).toBe(true);
+    expect(passedRun.missionBrief!.planningScore).toBeGreaterThanOrEqual(PASSING_MISSION_SCORE);
+    expect(passedRun.completedLevelIds).toContain(level1.id);
+    expect(isLevelUnlocked(level2.id, passedRun.completedLevelIds)).toBe(true);
   });
 
   it('verifies all 6 Xploration Mission Control objectives are winnable at 100% science within recommended budget', () => {

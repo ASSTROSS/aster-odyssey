@@ -15,6 +15,8 @@ import {
 } from './resourceEngine';
 import { resolveScienceFacts } from '../science/scienceFacts';
 
+export const PASSING_MISSION_SCORE = 700;
+
 export function buildMissionBrief(
   level: MissionLevel,
   finalResources: Resources,
@@ -22,13 +24,6 @@ export function buildMissionBrief(
 ): MissionBriefReport {
   const isStabilizationProtocol = hasExhaustedResource(finalResources);
   const warnings = getWarningResources(finalResources);
-
-  let status: MissionCompletionStatus = 'Mission Reviewed';
-  if (isStabilizationProtocol) {
-    status = 'Crew Stabilized';
-  } else if (warnings.length > 0) {
-    status = 'Support Needed';
-  }
 
   const resourceComparisons: ResourceComparisonRow[] = ALL_RESOURCE_KEYS.map((key) => {
     const before = level.initialResources[key];
@@ -57,13 +52,25 @@ export function buildMissionBrief(
       ?.choices.find((opt) => opt.id === c.choiceId)?.isOptimalHint
   ).length;
 
+  const totalEvents = Math.max(1, level.events.length);
+  const optimalRatio = optimalChoicesCount / totalEvents;
+
   const planningScore = Math.max(
     100,
-    Math.min(1000, Math.round(avgResourceHealth * 8 + optimalChoicesCount * 65))
+    Math.min(1000, Math.round(avgResourceHealth * 7 + optimalRatio * 350))
   );
+
+  let status: MissionCompletionStatus = 'Mission Reviewed';
+  if (isStabilizationProtocol) {
+    status = 'Crew Stabilized';
+  } else if (warnings.length > 0 || planningScore < PASSING_MISSION_SCORE) {
+    status = 'Support Needed';
+  }
 
   const headlineMessage = isStabilizationProtocol
     ? 'Our support team helped secure the base. Let’s review how we could respond earlier.'
+    : planningScore < PASSING_MISSION_SCORE
+    ? `Score ${planningScore}/1000 — you need at least ${PASSING_MISSION_SCORE}/1000 to pass and unlock the next mission. Review your choices below and try again!`
     : warnings.length > 0
     ? `Mission complete! ${warnings.map((w) => RESOURCE_LABELS[w].label).join(', ')} dipped below 30 — review the trade-offs below to strengthen your next run.`
     : level.pipClosing;

@@ -16,7 +16,7 @@ import {
   getWarningResources,
   hasExhaustedResource,
 } from './resourceEngine';
-import { buildMissionBrief } from './briefBuilder';
+import { buildMissionBrief, PASSING_MISSION_SCORE } from './briefBuilder';
 import {
   isLevelUnlocked,
   sanitizeCompletedLevelIds,
@@ -215,14 +215,14 @@ export const useGameStore = create<GameStore>()(persist<GameStore, [], [], Persi
     }
 
     const brief = buildMissionBrief(currentLevel, resources, choiceHistory);
-    const updatedCompleted = sanitizeCompletedLevelIds([
-      ...completedLevelIds,
-      currentLevel.id,
-    ]);
+    const passedThreshold = brief.planningScore >= PASSING_MISSION_SCORE;
+    const updatedCompleted = passedThreshold
+      ? sanitizeCompletedLevelIds([...completedLevelIds, currentLevel.id])
+      : completedLevelIds;
 
     set({
       isMissionComplete: true,
-      sceneStatus: 'restored',
+      sceneStatus: passedThreshold ? 'restored' : state.sceneStatus,
       missionBrief: brief,
       completedLevelIds: updatedCompleted,
     });
