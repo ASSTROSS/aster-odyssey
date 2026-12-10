@@ -181,7 +181,7 @@ try {
     return filePath
   }
   const enterLibrary = async () => {
-    await click('.hero-cta')
+    await click('.title-start, .hero-cta')
     await waitForSelector('.avatar-picker')
     await click('.avatar-picker__actions .primary-button')
     await waitForSelector('.mission-grid')
@@ -222,10 +222,10 @@ try {
   await send('Page.enable')
   await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false })
   await send('Page.navigate', { url: appUrl })
-  await waitForSelector('.hero-cta')
+  await waitForSelector('.title-start, .hero-cta')
   await evaluate(`localStorage.clear()`)
   await reloadAndWait()
-  await waitForSelector('.hero-cta')
+  await waitForSelector('.title-start, .hero-cta')
   await enterLibrary()
 
   const freshLocks = await evaluate(`[...document.querySelectorAll('.card-button')].map(button=>button.disabled)`)
@@ -326,7 +326,7 @@ try {
 
   // Browser refresh preserves Level 2 unlock.
   await reloadAndWait()
-  await waitForSelector('.hero-cta')
+  await waitForSelector('.title-start, .hero-cta')
   await enterLibrary()
   const afterRefreshLocks = await evaluate(`[...document.querySelectorAll('.card-button')].map(button=>button.disabled)`)
   assert(afterRefreshLocks[0] === false && afterRefreshLocks[1] === false && afterRefreshLocks[2] === true, 'Refresh did not preserve sequential unlocks')
@@ -344,7 +344,7 @@ try {
   // Fresh-save early exhaustion must stabilize without unlocking Level 2.
   await evaluate(`localStorage.removeItem('mars-base:game-progress:v1')`)
   await send('Page.navigate', { url: appUrl })
-  await waitForSelector('.hero-cta')
+  await waitForSelector('.title-start, .hero-cta')
   await enterLibrary()
   await evaluate(`document.querySelectorAll('.card-button')[0].click()`)
   await waitForSelector('.gameplay-page')
@@ -366,7 +366,7 @@ try {
   // Corrupt progress is rejected safely.
   await evaluate(`localStorage.setItem('mars-base:game-progress:v1','{broken-json')`)
   await send('Page.navigate', { url: appUrl })
-  await waitForSelector('.hero-cta')
+  await waitForSelector('.title-start, .hero-cta')
   await enterLibrary()
   const corruptLocks = await evaluate(`[...document.querySelectorAll('.card-button')].map(button=>button.disabled)`)
   assert(JSON.stringify(corruptLocks) === JSON.stringify([false, true, true, true]), 'Corrupt storage was not rejected safely')
@@ -376,7 +376,7 @@ try {
   for (const [width, height] of [[768, 1024], [390, 844], [360, 800]]) {
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 })
     await send('Page.navigate', { url: appUrl })
-    await waitForSelector('.hero-cta')
+    await waitForSelector('.title-start, .hero-cta')
     const overflow = await evaluate(`document.documentElement.scrollWidth > document.documentElement.clientWidth`)
     assert(!overflow, `${width}px layout has horizontal overflow`)
     viewportEvidence.push({ width, height, screenshot: await screenshot(`${width}x${height}-home`) })
