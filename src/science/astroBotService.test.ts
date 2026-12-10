@@ -2,8 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   analyzeMissionTelemetry,
   askAstroBot,
+  hasArabic,
   SPACE_QUIZ_QUESTIONS,
 } from './astroBotService'
+import { KNOWLEDGE } from '../data/knowledge'
+import { KNOWLEDGE_AR } from '../data/knowledgeAr'
 import { SCIENCE_FACTS } from './scienceFacts'
 
 afterEach(() => {
@@ -187,6 +190,47 @@ describe('AstroBot AI 2.0 Copilot upgrades', () => {
       expect(q.correctIndex).toBeGreaterThanOrEqual(0)
       expect(q.correctIndex).toBeLessThan(3)
       expect(q.sourceUrl.startsWith('https://')).toBe(true)
+    }
+  })
+
+  it('maintains a 100% 1-to-1 Arabic mirror of all 92 NASA/CSA knowledge base documents', () => {
+    expect(KNOWLEDGE_AR).toHaveLength(KNOWLEDGE.length)
+    KNOWLEDGE.forEach((enDoc, idx) => {
+      const arDoc = KNOWLEDGE_AR[idx]
+      expect(arDoc.enTitle, `Mismatch at index ${idx}`).toBe(enDoc.title)
+      expect(arDoc.url, `URL mismatch at index ${idx}`).toBe(enDoc.url)
+      expect(hasArabic(arDoc.title), `Missing Arabic title at index ${idx}`).toBe(true)
+      expect(hasArabic(arDoc.text), `Missing Arabic body at index ${idx}`).toBe(true)
+      expect(arDoc.keywords.length, `Missing keywords at index ${idx}`).toBeGreaterThanOrEqual(2)
+    })
+  })
+
+  it('answers deep specific Arabic queries from the 92-document Arabic mirror with Arabic sources and jargon', async () => {
+    useOfflineBackend()
+
+    const cases: { q: string; expected: RegExp }[] = [
+      { q: 'احكيلي عن مهمة أرتميس 2', expected: /أرتميس 2|أوريون|400,000/ },
+      { q: 'ايه هي فوهة جيزيرو على المريخ؟', expected: /جيزيرو|بحيرة|Perseverance/ },
+      { q: 'ما هي درجات التوهجات الشمسية A B C M X؟', expected: /A و B و C و M و X|عشرة أضعاف/ },
+      { q: 'يعني ايه مؤشر Kp في العواصف الجيومغناطيسية؟', expected: /Kp|NOAA|الشفق/ },
+      { q: 'هل النباتات بتكبر في تربة القمر الحقيقية؟', expected: /OSD-476|تربة قمرية|ريغوليث/ },
+      { q: 'ليه الأكل طعمه مختلف في الفضاء؟', expected: /الجيوب الأنفية|احتقان|الكاري/ },
+      { q: 'كم يوم ينمو الخس والطماطم في الفضاء؟', expected: /21 إلى 28|الخس|الطماطم/ },
+      { q: 'ايه هو مسبار BioSentinel؟', expected: /BioSentinel|153|600/ },
+      { q: 'كم دراسة في مستودع OSDR؟', expected: /577|OSDR/ },
+      { q: 'ايه هي كاميرا HiRISE على المريخ؟', expected: /HiRISE|30 سنتيمتر|MRO/ },
+      { q: 'يعني ايه احتمالية التصادم Pc في تفادي الحطام؟', expected: /Pc|10,000|CARA/ },
+    ]
+
+    for (const tc of cases) {
+      const res = await askAstroBot(tc.q)
+      expect(res.language, `Wrong lang for "${tc.q}"`).toBe('ar')
+      expect(res.answer, `Unexpected answer for "${tc.q}": ${res.answer}`).toMatch(tc.expected)
+      expect(res.sources.length, `No sources for "${tc.q}"`).toBeGreaterThan(0)
+      expect(hasArabic(res.sources[0].title), `Source title not Arabic for "${tc.q}": ${res.sources[0].title}`).toBe(true)
+      for (const j of res.jargon) {
+        expect(hasArabic(j), `Jargon not Arabic for "${tc.q}": ${j}`).toBe(true)
+      }
     }
   })
 })
