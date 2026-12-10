@@ -7,6 +7,7 @@ interface DebriefScoreProps {
   finalResources: Resources
   decisionCount: number
   isStabilization: boolean
+  passPillText?: string
 }
 
 const GRADE_THRESHOLDS: { min: number; label: string; note: string }[] = [
@@ -20,9 +21,20 @@ function gradeFor(score: number) {
   return GRADE_THRESHOLDS.find((g) => score >= g.min) ?? GRADE_THRESHOLDS[GRADE_THRESHOLDS.length - 1]
 }
 
-export function DebriefScore({ score, finalResources, decisionCount, isStabilization }: DebriefScoreProps) {
+export function DebriefScore({
+  score,
+  finalResources,
+  decisionCount,
+  isStabilization,
+  passPillText,
+}: DebriefScoreProps) {
   const grade = gradeFor(score)
   const passed = !isStabilization && score >= PASSING_MISSION_SCORE
+  const pillLabel =
+    passPillText ??
+    (passed
+      ? `PASSED (≥ ${PASSING_MISSION_SCORE}) · NEXT MISSION UNLOCKED`
+      : `LOCKED · NEED ${PASSING_MISSION_SCORE}+ TO UNLOCK NEXT MISSION`)
   const average = Math.round(
     ALL_RESOURCE_KEYS.reduce((acc, key) => acc + finalResources[key], 0) /
       ALL_RESOURCE_KEYS.length,
@@ -37,9 +49,7 @@ export function DebriefScore({ score, finalResources, decisionCount, isStabiliza
         <span className="debrief-score__value">{score}</span>
         <span className="debrief-score__denominator">/ 1000</span>
         <span className={`debrief-pass-pill ${passed ? 'debrief-pass-pill--pass' : 'debrief-pass-pill--fail'}`}>
-          {passed
-            ? `PASSED (≥ ${PASSING_MISSION_SCORE}) · NEXT MISSION UNLOCKED`
-            : `LOCKED · NEED ${PASSING_MISSION_SCORE}+ TO UNLOCK NEXT MISSION`}
+          {pillLabel}
         </span>
         <strong>{grade.label}</strong>
         <p>

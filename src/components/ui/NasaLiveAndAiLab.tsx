@@ -15,6 +15,11 @@ import { StemCertificateModal } from './StemCertificateModal'
 interface LiveBriefingPayload {
   mode: 'live-nasa' | 'verified-snapshot'
   updatedAt: string
+  sourceStatus?: {
+    apod: 'live' | 'fallback'
+    donki: 'live' | 'fallback'
+    neows: 'live' | 'fallback'
+  }
   apod: {
     title: string
     date: string
@@ -40,7 +45,12 @@ interface LiveBriefingPayload {
 
 const DEFAULT_BRIEFING: LiveBriefingPayload = {
   mode: 'verified-snapshot',
-  updatedAt: 'NASA Open Data',
+  updatedAt: new Date().toISOString(),
+  sourceStatus: {
+    apod: 'fallback',
+    donki: 'fallback',
+    neows: 'fallback',
+  },
   apod: {
     title: 'Perseverance & Jezero Crater Ancient River Delta',
     date: 'NASA Archive',
@@ -71,6 +81,25 @@ interface NasaLiveAndAiLabProps {
   completedCount: number
   totalCampaign: number
   onLaunchAiMission: (level: MissionLevel) => void
+}
+
+function formatFreshnessTimestamp(raw: string | undefined, lang: BotLanguage): string {
+  const cleaned = typeof raw === 'string' ? raw.trim() : ''
+  if (cleaned) {
+    const parsed = Date.parse(cleaned)
+    if (!Number.isNaN(parsed)) {
+      try {
+        return new Date(parsed).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US', {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        })
+      } catch {
+        return cleaned
+      }
+    }
+    return cleaned
+  }
+  return lang === 'ar' ? 'لقطة مرجعية موثّقة من ناسا' : 'Verified NASA Snapshot'
 }
 
 export function NasaLiveAndAiLab({
@@ -181,18 +210,14 @@ export function NasaLiveAndAiLab({
                 : '🟡 FALLBACK · Verified NASA Snapshot'}
           </span>
           <span>
-            {lang === 'ar' ? 'المصادر: APOD · CCMC DONKI · JPL NeoWs' : 'Sources: APOD · CCMC DONKI · JPL NeoWs'}
+            {lang === 'ar' ? 'المصادر: ' : 'Sources: '}
+            <strong>APOD</strong> ({briefing.sourceStatus?.apod === 'live' ? 'Live' : 'Snapshot'}) ·{' '}
+            <strong>DONKI</strong> ({briefing.sourceStatus?.donki === 'live' ? 'Live' : 'Snapshot'}) ·{' '}
+            <strong>NeoWs</strong> ({briefing.sourceStatus?.neows === 'live' ? 'Live' : 'Snapshot'})
           </span>
           <span>
             {lang === 'ar' ? 'آخر تحديث: ' : 'Last updated: '}
-            <strong>
-              {Number.isNaN(Date.parse(briefing.updatedAt))
-                ? briefing.updatedAt
-                : new Date(briefing.updatedAt).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US', {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  })}
-            </strong>
+            <strong>{formatFreshnessTimestamp(briefing.updatedAt, lang)}</strong>
           </span>
         </div>
       </section>
