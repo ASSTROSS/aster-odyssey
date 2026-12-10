@@ -43,6 +43,14 @@ describe('AstroBot evidence routing', () => {
     expect(response.unlockedBadgeId).toBe('life-support')
     expect(response.answer).toMatch(/ECLSS|life-support/i)
     expect(response.sources[0]?.url).toContain('environmental-control-and-life-support')
+
+    // Regression: natural Mars habitat water recycler question must answer ECLSS directly (never hijack to Space Station plants)
+    const waterRecycler = await askAstroBot('What does the Mars habitat water recycler do?')
+    expect(waterRecycler.didYouMean).toBeUndefined()
+    expect(waterRecycler.unlockedBadgeId).toBe('life-support')
+    expect(waterRecycler.answer).toMatch(/ECLSS|water recycler|wastewater/i)
+    expect(waterRecycler.answer).not.toMatch(/growing plants/i)
+    expect(waterRecycler.sources[0]?.url).toContain('environmental-control-and-life-support')
   })
 
   it('gives Xploration mission context grounded Mars relay guidance offline', async () => {
@@ -342,6 +350,27 @@ describe('AstroBot AI 2.0 Copilot upgrades', () => {
     const relRes = await askAstroBot('ما هي نظرية النسبية؟')
     expect(relRes.backend).toBe('connected-service')
     expect(relRes.answer).toMatch(/أينشتاين|النسبية/)
+
+    // Must NOT hijack a well-spelled "habitat" query onto an unrelated plant-habitat doc via fuzzy matching
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        answer: 'Quantum thrusters are a speculative propulsion concept; NASA currently relies on chemical and solar-electric Hall thrusters.',
+        sources: [
+          {
+            title: 'NASA Solar Electric Propulsion',
+            dataset: 'NASA Science',
+            url: 'https://www.nasa.gov/tdm/solar-electric-propulsion/',
+          },
+        ],
+        jargon: ['HALL THRUSTER: Ion propulsion engine using electric and magnetic fields.'],
+        followUps: ['How do ion thrusters work?'],
+      }),
+    })
+    const habitatCustom = await askAstroBot('How do Mars habitat quantum thrusters work?')
+    expect(habitatCustom.didYouMean).toBeUndefined()
+    expect(habitatCustom.backend).toBe('connected-service')
+    expect(habitatCustom.answer).toMatch(/thrusters/i)
   })
 
   it('uses conversation history for follow-ups ("اشرحلي اكتر") and avoids repeating the same fallback or answer', async () => {

@@ -856,8 +856,24 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
     },
   },
   {
-    keywords: ['life support', 'eclss', 'oxygen generation', 'water recycling', 'air recycling', 'moxie', 'oxygen', 'water'],
-    arabicKeywords: ['دعم الحياه', 'اكسجين', 'الاكسجين', 'مياه', 'المياه', 'تدوير المياه', 'موكسي'],
+    keywords: [
+      'life support',
+      'eclss',
+      'oxygen generation',
+      'water recycling',
+      'water recycler',
+      'water recovery',
+      'recycle water',
+      'habitat water',
+      'wastewater',
+      'greywater',
+      'recycler',
+      'air recycling',
+      'moxie',
+      'oxygen',
+      'water',
+    ],
+    arabicKeywords: ['دعم الحياه', 'اكسجين', 'الاكسجين', 'مياه', 'المياه', 'تدوير المياه', 'اعاده تدوير المياه', 'مكرر المياه', 'موكسي'],
     badgeId: 'life-support',
     title: 'Environmental Control and Life Support Systems',
     arabicTitle: 'أنظمة التحكم البيئي ودعم الحياة (ECLSS) وتجربة MOXIE',
@@ -866,7 +882,7 @@ export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
       ar: 'كيف تصنع ناسا الأكسجين وتعيد تدوير المياه على المريخ؟',
     },
     answer:
-      'Spacecraft life-support systems manage breathable air and clean water. NASA’s ECLSS includes air revitalization, oxygen generation, and water recovery equipment. On the International Space Station, the water system treats wastewater to strict purity standards so it can be reused, reducing the amount launched from Earth.',
+      'Spacecraft and Mars habitat life-support systems manage breathable air and clean water. NASA’s ECLSS includes air revitalization, oxygen generation, and a closed-loop water recycler (Water Recovery System). On the International Space Station, the water recycler treats wastewater, humidity condensate, and greywater to strict drinking-water purity standards (recovering ~98% of water), drastically reducing resupply mass launched from Earth.',
     arabicAnswer:
       'أنظمة دعم الحياة (ECLSS) مسؤولة عن توفير هواء نقي ومياه شرب متجددة داخل القواعد الفضائية. تعيد محطة الفضاء الدولية تدوير نحو 98% من المياه، بينما أثبتت تجربة MOXIE على روفر Perseverance إمكانية تحويل ثاني أكسيد الكربون (95% من غلاف المريخ) إلى أكسجين نقي للتنفس!',
     source: 'NASA Environmental Control and Life Support Systems',
@@ -1607,9 +1623,10 @@ interface TypoCandidate {
 
 const FUZZY_GENERIC_TOKENS = new Set([
   'space', 'nasa', 'mission', 'missions', 'system', 'systems', 'data', 'life', 'weather', 'earth',
-  'mars', 'planet', 'moon',
+  'mars', 'planet', 'moon', 'habitat', 'station', 'colony', 'surface', 'science', 'research',
+  'explorer', 'control', 'living', 'working', 'growing', 'advanced', 'astronaut', 'astronauts',
   'فضاء', 'ناسا', 'مهمه', 'مهمات', 'نظام', 'انظمه', 'بيانات', 'حياه', 'طقس', 'ارض', 'مسبار',
-  'مريخ', 'كوكب', 'قمر',
+  'مريخ', 'كوكب', 'قمر', 'قاعده', 'محطه', 'مستعمره', 'سطح', 'علوم', 'ابحاث',
 ])
 
 function formatDocQuestion(enDoc: KnowledgeDoc, arDoc: KnowledgeDocAr | undefined, lang: BotLanguage): string {
@@ -1668,21 +1685,62 @@ function predictCorrectedIntents(query: string, language: BotLanguage): TypoCand
     })
 
   if (queryTokens.length === 0) return []
-  if (queryTokens.every((t) => FUZZY_GENERIC_TOKENS.has(t))) return []
+  const specificQueryTokens = queryTokens.filter(
+    (t) => !FUZZY_GENERIC_TOKENS.has(t) && !GENERAL_COVERAGE_IGNORE.has(t),
+  )
+  if (specificQueryTokens.length === 0) return []
+
+  const countQueryTokenCoverage = (candidatePhrases: string[]): { covered: number; hasActualTypo: boolean } => {
+    const candidateTokens = Array.from(
+      new Set(
+        candidatePhrases.flatMap((p) =>
+          normalizeForMatching(p)
+            .split(/\s+/)
+            .filter(Boolean)
+            .map((t) => (hasArabic(t) ? stemArabicToken(t) : t))
+            .filter((t) => (hasArabic(t) ? t.length >= 2 && !ARABIC_STOP_WORDS.has(t) : t.length >= 3 && !ENGLISH_STOP_WORDS.has(t))),
+        ),
+      ),
+    )
+
+    let covered = 0
+    let hasActualTypo = false
+    for (const qt of specificQueryTokens) {
+      let bestSim = 0
+      for (const ct of candidateTokens) {
+        const sim = fuzzyTokenSimilarity(qt, ct)
+        if (sim > bestSim) bestSim = sim
+      }
+      if (bestSim >= 0.72) {
+        covered += 1
+        if (bestSim < 0.99) hasActualTypo = true
+      }
+    }
+    return { covered, hasActualTypo }
+  }
+
+  const passesCoverageGuard = (cov: { covered: number; hasActualTypo: boolean }): boolean => {
+    const queryCoverage = cov.covered / specificQueryTokens.length
+    if (cov.hasActualTypo) {
+      return cov.covered >= 1 && queryCoverage >= 0.32
+    }
+    return queryCoverage >= 0.75
+  }
 
   const candidates: TypoCandidate[] = []
 
   // 1. Check Game Help typos (e.g., "ازي العب اللعبه", "حيف العب")
   const gameHelpPhrases = [
     'how to play', 'game controls', 'aster odyssey', 'aster base',
-    'اللعبه', 'التحكم', 'شرح اللعبه', 'التحكم في اللعبه',
+    'اللعبه', 'العب', 'ازاي العب', 'التحكم', 'شرح اللعبه', 'التحكم في اللعبه',
   ]
   let bestHelp = 0
   for (const p of gameHelpPhrases) {
     const s = bestPhraseFuzzySimilarity(queryTokens, p)
     if (s > bestHelp) bestHelp = s
   }
-  if (bestHelp >= 0.74) {
+  const helpCov = countQueryTokenCoverage(gameHelpPhrases)
+  if (bestHelp >= 0.74 && passesCoverageGuard(helpCov)) {
     candidates.push({
       score: bestHelp,
       specificity: 2,
@@ -1707,6 +1765,10 @@ function predictCorrectedIntents(query: string, language: BotLanguage): TypoCand
       }
     }
     if (bestSim >= (language === 'ar' ? 0.65 : 0.74)) {
+      const cov = countQueryTokenCoverage([entry.title, entry.arabicTitle ?? '', ...allKw])
+      if (!passesCoverageGuard(cov)) {
+        continue
+      }
       const q = entry.suggestedQuestion
         ? entry.suggestedQuestion[language]
         : language === 'ar' && entry.arabicTitle
@@ -1743,6 +1805,10 @@ function predictCorrectedIntents(query: string, language: BotLanguage): TypoCand
       }
     }
     if (bestSim >= (language === 'ar' ? 0.66 : 0.75)) {
+      const cov = countQueryTokenCoverage(phrases)
+      if (!passesCoverageGuard(cov)) {
+        return
+      }
       candidates.push({
         score: Math.min(1.15, bestSim + Math.min(hits - 1, 2) * 0.04),
         specificity: hits + 1,
@@ -2150,6 +2216,11 @@ function textCoversSpecificQuery(corpusText: string, question: string): boolean 
       }
     } else if (corpusEn.includes(qt)) {
       covered += 1
+    } else if (qt.length >= 5) {
+      const enStem = qt.replace(/(?:ing|ers|er|ed|es|s)$/, '')
+      if (enStem.length >= 4 && corpusEn.includes(enStem)) {
+        covered += 1
+      }
     }
   }
 
@@ -2179,7 +2250,7 @@ function generalEntryCoversSpecificQuery(
  * Ask AstroBot AI 2.0 with seamless hybrid intelligence:
  * 1. Instant bilingual NASA/CSA 92-document KB with sentence-level synthesis, conversation memory & anti-repetition.
  * 2. Smart typo prediction ("Did you mean...?") for misspelled Arabic & English space queries.
- * 3. Live Open-Knowledge Escalation via /api/v1/ask-astro-bot (Gemini 2.5 Flash or Zero-Key Bilingual Wikipedia + NASA Library)
+ * 3. Live Open-Knowledge Escalation via /api/v1/ask-astro-bot (Gemini cascade: gemini-3.5-flash-lite → gemini-3-flash-preview → gemini-2.5-flash, plus Zero-Key Bilingual Wikipedia + NASA Library)
  *    for ANY question outside the local KB — never repeating canned fallbacks!
  * 4. Offline relaxed semantic KB synthesis + dynamic non-repeating KB topic navigator.
  */
@@ -2737,7 +2808,7 @@ export async function askAstroBot(
   }
 
   // 5. LIVE OPEN-KNOWLEDGE ESCALATION: For ANY question outside our local 92-doc NASA/CSA library,
-  // query /api/v1/ask-astro-bot (Gemini 2.5 Flash or Zero-Key Bilingual Wikipedia + NASA Science Library)
+  // query /api/v1/ask-astro-bot (Gemini cascade: gemini-3.5-flash-lite → gemini-3-flash-preview → gemini-2.5-flash, or Zero-Key Bilingual Wikipedia + NASA Science Library)
   // so AstroBot genuinely answers unfamiliar questions instead of repeating canned fallbacks!
   const connectedAnswer = await queryConnectedAiBackend(question, missionContext, detectedLang, options)
   if (connectedAnswer) {
