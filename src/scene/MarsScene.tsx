@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import { OrthographicCamera } from "@react-three/drei";
+import { ACESFilmicToneMapping } from "three";
 import type { HotspotId, LevelId, SceneStatus } from "../game/types";
 import MarsBase from "./MarsBase";
 import MarsEnvironment from "./MarsEnvironment";
@@ -193,9 +194,14 @@ export default function MarsScene({
         }
       >
         <Canvas
-          shadows
-          dpr={[1, 1.75]}
-          gl={{ antialias: true, powerPreference: "high-performance" }}
+          shadows="percentage"
+          dpr={[1, 2]}
+          gl={{
+            antialias: true,
+            powerPreference: "high-performance",
+            toneMapping: ACESFilmicToneMapping,
+            toneMappingExposure: 1.12,
+          }}
           style={{ position: "absolute", inset: 0 }}
         >
           <OrthographicCamera

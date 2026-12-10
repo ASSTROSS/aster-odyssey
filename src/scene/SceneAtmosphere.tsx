@@ -43,13 +43,14 @@ export default function SceneAtmosphere({ status, reducedMotion }: SceneAtmosphe
   const ambientRef = useRef<AmbientLight>(null);
   const sunRef = useRef<DirectionalLight>(null);
 
-  // Gradient sky dome — horizon matches the fog colour, zenith a deepened variant.
+  // Rich multi-stop Martian sky dome — warm glowing horizon fading into dusty rose and deep twilight zenith.
   const domeMaterial = useMemo(() => {
     const sky = new Color(initial.sky);
     return new ShaderMaterial({
       uniforms: {
-        top: { value: sky.clone().multiplyScalar(0.55) },
-        bottom: { value: sky.clone() },
+        top: { value: sky.clone().multiplyScalar(0.36) },
+        mid: { value: sky.clone().multiplyScalar(0.76) },
+        bottom: { value: sky.clone().multiplyScalar(1.06) },
       },
       side: BackSide,
       depthWrite: false,
@@ -63,12 +64,19 @@ export default function SceneAtmosphere({ status, reducedMotion }: SceneAtmosphe
       `,
       fragmentShader: /* glsl */ `
         uniform vec3 top;
+        uniform vec3 mid;
         uniform vec3 bottom;
         varying vec3 vWorldPos;
         void main() {
-          float h = clamp(normalize(vWorldPos).y * 0.5 + 0.5, 0.0, 1.0);
-          float t = pow(h, 0.9);
-          gl_FragColor = vec4(mix(bottom, top, t), 1.0);
+          vec3 dir = normalize(vWorldPos);
+          float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
+          vec3 col = mix(bottom, mid, smoothstep(0.35, 0.65, h));
+          col = mix(col, top, smoothstep(0.62, 0.96, h));
+          // Soft Martian sun atmospheric glow toward the sun direction
+          vec3 sunDir = normalize(vec3(14.0, 22.0, 10.0));
+          float sunGlow = pow(max(dot(dir, sunDir), 0.0), 12.0) * 0.22;
+          col += vec3(1.0, 0.82, 0.62) * sunGlow;
+          gl_FragColor = vec4(col, 1.0);
         }
       `,
     });
@@ -97,15 +105,18 @@ export default function SceneAtmosphere({ status, reducedMotion }: SceneAtmosphe
     }
     const dome = domeMaterial.uniforms;
     dome.bottom.value.lerp(colors.sky, k);
-    dome.top.value.copy(colors.sky).multiplyScalar(0.55);
+    dome.mid.value.copy(dome.bottom.value).multiplyScalar(0.76);
+    dome.top.value.copy(dome.bottom.value).multiplyScalar(0.36);
   });
 
   return (
     <>
       <color ref={backgroundRef} attach="background" args={[initial.sky]} />
       <fog ref={fogRef} attach="fog" args={[initial.sky, initial.fogNear, initial.fogFar]} />
-      <ambientLight ref={ambientRef} color={initial.ambientColor} intensity={initial.ambientIntensity} />
-      <hemisphereLight args={['#ffe9d6', '#7a3a24', 0.35]} />
+      <ambientLight ref={ambientRef} color={initial.ambientColor} intensity={initial.ambientIntensity * 0.82} />
+      <hemisphereLight args={['#fff0dc', '#7d341c', 0.5]} />
+      {/* Cool planetary rim light opposite the sun so metallic suits, visors & domes gleam */}
+      <directionalLight position={[-16, 12, -14]} color="#8fd3ff" intensity={0.55} />
       <directionalLight
         ref={sunRef}
         position={[14, 22, 10]}
@@ -137,8 +148,9 @@ export default function SceneAtmosphere({ status, reducedMotion }: SceneAtmosphe
 const DUST_COUNT = 700;
 const DUST_HALF_EXTENT = 24;
 const DUST_HEIGHT = 6;
-const DUST_OPACITY = 0.75;
-const WIND_SPEED = 2.2;
+const DUST_OPACITY = 0.82;
+const CALM_MOTE_OPACITY = 0.22;
+const WIND_SPEED = 2.4;
 
 function buildDustPositions(): Float32Array {
   const random = createRandom(4242);
@@ -162,7 +174,7 @@ function DustParticles({ active, reducedMotion }: { active: boolean; reducedMoti
     const material = materialRef.current;
     const points = pointsRef.current;
     if (!material || !points) return;
-    const targetOpacity = active ? DUST_OPACITY : 0;
+    const targetOpacity = active ? DUST_OPACITY : CALM_MOTE_OPACITY;
     material.opacity += (targetOpacity - material.opacity) * (reducedMotion ? 1 : dampFactor(2.5, delta));
     points.visible = material.opacity > 0.01;
     if (!points.visible || reducedMotion) return;
@@ -172,9 +184,10 @@ function DustParticles({ active, reducedMotion }: { active: boolean; reducedMoti
     const array = attribute.array as Float32Array;
     const dt = Math.min(delta, 0.1);
     const t = state.clock.elapsedTime;
+    const speed = active ? WIND_SPEED : WIND_SPEED * 0.25;
     for (let i = 0; i < DUST_COUNT; i += 1) {
       const ix = i * 3;
-      let x = array[ix] + WIND_SPEED * dt * (0.7 + (i % 5) * 0.12);
+      let x = array[ix] + speed * dt * (0.7 + (i % 5) * 0.12);
       if (x > DUST_HALF_EXTENT) x -= DUST_HALF_EXTENT * 2;
       array[ix] = x;
       array[ix + 1] += Math.sin(t * 1.3 + i) * 0.15 * dt;

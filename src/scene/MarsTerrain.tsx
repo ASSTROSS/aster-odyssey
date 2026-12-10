@@ -3,15 +3,15 @@ import { BufferAttribute, Color, PlaneGeometry } from 'three';
 import { MAP_HALF_SIZE, ROCKS } from './sceneConfig';
 
 const TERRAIN_SIZE = 96;
-const TERRAIN_SEGMENTS = 96;
+const TERRAIN_SEGMENTS = 128;
 /** Ground stays flat inside this square half-size so the playable area is level. */
 const FLAT_HALF_SIZE = MAP_HALF_SIZE + 3;
 
-const GROUND_DARK = new Color('#8f4429');
-const GROUND_BASE = new Color('#a85237');
-const GROUND_LIGHT = new Color('#c4724a');
-const ROCK_DARK = new Color('#6e3422');
-const ROCK_LIGHT = new Color('#9b5338');
+const GROUND_DARK = new Color('#7a351e');
+const GROUND_BASE = new Color('#b35737');
+const GROUND_LIGHT = new Color('#d68254');
+const ROCK_DARK = new Color('#582618');
+const ROCK_LIGHT = new Color('#964d32');
 
 function terrainNoise(x: number, z: number): number {
   return (
@@ -97,17 +97,17 @@ export default function MarsTerrain() {
   return (
     <group>
       <mesh geometry={geometry}>
-        <meshStandardMaterial vertexColors flatShading roughness={1} metalness={0} />
+        <meshStandardMaterial vertexColors roughness={0.94} metalness={0.04} />
       </mesh>
       {ROCKS.map((rock, index) => (
         <mesh
           key={index}
-          position={[rock.x, rock.scale * 0.35, rock.z]}
+          position={[rock.x, rock.scale * 0.34, rock.z]}
           rotation={rock.rotation}
-          scale={[rock.scale, rock.scale * 0.75, rock.scale]}
+          scale={[rock.scale, rock.scale * 0.72, rock.scale]}
         >
-          <dodecahedronGeometry args={[1, 0]} />
-          <meshStandardMaterial color={rockColors[index]} flatShading roughness={1} />
+          <icosahedronGeometry args={[1, 1]} />
+          <meshStandardMaterial color={rockColors[index]} roughness={0.9} metalness={0.06} />
         </mesh>
       ))}
     </group>

@@ -16,7 +16,7 @@ const CYAN = '#38e1ff';
 type MaterialProps = ThreeElements['meshStandardMaterial'];
 
 function Mat(props: MaterialProps) {
-  return <meshStandardMaterial flatShading roughness={0.75} metalness={0.05} {...props} />;
+  return <meshStandardMaterial roughness={0.44} metalness={0.18} {...props} />;
 }
 
 // ---------------------------------------------------------------------------
