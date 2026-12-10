@@ -11,6 +11,7 @@ import {
   generateAiCrisisMission,
   generateFlightDirectorDebrief,
   pickAdaptiveQuizIndex,
+  previewAiCrisisMission,
   type MasteryMap,
 } from './aiCommandEngine'
 
@@ -95,8 +96,14 @@ describe('Championship AI Command Engine', () => {
       generateAiCrisisMission({ destination: 'mars-canyon', hazard: 'dust-blackout', difficulty: 'Capstone' }),
     ]
 
+    const seenEventTitles = new Set<string>()
     for (const mission of scenarios) {
       expect(mission.events).toHaveLength(3)
+      // Verify every hazard blueprint produces unique, non-repetitive phases
+      for (const ev of mission.events) {
+        expect(seenEventTitles.has(ev.title), `Duplicate phase title: ${ev.title}`).toBe(false)
+        seenEventTitles.add(ev.title)
+      }
       // Simulate optimal path
       let optRes = { ...mission.initialResources }
       mission.events.forEach((ev) => {
@@ -117,6 +124,14 @@ describe('Championship AI Command Engine', () => {
       const weakScore = Math.max(100, Math.round(weakAvg * 7))
       expect(weakScore, `AI mission ${mission.id} weak score should be below 700`).toBeLessThan(PASSING_MISSION_SCORE)
     }
+
+    const preview = previewAiCrisisMission({
+      destination: 'lunar-south-pole',
+      hazard: 'orbital-debris',
+      difficulty: 'Capstone',
+    })
+    expect(preview.nasaDatasets.length).toBeGreaterThanOrEqual(3)
+    expect(preview.phaseHeadlines).toHaveLength(3)
   })
 
   it('picks adaptive quiz questions targeting the student’s weakest STEM domain', () => {

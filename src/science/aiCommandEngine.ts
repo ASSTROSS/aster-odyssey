@@ -2,7 +2,6 @@ import { applyEffects, ALL_RESOURCE_KEYS, hasExhaustedResource } from '../game/r
 import { buildMissionBrief, PASSING_MISSION_SCORE } from '../game/briefBuilder'
 import type {
   ChoiceRecord,
-  HotspotId,
   MissionEvent as EngineEvent,
   MissionLevel as EngineLevel,
   ResourceKey,
@@ -594,218 +593,609 @@ export interface AiMissionParams {
   difficulty: AiMissionDifficulty
 }
 
+export interface AiMissionBlueprintPreview {
+  missionTitle: string
+  destinationName: string
+  environmentTag: string
+  nasaDatasets: string[]
+  phaseHeadlines: [string, string, string]
+  passingScore: number
+}
+
+interface DestinationPhysics {
+  name: string
+  shortEnv: string
+  envBrief: string
+  resourceMod: Partial<Record<ResourceKey, number>>
+}
+
+const DESTINATION_PHYSICS: Record<AiMissionDestination, DestinationPhysics> = {
+  'mars-canyon': {
+    name: 'Valles Marineris Outpost (Mars)',
+    shortEnv: '0.38G · 95% CO₂ · 43% Solar · 12m Light Delay',
+    envBrief:
+      'Deep inside Valles Marineris canyon on Mars (0.38G gravity, thin CO₂ air, 43% Earth sunlight, and 4–20 min radio delay to Earth).',
+    resourceMod: { energy: -2, radiationProtection: -2 },
+  },
+  'lunar-south-pole': {
+    name: 'Shackleton Crater Rim Base (Moon)',
+    shortEnv: '0.16G · Vacuum · -200°C PSR · 1.3s Delay',
+    envBrief:
+      'Perched on the sunlit rim of Shackleton Crater near the Lunar South Pole (-200°C Permanently Shadowed Regions, abrasive lunar regolith, zero atmosphere).',
+    resourceMod: { temperature: -3, water: +2, radiationProtection: -3 },
+  },
+  'earth-orbit': {
+    name: 'LEO Orbital Research Station (400 km)',
+    shortEnv: 'Microgravity · 28,000 km/h · 16 Orbits/Day',
+    envBrief:
+      'Orbiting 400 km above Earth at 7.8 km/s (microgravity, 45-minute eclipse cycles, South Atlantic Anomaly radiation passes, and tracked orbital debris).',
+    resourceMod: { oxygen: -2, energy: +3, food: -2 },
+  },
+}
+
+interface HazardBlueprint {
+  title: string
+  sceneStatus: SceneStatus
+  facts: string[]
+  datasets: string[]
+  buildEvents: (id: string, dest: DestinationPhysics) => EngineEvent[]
+}
+
+const HAZARD_BLUEPRINTS: Record<AiMissionHazard, HazardBlueprint> = {
+  'solar-storm': {
+    title: 'X4.2 Solar Flare & Proton Surge',
+    sceneStatus: 'radiation_alert',
+    facts: ['NASA-RADIATION', 'NASA-THERMAL', 'NASA-ECLSS'],
+    datasets: ['NASA DONKI (FLR/SEP)', 'Curiosity RAD / RadLab', 'GOES X-Ray'],
+    buildEvents: (id, dest) => [
+      {
+        id: `${id}-e1`,
+        title: 'GOES X4.2 Flare — Incoming SEP Particle Front',
+        prompt: `NASA DONKI flags an X4.2 solar flare and fast Solar Energetic Particles arriving at ${dest.name} within 22 minutes. How do you shield the crew first?`,
+        pipIntro: `Radiation alert at ${dest.name}! Hydrogen-rich water walls and inner storm shelters block high-energy protons with far less power draw than active coils.`,
+        sceneStatus: 'radiation_alert',
+        highlightModule: 'habitat',
+        openingEffects: { radiationProtection: -16, energy: -5 },
+        choices: [
+          {
+            id: `${id}-e1-c1`,
+            label: 'Seal crew inside water-lined storm shelter & lower cabin load',
+            preview: '+18 Radiation, -4 Energy, -2 Food',
+            effects: { radiationProtection: 18, energy: -4, food: -2 },
+            consequence:
+              'Water-jacketed shelter walls attenuated incoming SEP protons by 74% while preserving main battery reserves for the storm peak.',
+            scienceFactIds: ['NASA-RADIATION'],
+            isOptimalHint: true,
+          },
+          {
+            id: `${id}-e1-c2`,
+            label: 'Energize active electromagnetic roof deflectors at max wattage',
+            preview: '+14 Radiation, -18 Energy, -6 Thermal',
+            effects: { radiationProtection: 14, energy: -18, temperature: -6 },
+            consequence:
+              'Active shielding held radiation down, but massive current spikes drained main batteries and tripped thermal heaters.',
+            scienceFactIds: ['NASA-RADIATION'],
+          },
+          {
+            id: `${id}-e1-c3`,
+            label: 'Delay shelter lockdown to finish exterior science collection',
+            preview: '-12 Radiation, -6 Oxygen, +3 Energy',
+            effects: { radiationProtection: -12, oxygen: -6, energy: 3 },
+            consequence:
+              'Fast-arriving solar protons spiked crew dosimeters into the warning band before airlocks sealed.',
+            scienceFactIds: ['NASA-RADIATION'],
+          },
+        ],
+      },
+      {
+        id: `${id}-e2`,
+        title: 'Single-Event Avionics Upset & Radio Blackout',
+        prompt: `Charged solar particles trigger bit-flips in the comms controller at ${dest.name}, causing telemetry noise and thermal sensor drift. What is your engineering response?`,
+        pipIntro: `Space radiation causes Single-Event Upsets (SEUs) in non-hardened electronics. Store-and-forward mode protects power and data integrity!`,
+        sceneStatus: 'radiation_alert',
+        highlightModule: 'communications',
+        openingEffects: { energy: -6, temperature: -6 },
+        choices: [
+          {
+            id: `${id}-e2-c1`,
+            label: 'Switch to Rad-Hard safe bus & buffer telemetry until storm passes',
+            preview: '+9 Energy, +9 Thermal, +6 Radiation',
+            effects: { energy: 9, temperature: 9, radiationProtection: 6 },
+            consequence:
+              'Triple-redundant Rad-Hard avionics cleared memory bit-flips cleanly and held thermal loops rock-steady during the RF blackout.',
+            scienceFactIds: ['NASA-THERMAL', 'NASA-RADIATION'],
+            isOptimalHint: true,
+          },
+          {
+            id: `${id}-e2-c2`,
+            label: 'Boost transmitter amplifier to 200% to punch through solar noise',
+            preview: '-16 Energy, -8 Thermal, -4 Water',
+            effects: { energy: -16, temperature: -8, water: -4 },
+            consequence:
+              'High-wattage RF transmission overheated the power amplifier and failed to beat the ionospheric noise floor.',
+            scienceFactIds: ['NASA-THERMAL'],
+          },
+          {
+            id: `${id}-e2-c3`,
+            label: 'Hard-reboot the entire habitat power grid during peak flux',
+            preview: '-10 Oxygen, -10 Thermal, -6 Water',
+            effects: { oxygen: -10, temperature: -10, water: -6 },
+            consequence:
+              'Cold-restarting life support mid-storm paused CO₂ scrubbers and dropped cabin warmth rapidly.',
+            scienceFactIds: ['NASA-ECLSS'],
+          },
+        ],
+      },
+      {
+        id: `${id}-e3`,
+        title: 'Post-Storm RadLab Audit & Grid Re-Synchronization',
+        prompt: `Proton flux is subsiding across ${dest.name}. How do you bring science modules back online and report crew dosimetry to Earth?`,
+        pipIntro: `Verify RadLab dose rates and stagger power restoration so batteries recharge cleanly above safety margins.`,
+        sceneStatus: 'restored',
+        highlightModule: 'solar',
+        choices: [
+          {
+            id: `${id}-e3-c1`,
+            label: 'Run RadLab dosimetry check & stagger solar array re-engagement',
+            preview: '+8 Energy, +8 Radiation, +6 Oxygen, +4 Water',
+            effects: { energy: 8, radiationProtection: 8, oxygen: 6, water: 4 },
+            consequence:
+              'Staged re-synchronization avoided bus brownouts, confirmed safe RadLab readings, and restored full colony operations!',
+            scienceFactIds: ['NASA-RADIATION', 'NASA-ECLSS'],
+            isOptimalHint: true,
+          },
+          {
+            id: `${id}-e3-c2`,
+            label: 'Re-engage all labs, heaters, and pumps simultaneously',
+            preview: '-14 Energy, -6 Thermal',
+            effects: { energy: -14, temperature: -6 },
+            consequence:
+              'Simultaneous inrush current tripped breaker relays and drained reserve battery packs.',
+            scienceFactIds: ['NASA-ECLSS'],
+          },
+          {
+            id: `${id}-e3-c3`,
+            label: 'Keep crew sealed in storm shelter for an extra 24 hours',
+            preview: '-10 Food, -10 Oxygen, -6 Water',
+            effects: { food: -10, oxygen: -10, water: -6 },
+            consequence:
+              'Unnecessary extended lockdown consumed extra shelter air and rations after the skies were already clear.',
+            scienceFactIds: ['NASA-ECLSS'],
+          },
+        ],
+      },
+    ],
+  },
+
+  'life-support-leak': {
+    title: 'ECLSS Pressure Drop & Water Loop Cascade',
+    sceneStatus: 'oxygen_alert',
+    facts: ['NASA-ECLSS', 'NASA-OXYGEN', 'NASA-PLANTS'],
+    datasets: ['NASA ISS ECLSS', 'Perseverance MOXIE', 'OSDR EDA Cabin CO₂'],
+    buildEvents: (id, dest) => [
+      {
+        id: `${id}-e1`,
+        title: 'Bulkhead Micro-Leak & Cabin CO₂ Spike (3,900 ppm)',
+        prompt: `Pressure transducers at ${dest.name} detect a steady cabin air leak while OSDR sensors show CO₂ climbing toward 3,900 ppm. What comes first?`,
+        pipIntro: `Remember NASA ECLSS flight rules: reserve oxygen refills air temporarily, but only isolating the leak stops pressure loss!`,
+        sceneStatus: 'oxygen_alert',
+        highlightModule: 'oxygen',
+        openingEffects: { oxygen: -15, temperature: -5 },
+        choices: [
+          {
+            id: `${id}-e1-c1`,
+            label: 'Isolate affected bulkhead & ramp CO₂ scrubber + O₂ electrolysis',
+            preview: '+16 Oxygen, +4 Thermal, -5 Energy',
+            effects: { oxygen: 16, temperature: 4, energy: -5 },
+            consequence:
+              'Closing the sector isolation valve halted pressure loss immediately while dual scrubbers pulled cabin CO₂ back under 2,500 ppm.',
+            scienceFactIds: ['NASA-ECLSS', 'NASA-OXYGEN'],
+            isOptimalHint: true,
+          },
+          {
+            id: `${id}-e1-c2`,
+            label: 'Open high-pressure reserve O₂ tanks without sealing bulkhead',
+            preview: '+8 Oxygen, -14 Energy, -8 Thermal',
+            effects: { oxygen: 8, energy: -14, temperature: -8 },
+            consequence:
+              'Fresh oxygen temporarily lifted pressure, but valuable gas continued venting through the unsealed gasket.',
+            scienceFactIds: ['NASA-OXYGEN'],
+          },
+          {
+            id: `${id}-e1-c3`,
+            label: 'Throttle down air circulation fans to save battery power',
+            preview: '-12 Oxygen, +4 Energy, -8 Thermal',
+            effects: { oxygen: -12, energy: 4, temperature: -8 },
+            consequence:
+              'Low airflow allowed stagnant CO₂ pockets to form around crew quarters, triggering severe fatigue alerts.',
+            scienceFactIds: ['NASA-ECLSS'],
+          },
+        ],
+      },
+      {
+        id: `${id}-e2`,
+        title: 'Water Recovery Brine Clog & Hydroponic Stress',
+        prompt: `The pressure transient fouled the primary distillation filter at ${dest.name}, dropping water recycling below 98% and stressing bio-dome crops.`,
+        pipIntro: `On deep-space outposts, ECLSS water recycling and hydroponic transpiration work as one closed loop!`,
+        sceneStatus: 'oxygen_alert',
+        highlightModule: 'water',
+        openingEffects: { water: -12, food: -6 },
+        choices: [
+          {
+            id: `${id}-e2-c1`,
+            label: 'Switch to backup rotary separator & meter hydroponic misting',
+            preview: '+14 Water, +8 Food, -4 Energy',
+            effects: { water: 14, food: 8, energy: -4 },
+            consequence:
+              'Backup distillation restored 98% water recovery while metered root misting saved the greenhouse harvest and recaptured humidity!',
+            scienceFactIds: ['NASA-ECLSS', 'NASA-PLANTS'],
+            isOptimalHint: true,
+          },
+          {
+            id: `${id}-e2-c2`,
+            label: 'Cut greenhouse irrigation completely to hoard drinking water',
+            preview: '+8 Water, -16 Food, -6 Oxygen',
+            effects: { water: 8, food: -16, oxygen: -6 },
+            consequence:
+              'Drinking tanks stabilized, but wilted crops stopped producing supplemental oxygen and reduced crew food reserves.',
+            scienceFactIds: ['NASA-PLANTS'],
+          },
+          {
+            id: `${id}-e2-c3`,
+            label: 'Backflush clogged filter with high-pressure potable water',
+            preview: '-10 Water, -12 Energy',
+            effects: { water: -10, energy: -12 },
+            consequence:
+              'High-pressure flushing wasted precious drinking reserves and strained the auxiliary pump motor.',
+            scienceFactIds: ['NASA-ECLSS'],
+          },
+        ],
+      },
+      {
+        id: `${id}-e3`,
+        title: 'Ultrasonic Seal Patch & Closed-Loop Certification',
+        prompt: `Telemetry locates the hairline valve seal fracture at ${dest.name}. Choose the final repair protocol to certify airtight status.`,
+        pipIntro: `A verified composite seal plus pressure-decay test ensures the habitat stays airtight for months.`,
+        sceneStatus: 'restored',
+        highlightModule: 'greenhouse',
+        choices: [
+          {
+            id: `${id}-e3-c1`,
+            label: 'Apply composite resin patch, pressure-test & sync Veggie O₂ loop',
+            preview: '+10 Oxygen, +8 Water, +6 Food, +4 Energy',
+            effects: { oxygen: 10, water: 8, food: 6, energy: 4 },
+            consequence:
+              'Zero leak rate verified on ultrasonic scan! Closed-loop air, water, and greenhouse oxygen production are back at 100% nominal.',
+            scienceFactIds: ['NASA-ECLSS', 'NASA-PLANTS'],
+            isOptimalHint: true,
+          },
+          {
+            id: `${id}-e3-c2`,
+            label: 'Ignite backup chemical oxygen candles & defer valve repair',
+            preview: '+4 Oxygen, -14 Thermal, -10 Energy',
+            effects: { oxygen: 4, temperature: -14, energy: -10 },
+            consequence:
+              'Exothermic chemical candles added excess cabin heat and left the underlying seal weak.',
+            scienceFactIds: ['NASA-OXYGEN'],
+          },
+          {
+            id: `${id}-e3-c3`,
+            label: 'Leave sector depressurized indefinitely',
+            preview: '-12 Food, -10 Water, -6 Thermal',
+            effects: { food: -12, water: -10, temperature: -6 },
+            consequence:
+              'Abandoning the bay cut off half the storage racks and unbalanced habitat thermal control.',
+            scienceFactIds: ['NASA-ECLSS'],
+          },
+        ],
+      },
+    ],
+  },
+
+  'dust-blackout': {
+    title: 'Tau-4.5 Dust Storm & Solar Blackout',
+    sceneStatus: 'dust',
+    facts: ['NASA-DUST', 'NASA-THERMAL', 'NASA-PLANTS'],
+    datasets: ['Perseverance MEDA (Tau)', 'InSight Weather Archive', 'NASA Veggie LEDs'],
+    buildEvents: (id, dest) => [
+      {
+        id: `${id}-e1`,
+        title: 'Optical Depth Tau 4.5 — Solar Output Plummets 78%',
+        prompt: `MEDA optical sensors at ${dest.name} report sky opacity jumping to Tau 4.5. Solar generation collapses while wind-blown dust coats every panel!`,
+        pipIntro: `This is what silenced Opportunity and InSight! Protect battery State-of-Charge immediately while reducing dust buildup.`,
+        sceneStatus: 'dust',
+        highlightModule: 'solar',
+        openingEffects: { energy: -16, temperature: -6 },
+        choices: [
+          {
+            id: `${id}-e1-c1`,
+            label: 'Tilt arrays steeply to shed dust & activate low-power survival bus',
+            preview: '+16 Energy, +6 Thermal, -3 Food',
+            effects: { energy: 16, temperature: 6, food: -3 },
+            consequence:
+              'Steep tilt angles let winds scour fine iron-oxide dust off panel glass while survival load-shedding preserved battery charge!',
+            scienceFactIds: ['NASA-DUST'],
+            isOptimalHint: true,
+          },
+          {
+            id: `${id}-e1-c2`,
+            label: 'Dispatch exterior maintenance rover into zero-visibility gusts',
+            preview: '-14 Energy, -10 Radiation, -6 Thermal',
+            effects: { energy: -14, radiationProtection: -10, temperature: -6 },
+            consequence:
+              'Zero-visibility dust blinded rover cameras and forced a high-wattage emergency recovery tow.',
+            scienceFactIds: ['NASA-DUST'],
+          },
+          {
+            id: `${id}-e1-c3`,
+            label: 'Keep all research labs running normally off main batteries',
+            preview: '-18 Energy, -8 Water',
+            effects: { energy: -18, water: -8 },
+            consequence:
+              'Running full science load during a blackout rapidly drained main battery banks toward critical levels.',
+            scienceFactIds: ['NASA-DUST'],
+          },
+        ],
+      },
+      {
+        id: `${id}-e2`,
+        title: '-95°C Storm Night & Thermal Insulation Pinch',
+        prompt: `Blocked sunlight drives exterior temperatures at ${dest.name} down toward -95°C. Heaters are pulling dangerous wattage from reserve batteries.`,
+        pipIntro: `Consolidating heat into the core habitat module and using waste avionics heat saves huge battery power!`,
+        sceneStatus: 'dust',
+        highlightModule: 'habitat',
+        openingEffects: { temperature: -12, energy: -5 },
+        choices: [
+          {
+            id: `${id}-e2-c1`,
+            label: 'Consolidate crew in core hub & route avionics waste heat to pipes',
+            preview: '+15 Thermal, +8 Energy, +4 Water',
+            effects: { temperature: 15, energy: 8, water: 4 },
+            consequence:
+              'Smart thermal zoning prevented water pipe freezing and reclaimed electronics heat without draining batteries!',
+            scienceFactIds: ['NASA-THERMAL'],
+            isOptimalHint: true,
+          },
+          {
+            id: `${id}-e2-c2`,
+            label: 'Run resistance heaters at 100% across every empty airlock',
+            preview: '+8 Thermal, -18 Energy',
+            effects: { temperature: 8, energy: -18 },
+            consequence:
+              'Heating unoccupied corridors exhausted nearly a fifth of remaining electrical reserves overnight.',
+            scienceFactIds: ['NASA-THERMAL'],
+          },
+          {
+            id: `${id}-e2-c3`,
+            label: 'Turn off bio-dome thermal loop completely',
+            preview: '+4 Energy, -14 Food, -10 Water',
+            effects: { energy: 4, food: -14, water: -10 },
+            consequence:
+              'Sub-zero frost cracked hydroponic feed lines and ruined active lettuce trays.',
+            scienceFactIds: ['NASA-PLANTS', 'NASA-THERMAL'],
+          },
+        ],
+      },
+      {
+        id: `${id}-e3`,
+        title: 'Storm Clearing — Electrostatic Sweep & Veggie Recovery',
+        prompt: `Tau opacity is dropping back below 1.2 at ${dest.name}. How do you restore solar arrays and revive greenhouse photosynthesis?`,
+        pipIntro: `Tuned Red+Blue Veggie LEDs maximize plant recovery per watt while electrostatic dust shields restore solar efficiency!`,
+        sceneStatus: 'restored',
+        highlightModule: 'greenhouse',
+        choices: [
+          {
+            id: `${id}-e3-c1`,
+            label: 'Pulse electrostatic panel cleaners & run tuned Red/Blue LED cycle',
+            preview: '+10 Energy, +10 Food, +6 Oxygen, +6 Thermal',
+            effects: { energy: 10, food: 10, oxygen: 6, temperature: 6 },
+            consequence:
+              'Electrostatic dust repulsion lifted solar efficiency to 96% and tuned Red/Blue LEDs revived crop growth at minimal power!',
+            scienceFactIds: ['NASA-DUST', 'NASA-PLANTS'],
+            isOptimalHint: true,
+          },
+          {
+            id: `${id}-e3-c2`,
+            label: 'Wash exterior solar panels with precious habitat water',
+            preview: '+6 Energy, -18 Water, -8 Thermal',
+            effects: { energy: 6, water: -18, temperature: -8 },
+            consequence:
+              'Water froze instantaneously on sub-zero glass, forming an icy dust crust and wasting drinking supplies!',
+            scienceFactIds: ['NASA-DUST', 'NASA-THERMAL'],
+          },
+          {
+            id: `${id}-e3-c3`,
+            label: 'Leave panels dusty and wait weeks for natural wind gusts',
+            preview: '-12 Energy, -10 Food',
+            effects: { energy: -12, food: -10 },
+            consequence:
+              'Thick dust film kept power generation starved long after the storm passed.',
+            scienceFactIds: ['NASA-DUST'],
+          },
+        ],
+      },
+    ],
+  },
+
+  'orbital-debris': {
+    title: 'High-Speed Conjunction & Debris Avoidance',
+    sceneStatus: 'radiation_alert',
+    facts: ['NASA-ECLSS', 'NASA-RADIATION', 'NASA-OXYGEN'],
+    datasets: ['NASA CARA (CDM / Pc)', 'NASA EVOLVE Model', 'Space-Track TLE'],
+    buildEvents: (id, dest) => [
+      {
+        id: `${id}-e1`,
+        title: 'CDM Alert: Pc = 1 in 2,400 (Threshold Exceeded)',
+        prompt: `Tracking radar sends a Conjunction Data Message near ${dest.name}: an untracked booster fragment at 10 km/s relative velocity pushes Collision Probability (Pc) past NASA’s 1-in-10,000 action threshold!`,
+        pipIntro: `NASA CARA flight rules: when Pc exceeds 1 in 10,000, request refined TLE tracking and execute the smallest precise burn that clears the risk box!`,
+        sceneStatus: 'radiation_alert',
+        highlightModule: 'communications',
+        openingEffects: { energy: -10, radiationProtection: -8 },
+        choices: [
+          {
+            id: `${id}-e1-c1`,
+            label: 'Pull refined CARA tracking update & execute minimal 0.6 m/s trim burn',
+            preview: '+14 Radiation, +6 Energy, +4 Oxygen',
+            effects: { radiationProtection: 14, energy: 6, oxygen: 4 },
+            consequence:
+              'Refined radar tracking shrank uncertainty (preventing Pc dilution) and a crisp 0.6 m/s thruster pulse dropped collision odds below 1 in 10 million!',
+            scienceFactIds: ['NASA-RADIATION'],
+            isOptimalHint: true,
+          },
+          {
+            id: `${id}-e1-c2`,
+            label: 'Fire maximum emergency retrograde burn without updated TLEs',
+            preview: '+8 Radiation, -18 Energy, -8 Thermal',
+            effects: { radiationProtection: 8, energy: -18, temperature: -8 },
+            consequence:
+              'Oversized thruster burn wasted propellant, disturbed thermal attitude, and pushed the craft toward secondary debris lanes.',
+            scienceFactIds: ['NASA-RADIATION'],
+          },
+          {
+            id: `${id}-e1-c3`,
+            label: 'Ignore the Conjunction Data Message to preserve propellant',
+            preview: '-16 Radiation, -10 Oxygen',
+            effects: { radiationProtection: -16, oxygen: -10 },
+            consequence:
+              'A close debris flyby forced emergency hatch sealing and rattled exterior hull micrometeoroid sensors!',
+            scienceFactIds: ['NASA-ECLSS'],
+          },
+        ],
+      },
+      {
+        id: `${id}-e2`,
+        title: 'Secondary Micro-Fragment Cloud & Hull Attitude Trim',
+        prompt: `EVOLVE debris models warn of fine secondary shrapnel crossing the corridor near ${dest.name}. How do you orient delicate solar arrays and radiators?`,
+        pipIntro: `Feathering solar wings edge-on and facing reinforced Whipple shields into the velocity vector slashes impact cross-section!`,
+        sceneStatus: 'radiation_alert',
+        highlightModule: 'rover',
+        openingEffects: { energy: -6, temperature: -6 },
+        choices: [
+          {
+            id: `${id}-e2-c1`,
+            label: 'Face Whipple shield forward & feather solar wings edge-on',
+            preview: '+12 Radiation, +8 Thermal, +4 Energy',
+            effects: { radiationProtection: 12, temperature: 8, energy: 4 },
+            consequence:
+              'Minimal cross-section attitude kept solar cells and radiator loops completely unscathed as micro-fragments passed safely!',
+            scienceFactIds: ['NASA-RADIATION', 'NASA-THERMAL'],
+            isOptimalHint: true,
+          },
+          {
+            id: `${id}-e2-c2`,
+            label: 'Keep wide solar panels broadside to maximize battery charging',
+            preview: '+4 Energy, -16 Radiation, -10 Thermal',
+            effects: { energy: 4, radiationProtection: -16, temperature: -10 },
+            consequence:
+              'Paint-fleck impacts pitted radiator coatings and triggered immediate attitude-control alerts.',
+            scienceFactIds: ['NASA-RADIATION'],
+          },
+          {
+            id: `${id}-e2-c3`,
+            label: 'Vent cabin atmosphere partially to lower hull pressure stress',
+            preview: '-16 Oxygen, -10 Water',
+            effects: { oxygen: -16, water: -10 },
+            consequence:
+              'Premature depressurization wasted breathable air and halted crew science operations needlessly.',
+            scienceFactIds: ['NASA-ECLSS'],
+          },
+        ],
+      },
+      {
+        id: `${id}-e3`,
+        title: 'Post-Conjunction Orbit Circularization & CARA Handshake',
+        prompt: `The debris window has cleared at ${dest.name}. Finalize orbital trim and resume Earth science downlinks.`,
+        pipIntro: `Confirm clean TLE orbital elements with CARA and restore nominal sun-tracking attitude.`,
+        sceneStatus: 'restored',
+        highlightModule: 'solar',
+        choices: [
+          {
+            id: `${id}-e3-c1`,
+            label: 'Execute precision RCS circularization & transmit updated TLE to CARA',
+            preview: '+10 Energy, +8 Oxygen, +8 Water, +6 Thermal',
+            effects: { energy: 10, oxygen: 8, water: 8, temperature: 6 },
+            consequence:
+              'CARA confirmed all-clear orbital elements! Sun-tracking arrays locked back on and all 6 habitat loops are green.',
+            scienceFactIds: ['NASA-ECLSS', 'NASA-OXYGEN'],
+            isOptimalHint: true,
+          },
+          {
+            id: `${id}-e3-c2`,
+            label: 'Skip orbital trim and drift in an eccentric ellipse',
+            preview: '-12 Energy, -10 Thermal, -6 Food',
+            effects: { energy: -12, temperature: -10, food: -6 },
+            consequence:
+              'Longer eclipse passes drained batteries and disrupted scheduled communications windows.',
+            scienceFactIds: ['NASA-THERMAL'],
+          },
+          {
+            id: `${id}-e3-c3`,
+            label: 'Fire main thruster at full thrust to jump 40 km higher',
+            preview: '-16 Energy, -10 Radiation',
+            effects: { energy: -16, radiationProtection: -10 },
+            consequence:
+              'Jumping altitude burned critical reserves and moved into a busier satellite shell.',
+            scienceFactIds: ['NASA-RADIATION'],
+          },
+        ],
+      },
+    ],
+  },
+}
+
+export function previewAiCrisisMission(params: AiMissionParams): AiMissionBlueprintPreview {
+  const dest = DESTINATION_PHYSICS[params.destination]
+  const bp = HAZARD_BLUEPRINTS[params.hazard]
+  const events = bp.buildEvents('preview', dest)
+  return {
+    missionTitle: `AI Crisis: ${bp.title}`,
+    destinationName: dest.name,
+    environmentTag: dest.shortEnv,
+    nasaDatasets: bp.datasets,
+    phaseHeadlines: [events[0].title, events[1].title, events[2].title],
+    passingScore: PASSING_MISSION_SCORE,
+  }
+}
+
 export function generateAiCrisisMission(params: AiMissionParams): EngineLevel {
-  const destLabel: Record<AiMissionDestination, string> = {
-    'mars-canyon': 'Valles Marineris Outpost',
-    'lunar-south-pole': 'Shackleton Crater PSR Base',
-    'earth-orbit': 'LEO Orbital Station Alpha',
-  }
-
-  const hazardMeta: Record<
-    AiMissionHazard,
-    {
-      title: string
-      sceneStatus: SceneStatus
-      primaryHotspot: HotspotId
-      secondaryHotspot: HotspotId
-      facts: string[]
-      opening1: Partial<Record<ResourceKey, number>>
-    }
-  > = {
-    'solar-storm': {
-      title: 'X-Class Solar Particle Surge',
-      sceneStatus: 'radiation_alert',
-      primaryHotspot: 'habitat',
-      secondaryHotspot: 'communications',
-      facts: ['NASA-RADIATION', 'NASA-THERMAL', 'NASA-ECLSS'],
-      opening1: { radiationProtection: -14, energy: -6 },
-    },
-    'life-support-leak': {
-      title: 'ECLSS Pressure & Water Cascade',
-      sceneStatus: 'oxygen_alert',
-      primaryHotspot: 'oxygen',
-      secondaryHotspot: 'water',
-      facts: ['NASA-ECLSS', 'NASA-OXYGEN', 'NASA-PLANTS'],
-      opening1: { oxygen: -12, water: -8 },
-    },
-    'dust-blackout': {
-      title: 'Tau-4 Dust Storm Solar Blackout',
-      sceneStatus: 'dust',
-      primaryHotspot: 'solar',
-      secondaryHotspot: 'greenhouse',
-      facts: ['NASA-DUST', 'NASA-THERMAL', 'NASA-PLANTS'],
-      opening1: { energy: -14, temperature: -7 },
-    },
-    'orbital-debris': {
-      title: 'Conjunction Alert & Thruster Triage',
-      sceneStatus: 'radiation_alert',
-      primaryHotspot: 'communications',
-      secondaryHotspot: 'rover',
-      facts: ['NASA-ECLSS', 'NASA-RADIATION', 'NASA-OXYGEN'],
-      opening1: { energy: -10, radiationProtection: -8 },
-    },
-  }
-
-  const diffOffset = params.difficulty === 'Capstone' ? -8 : params.difficulty === 'Advanced' ? -4 : 0
-  const meta = hazardMeta[params.hazard]
+  const dest = DESTINATION_PHYSICS[params.destination]
+  const bp = HAZARD_BLUEPRINTS[params.hazard]
+  const diffOffset = params.difficulty === 'Capstone' ? -7 : params.difficulty === 'Advanced' ? -3 : 1
   const id = `ai-lab-${params.destination}-${params.hazard}-${params.difficulty.toLowerCase()}`
 
+  const clampInit = (base: number, mod = 0) => Math.max(45, Math.min(88, base + diffOffset + mod))
+
   const initialResources: Resources = {
-    oxygen: 76 + diffOffset,
-    water: 74 + diffOffset,
-    food: 72 + diffOffset,
-    energy: 74 + diffOffset,
-    radiationProtection: 76 + diffOffset,
-    temperature: 74 + diffOffset,
+    oxygen: clampInit(76, dest.resourceMod.oxygen),
+    water: clampInit(74, dest.resourceMod.water),
+    food: clampInit(73, dest.resourceMod.food),
+    energy: clampInit(75, dest.resourceMod.energy),
+    radiationProtection: clampInit(76, dest.resourceMod.radiationProtection),
+    temperature: clampInit(75, dest.resourceMod.temperature),
   }
 
-  const events: EngineEvent[] = [
-    {
-      id: `${id}-e1`,
-      title: `Phase 1: ${meta.title} Detected`,
-      prompt: `AI Telemetry at ${destLabel[params.destination]} detects an unfolding ${meta.title.toLowerCase()}. Choose an immediate stabilization response that preserves long-term margins.`,
-      pipIntro: `AI Mission Architect online! Watch how your first response sets up your Energy and Life-Support margins for the rest of the shift.`,
-      sceneStatus: meta.sceneStatus,
-      highlightModule: meta.primaryHotspot,
-      openingEffects: meta.opening1,
-      choices: [
-        {
-          id: `${id}-e1-c1`,
-          label: 'Deploy balanced containment & telemetry triage',
-          preview: '+12 primary safety, -4 Energy, +4 Thermal',
-          effects:
-            params.hazard === 'solar-storm'
-              ? { radiationProtection: 14, energy: -4, temperature: 4 }
-              : params.hazard === 'life-support-leak'
-                ? { oxygen: 14, water: 6, energy: -5 }
-                : params.hazard === 'dust-blackout'
-                  ? { energy: 14, temperature: 6, food: -3 }
-                  : { energy: 10, radiationProtection: 10, oxygen: 2 },
-          consequence:
-            'Disciplined triage stabilized the primary hazard while keeping battery and life-support margins healthy for Phase 2!',
-          scienceFactIds: [meta.facts[0]],
-          isOptimalHint: true,
-        },
-        {
-          id: `${id}-e1-c2`,
-          label: 'Overdrive emergency systems at 150% power',
-          preview: '+8 primary safety, -16 Energy, -6 Water',
-          effects: { energy: -16, water: -6, radiationProtection: 6, oxygen: 4 },
-          consequence:
-            'Overdriving hardware stabilized sensors briefly, but drained heavy battery and coolant reserves.',
-          scienceFactIds: [meta.facts[0]],
-        },
-        {
-          id: `${id}-e1-c3`,
-          label: 'Delay action to conserve short-term wattage',
-          preview: '-10 safety margin, -8 Thermal, +4 Energy',
-          effects: { radiationProtection: -10, temperature: -8, oxygen: -6, energy: 4 },
-          consequence:
-            'Waiting allowed the anomaly to spread across adjacent habitat loops, raising cascade risk.',
-          scienceFactIds: [meta.facts[1]],
-        },
-      ],
-    },
-    {
-      id: `${id}-e2`,
-      title: `Phase 2: Cascading Loop Load at ${destLabel[params.destination]}`,
-      prompt: `Secondary telemetry shows stress spreading to the ${meta.secondaryHotspot} subsystem. How do you rebalance the closed-loop habitat?`,
-      pipIntro: `Every space habitat is one interconnected machine — protect the weakest bar without starving the greenhouse or power grid!`,
-      sceneStatus: meta.sceneStatus,
-      highlightModule: meta.secondaryHotspot,
-      openingEffects: { water: -5, temperature: -5 },
-      choices: [
-        {
-          id: `${id}-e2-c1`,
-          label: 'Run closed-loop recovery & load-shed nonessential bays',
-          preview: '+10 Water, +8 Thermal, +6 Energy, -2 Food',
-          effects: { water: 10, temperature: 8, energy: 6, food: -2 },
-          consequence:
-            'Smart load-shedding restored water recycling and cabin warmth while actually lifting net power reserves!',
-          scienceFactIds: [meta.facts[1], meta.facts[2]],
-          isOptimalHint: true,
-        },
-        {
-          id: `${id}-e2-c2`,
-          label: 'Flush backup tanks and keep all lights on full',
-          preview: '+4 Food, -12 Energy, -10 Water',
-          effects: { food: 4, energy: -12, water: -10 },
-          consequence:
-            'Keeping full load drained stored water and batteries faster than solar arrays could replenish.',
-          scienceFactIds: [meta.facts[2]],
-        },
-        {
-          id: `${id}-e2-c3`,
-          label: 'Shut down thermal heaters to protect computers',
-          preview: '+5 Energy, -14 Thermal, -6 Oxygen',
-          effects: { energy: 5, temperature: -14, oxygen: -6 },
-          consequence:
-            'Cold air increased condensation and strained cabin air scrubbers.',
-          scienceFactIds: [meta.facts[1]],
-        },
-      ],
-    },
-    {
-      id: `${id}-e3`,
-      title: 'Phase 3: Earth DSN Verification & Recovery',
-      prompt: `The crisis peak is passing at ${destLabel[params.destination]}. How do you finalize recovery and transmit telemetry back to Earth Mission Control?`,
-      pipIntro: `Strong finish, Commander! Compress telemetry and verify seals to clear the 700+ Flight Director benchmark.`,
-      sceneStatus: 'restored',
-      highlightModule: 'communications',
-      choices: [
-        {
-          id: `${id}-e3-c1`,
-          label: 'Compress DSN telemetry packet & run automated diagnostics',
-          preview: '+8 Oxygen, +6 Water, +6 Energy, +6 Thermal',
-          effects: { oxygen: 8, water: 6, energy: 6, temperature: 6 },
-          consequence:
-            'Compressed X-Band telemetry reached Earth cleanly with low wattage while automated diagnostics locked all 6 systems in the green!',
-          scienceFactIds: [meta.facts[0], meta.facts[2]],
-          isOptimalHint: true,
-        },
-        {
-          id: `${id}-e3-c2`,
-          label: 'Broadcast raw uncompressed video feed continuously',
-          preview: '-14 Energy, -6 Radiation',
-          effects: { energy: -14, radiationProtection: -6 },
-          consequence:
-            'High-power broadcast delivered HD video, but left colony batteries thin for the upcoming night.',
-          scienceFactIds: [meta.facts[2]],
-        },
-        {
-          id: `${id}-e3-c3`,
-          label: 'Skip Earth confirmation and reset breakers manually',
-          preview: '-8 Oxygen, -8 Water, -6 Thermal',
-          effects: { oxygen: -8, water: -8, temperature: -6 },
-          consequence:
-            'Manual breaker reset briefly interrupted closed-loop pumps before systems recovered.',
-          scienceFactIds: [meta.facts[1]],
-        },
-      ],
-    },
-  ]
+  const events = bp.buildEvents(id, dest)
 
   return {
     id,
     levelNumber: 99,
-    title: `AI Crisis: ${meta.title}`,
+    title: `AI Crisis: ${bp.title}`,
     difficulty: params.difficulty,
-    estimatedMinutes: '4–6 min AI-generated scenario',
-    tagline: `Procedurally engineered ${params.difficulty} scenario at ${destLabel[params.destination]}.`,
-    story: `Synthesized live by the Aster Odyssey AI Mission Architect: survive ${meta.title} at ${destLabel[params.destination]} and clear 700+ points using real NASA systems engineering.`,
-    pipOpening: `Welcome to the AI Crisis Lab! This custom ${params.difficulty} scenario at ${destLabel[params.destination]} tests your real-time NASA engineering skills.`,
-    pipClosing: `Outstanding work! You mastered a procedurally generated NASA crisis scenario and proved true deep-space systems thinking.`,
+    estimatedMinutes: '5–7 min AI-engineered scenario',
+    tagline: `${params.difficulty} scenario at ${dest.name} · ${dest.shortEnv}`,
+    story: `${dest.envBrief} Survive ${bp.title} using real NASA engineering rules (${bp.datasets.join(', ')}) and clear ${PASSING_MISSION_SCORE}+ points.`,
+    pipOpening: `AI Mission Architect online at ${dest.name}! Apply real NASA flight rules from ${bp.datasets[0]} to protect the crew and score ${PASSING_MISSION_SCORE}+.`,
+    pipClosing: `Mission accomplished at ${dest.name}! You solved a bespoke ${params.difficulty} NASA crisis scenario with true systems engineering precision.`,
     learningObjectives: [
-      `Mitigate ${meta.title} at ${destLabel[params.destination]} without exhausting any subsystem.`,
-      'Apply NASA closed-loop trade-offs to sustain 700+ mission readiness.',
+      `Resolve ${bp.title} at ${dest.name} using real ${bp.datasets[0]} procedures.`,
+      `Keep all 6 life-support subsystems healthy and clear ${PASSING_MISSION_SCORE}+ points.`,
     ],
     initialResources,
-    initialSceneStatus: meta.sceneStatus,
+    initialSceneStatus: bp.sceneStatus,
     activeHighlightResources: [...ALL_RESOURCE_KEYS],
     events,
-    briefTryNextTime:
-      'Compare how early containment and compressed DSN telemetry protect your Energy and Water margins across overlapping space crises.',
-    briefScienceFactIds: meta.facts,
+    briefTryNextTime: `Review how ${bp.datasets.join(' & ')} engineering trade-offs protected your Energy, Radiation, and ECLSS margins at ${dest.name}.`,
+    briefScienceFactIds: bp.facts,
   }
 }
 
