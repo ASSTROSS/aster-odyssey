@@ -128,8 +128,9 @@
 .resource-dashboard { padding: 1.25rem; }
 .resource-dashboard h2 { margin: 0.35rem 0 1.15rem; font-size: 1.25rem; }
 .resource-dashboard__list { display: grid; gap: 1rem; }
-.resource-bar__heading { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 0.45rem; margin-bottom: 0.42rem; font-size: 0.78rem; }
-.resource-bar__icon { font-size: 0.9rem; }
+.resource-bar__heading { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 0.4rem; margin-bottom: 0.42rem; font-size: 0.78rem; }
+.resource-bar__icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; flex-shrink: 0; color: #9fd8ff; }
+.resource-bar__icon svg { width: 15px; height: 15px; display: block; }
 .resource-bar__label { min-width: 0; color: #c9d1d9; font-weight: 700; }
 .resource-bar__track { overflow: hidden; height: 8px; border-radius: 99px; background: rgba(230, 237, 243, 0.11); }
 .resource-bar__fill { display: block; height: 100%; border-radius: inherit; background: var(--success); transition: width 600ms cubic-bezier(.2,.8,.2,1); }
