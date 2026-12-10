@@ -322,7 +322,8 @@ export async function POST(request: Request): Promise<Response> {
 
   const apiKey = process.env.GEMINI_API_KEY;
 
-  // Tier 1: Full Gemini 2.5 Flash LLM with mission context, conversation history & NASA grounding
+  // Tier 1: Live Google Gemini cascade (gemini-3.5-flash-lite -> gemini-3-flash-preview -> gemini-2.5-flash)
+  // with mission context, conversation history & NASA grounding
   if (apiKey) {
     const langLabel = detectedLang === 'ar' ? 'Arabic' : 'English';
     const contextLines = [
