@@ -144,35 +144,41 @@ export const scienceFacts: Record<string, ScienceFact> = Object.fromEntries(
 
 export const resourceMeta: Record<
   ResourceKey,
-  { label: string; icon: string; description: string }
+  { label: string; hudLabel: string; icon: string; description: string }
 > = {
   oxygen: {
     label: "Oxygen",
+    hudLabel: "Oxygen",
     icon: "O₂",
     description: "Breathable-air reserve",
   },
   water: {
     label: "Water",
+    hudLabel: "Water",
     icon: "💧",
     description: "Clean-water reserve",
   },
   food: {
     label: "Food",
+    hudLabel: "Food",
     icon: "🌱",
     description: "Crew food supply",
   },
   energy: {
     label: "Energy",
+    hudLabel: "Energy",
     icon: "⚡",
     description: "Stored electrical energy",
   },
   radiationProtection: {
     label: "Radiation Protection",
+    hudLabel: "Radiation",
     icon: "🛡️",
     description: "Protection-system effectiveness",
   },
   temperature: {
     label: "Temperature Control",
+    hudLabel: "Temperature",
     icon: "🌡️",
     description: "Habitat thermal safety index",
   },
