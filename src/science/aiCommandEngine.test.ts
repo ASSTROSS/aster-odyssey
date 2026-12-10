@@ -7,6 +7,7 @@ import { createDefaultConfig, OBJECTIVES } from '../xploration/catalog'
 import { evaluateMission } from '../xploration/simulation'
 import {
   analyzeAndOptimizeSpacecraft,
+  evaluateAdaptiveGameplayDirector,
   forecastDecisionRisk,
   generateAiCrisisMission,
   generateFlightDirectorDebrief,
@@ -174,6 +175,30 @@ describe('Championship AI Command Engine', () => {
     expect(debrief.passingPath!.projectedScore).toBeGreaterThanOrEqual(PASSING_MISSION_SCORE)
     expect(debrief.passingPath!.minProjectedResource).toBeGreaterThan(0)
     expect(debrief.passingPath!.changes.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('adapts live gameplay coaching mode dynamically between Support, Balanced, and Commander Flow', () => {
+    const lowState = evaluateAdaptiveGameplayDirector(
+      { oxygen: 70, water: 65, food: 60, energy: 35, radiationProtection: 72, temperature: 55 },
+      'en',
+    )
+    expect(lowState.mode).toBe('support')
+    expect(lowState.autoExpandRiskScan).toBe(true)
+    expect(lowState.tightestResource).toBe('energy')
+
+    const balancedState = evaluateAdaptiveGameplayDirector(
+      { oxygen: 66, water: 64, food: 62, energy: 58, radiationProtection: 68, temperature: 65 },
+      'ar',
+    )
+    expect(balancedState.mode).toBe('balanced')
+    expect(balancedState.autoExpandRiskScan).toBe(false)
+
+    const highState = evaluateAdaptiveGameplayDirector(
+      { oxygen: 88, water: 84, food: 80, energy: 78, radiationProtection: 86, temperature: 82 },
+      'en',
+    )
+    expect(highState.mode).toBe('commander')
+    expect(highState.autoExpandRiskScan).toBe(false)
   })
 
   it('picks adaptive quiz questions targeting the student’s weakest STEM domain', () => {

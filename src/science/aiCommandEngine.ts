@@ -69,6 +69,72 @@ const RES_AR: Record<ResourceKey, string> = {
   temperature: 'الحرارة',
 }
 
+export interface AdaptiveDirectorState {
+  mode: 'support' | 'balanced' | 'commander'
+  badgeLabel: string
+  coachMessage: string
+  autoExpandRiskScan: boolean
+  tightestResource: ResourceKey
+  tightestValue: number
+}
+
+/**
+ * Real-time Adaptive Gameplay Director (Track 1 Adaptive Gameplay + Track 2 Human-in-the-Loop):
+ * Dynamically adapts coaching depth and risk visibility based on live colony telemetry.
+ */
+export function evaluateAdaptiveGameplayDirector(
+  resources: Resources,
+  language: BotLanguage = 'en',
+): AdaptiveDirectorState {
+  const entries = ALL_RESOURCE_KEYS.map((key) => ({ key, value: resources[key] })).sort(
+    (a, b) => a.value - b.value,
+  )
+  const tightest = entries[0]
+  const avg = Math.round(entries.reduce((sum, e) => sum + e.value, 0) / entries.length)
+  const labels = language === 'ar' ? RES_AR : RES_EN
+  const tightestName = labels[tightest.key]
+
+  if (tightest.value < 48 || avg < 58) {
+    return {
+      mode: 'support',
+      badgeLabel: language === 'ar' ? '🧠 توجيه تكيّفي: وضع الدعم' : '🧠 AI ADAPTIVE · SUPPORT MODE',
+      coachMessage:
+        language === 'ar'
+          ? `رصد المخرج التكيّفي انخفاض ${tightestName} إلى ${tightest.value}% — تم تنشيط الدعم الهندسي لتجنّب الانهيار المتسلسل وحماية بوابة الـ 700+ مع إبقاء القرار بيدك!`
+          : `Adaptive Director detected ${tightestName} at ${tightest.value}% — activating protective systems guidance to prevent cascade failure while keeping you in command.`,
+      autoExpandRiskScan: true,
+      tightestResource: tightest.key,
+      tightestValue: tightest.value,
+    }
+  }
+
+  if (tightest.value >= 68 && avg >= 76) {
+    return {
+      mode: 'commander',
+      badgeLabel: language === 'ar' ? '🧠 توجيه تكيّفي: مستوى القائد' : '🧠 AI ADAPTIVE · COMMANDER FLOW',
+      coachMessage:
+        language === 'ar'
+          ? `أداء ممتاز (متوسط الموارد ${avg}%)! المخرج التكيّفي يقلّل التلميحات المباشرة لتتخذ قراراتك باستقلالية مثل مدير رحلة ناسا.`
+          : `Strong telemetry (${avg}% avg)! Adaptive Director steps back to Commander autonomy — optimize long-term margins across all 6 loops.`,
+      autoExpandRiskScan: false,
+      tightestResource: tightest.key,
+      tightestValue: tightest.value,
+    }
+  }
+
+  return {
+    mode: 'balanced',
+    badgeLabel: language === 'ar' ? '🧠 توجيه تكيّفي: متوازن' : '🧠 AI ADAPTIVE · BALANCED',
+    coachMessage:
+      language === 'ar'
+        ? `مراقبة حيّة للأنظمة: أضيق هامش حالياً هو ${tightestName} (${tightest.value}%). استخدم AI Risk Scan عند الحاجة قبل تثبيت قرارك.`
+        : `Live telemetry active: tightest margin is ${tightestName} (${tightest.value}%). Toggle AI Risk Scan anytime for pre-decision cascade projections.`,
+    autoExpandRiskScan: false,
+    tightestResource: tightest.key,
+    tightestValue: tightest.value,
+  }
+}
+
 export function forecastDecisionRisk(
   openingEffects: Partial<Record<ResourceKey, number>> | undefined,
   options: { id: string; effects: Partial<Record<ResourceKey, number>> }[],
