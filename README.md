@@ -64,35 +64,66 @@ Rather than bolting on a single static chatbot, **Aster Odyssey** integrates **8
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>🤖 1. AstroBot AI 2.0 (Gemini 3.5 + Bilingual EN / عربي)</h3>
+      <h3>🤖 1. AstroBot AI 2.0 (Gemini 3.5 + EN / عربي)</h3>
       <ul>
-        <li><strong>Live Google Gemini LLM:</strong> Powered live on Vercel by <code>gemini-3.5-flash-lite</code> (with <code>gemini-3-flash-preview</code> failover via secure <code>x-goog-api-key</code> header) + automatic zero-key <strong>Wikipedia AR/EN &amp; NASA Science Library</strong> fallback.</li>
-        <li><strong>92 × 2 Verified NASA/CSA Mirror:</strong> 100% 1-to-1 Arabic &amp; English coverage of NASA missions, ECLSS, MOXIE, Artemis II, Jezero Crater, DONKI, OSDR &amp; CARA.</li>
-        <li><strong>Anti-Repetition &amp; Fuzzy Typo Engine:</strong> Sentence-level query synthesis, multi-turn conversation memory (<em>"Tell me more" / "اشرحلي أكتر"</em>), and Damerau-Levenshtein + Arabic phonetic typo prediction (<em>"هل تقصد أن تقول…؟"</em>).</li>
+        <li><strong>Live Google Gemini LLM:</strong> Powered on Vercel by an ordered cascade (<code>gemini-3.5-flash-lite</code> → <code>gemini-3-flash-preview</code> → <code>gemini-2.5-flash</code>) + zero-key <strong>Wikipedia AR/EN &amp; NASA Library</strong> fallback.</li>
+        <li><strong>92 × 2 NASA/CSA Mirror:</strong> 100% 1-to-1 bilingual coverage with multi-turn memory (<em>"Tell me more" / "اشرحلي أكتر"</em>) and fuzzy typo prediction (<em>"هل تقصد أن تقول…؟"</em>).</li>
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>🌌 2. Live NASA Hub &amp; 4-Scenario AI Crisis Lab</h3>
+      <h3>🌌 2. Live NASA Hub &amp; 36-Scenario Crisis Lab</h3>
       <ul>
-        <li><strong>Real-Time NASA Freshness Bar (<code>/api/v1/nasa-live</code>):</strong> Displays per-source <strong>Live / Snapshot</strong> pills for <strong>APOD</strong>, <strong>CCMC DONKI</strong>, and <strong>JPL NeoWs</strong> plus a unified bilingual <strong>Last updated</strong> timestamp.</li>
-        <li><strong>Procedural AI Crisis Lab (36 Scenarios):</strong> Synthesizes <strong>4 distinct 3-phase NASA crises</strong> (<em>Solar Storm</em>, <em>Life-Support Leak</em>, <em>Dust Blackout</em>, <em>Orbital Debris</em>) × <strong>3 planetary profiles</strong> × <strong>3 difficulty tiers</strong>, with isolated custom-mission debrief tracking.</li>
+        <li><strong>Real-Time NASA Freshness Bar (<code>/api/v1/nasa-live</code>):</strong> Per-source <strong>Live / Snapshot</strong> pills for <strong>APOD</strong>, <strong>DONKI</strong>, and <strong>NeoWs</strong> with unified bilingual timestamps.</li>
+        <li><strong>Procedural AI Crisis Lab:</strong> Synthesizes <strong>36 dynamic 3-phase crises</strong> (4 crisis families × 3 worlds × 3 difficulty tiers) with isolated custom-mission debrief tracking.</li>
       </ul>
-      <h3>🧠 3. Live Adaptive Gameplay Director &amp; Risk Scan</h3>
-      <p>Continuously adapts live gameplay between <strong>Support Mode</strong> (auto-opening cascade risk guidance when any system drops below 48%), <strong>Balanced</strong>, and <strong>Commander Flow</strong> (autonomy at 68%+) alongside pre-choice <strong>AI Risk Scan</strong> projections.</p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>📊 4. AI Flight Director Debrief &amp; Passing-Path Solver</h3>
-      <p>After every run, review a bespoke <strong>6-Axis SVG Mastery Radar</strong>, single-swap What-If simulations with exact <code>PTS SHORT OF 700</code> indicators, an exact combinatorial <strong>Fastest Safe Path to 700+ Pass</strong> multi-decision solver, and an interactive <strong>Spoken Voice Debrief</strong>.</p>
-      <h3>🎙️ 5. Hands-Free Voice Mission Control</h3>
-      <p>Issue voice commands during 3D Mars gameplay and chat with AstroBot via the <strong>Web Speech API</strong> with bilingual English &amp; Arabic read-aloud support.</p>
+      <h3>🧠 3. Live Adaptive Gameplay Director &amp; Risk Scan</h3>
+      <ul>
+        <li><strong>Real-Time Difficulty Adaptation:</strong> Continuously shifts between <strong>Support Mode</strong> (auto-opening cascade warnings below 48%), <strong>Balanced</strong>, and <strong>Commander Flow</strong> (68%+).</li>
+        <li><strong>Pre-Decision AI Risk Scan:</strong> Forecasts survival odds, lowest projected subsystem, and score range before every engineering choice.</li>
+      </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>🛰️ 6. Xploration AI Co-Engineer &amp; 1-Click Optimizer</h3>
-      <p>Audits your 3D spacecraft across launch mass caps, 43% Martian solar irradiance, DSN range, pointing accuracy (L1–L3), rad-hard avionics, and Mars EDL — plus a <strong>1-Click Constraint-Satisfaction Optimizer</strong> verified to produce 100% passing blueprints across all 6 mission objectives.</p>
-      <h3>🏆 7. Adaptive STEM Quiz &amp; HD Certificate · 🛡️ 8. Responsible AI</h3>
-      <p>Adapts quiz questions to your weakest STEM domain, exports a popup-free gold-and-obsidian <strong>1600×1130 HD Bilingual STEM Certificate</strong>, and includes an in-app bilingual <strong>Responsible AI &amp; Disclosure Modal</strong> covering on-device privacy, UN SDGs (4, 9, 13), system limits, and full model/API disclosure.</p>
+      <h3>📊 4. AI Flight Director &amp; Passing-Path Solver</h3>
+      <ul>
+        <li><strong>6-Axis SVG Mastery Radar:</strong> Visualizes systems-engineering balance across all six Martian life-support metrics after every run.</li>
+        <li><strong>Passing-Path Counterfactual Solver:</strong> Flags exact <code>PTS SHORT OF 700</code> gaps and computes the smallest safe multi-decision set to cross 700+, plus spoken voice debriefs.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🎙️ 5. Hands-Free Voice Mission Control</h3>
+      <ul>
+        <li><strong>Natural Voice Commands:</strong> Diagnose base telemetry, inspect 3D subsystems, and query AstroBot hands-free during active gameplay.</li>
+        <li><strong>Bilingual Web Speech API:</strong> Automatic English and Arabic speech recognition and read-aloud synthesis right in the browser.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🛰️ 6. Xploration AI Co-Engineer &amp; Optimizer</h3>
+      <ul>
+        <li><strong>Real Planetary Physics Audit:</strong> Validates launch mass caps, 43% Martian solar irradiance, DSN range, pointing accuracy (L1–L3), rad-hard avionics, and Mars EDL.</li>
+        <li><strong>1-Click Constraint Solver:</strong> Automatically repairs failing blueprints into <strong>100% passing</strong> spacecraft verified across all 6 NASA objectives.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🏆 7. Adaptive STEM Quiz &amp; HD Certificate</h3>
+      <ul>
+        <li><strong>Weakness-Targeted Quiz:</strong> Dynamically selects NASA engineering questions targeting the cadet's lowest-performing STEM domain.</li>
+        <li><strong>1600×1130 HD Bilingual Certificate:</strong> Instant popup-free gold-and-obsidian PNG &amp; print-ready PDF export in English and Arabic.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🛡️ 8. Responsible AI &amp; Transparency Disclosure</h3>
+      <ul>
+        <li><strong>100% On-Device Privacy:</strong> Zero account tracking, zero external storage of cadet photos, and transparent bilingual fairness across EN/AR.</li>
+        <li><strong>In-App Disclosure Modal:</strong> Documents UN SDGs (<strong>4, 9, 13</strong>), educational simulation limits, and every AI model, library, and API used.</li>
+      </ul>
     </td>
   </tr>
 </table>
