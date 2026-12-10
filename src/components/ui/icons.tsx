@@ -120,6 +120,74 @@ export function SparkIcon({ size, className, title }: IconProps) {
   )
 }
 
+export function LockIcon({ size, className, title }: IconProps) {
+  return (
+    <svg {...base(size, className, title)}>
+      <rect x="3.5" y="7" width="9" height="6.5" rx="1.5" />
+      <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+      <circle cx="8" cy="10.2" r="0.7" fill="currentColor" />
+    </svg>
+  )
+}
+
+export function BoltIcon({ size, className, title }: IconProps) {
+  return (
+    <svg {...base(size, className, title)}>
+      <path d="M9 1.5 3.5 9h4.2L7 14.5 12.5 7H8.3L9 1.5Z" />
+    </svg>
+  )
+}
+
+export function MoonIcon({ size, className, title }: IconProps) {
+  return (
+    <svg {...base(size, className, title)}>
+      <path d="M12.5 10.2A5.2 5.2 0 0 1 5.8 3.5a5.5 5.5 0 1 0 6.7 6.7Z" />
+      <circle cx="11.5" cy="4" r="0.6" fill="currentColor" />
+    </svg>
+  )
+}
+
+export function OxygenIcon({ size, className, title }: IconProps) {
+  return (
+    <svg {...base(size, className, title)}>
+      <circle cx="6.2" cy="7.5" r="3.8" />
+      <path d="M11.2 10.2c.4-.6 1.2-.9 1.9-.5.6.3.7 1.1.2 1.7l-2.1 2.1h2.6" />
+    </svg>
+  )
+}
+
+export function AsteroidIcon({ size, className, title }: IconProps) {
+  return (
+    <svg {...base(size, className, title)}>
+      <path d="M5.5 2.5 11 2l3 3.5-1 5-4 3.5-5-1.5-2-4.5 3.5-5.5Z" />
+      <circle cx="6.5" cy="7" r="1.1" />
+      <circle cx="10" cy="9.5" r="0.7" />
+    </svg>
+  )
+}
+
+export function RoverIcon({ size, className, title }: IconProps) {
+  return (
+    <svg {...base(size, className, title)}>
+      <rect x="3" y="6.5" width="9.5" height="4" rx="1" />
+      <path d="M10.5 6.5V3.5h2.5" />
+      <circle cx="4.5" cy="12.5" r="1.3" />
+      <circle cx="8" cy="12.5" r="1.3" />
+      <circle cx="11.5" cy="12.5" r="1.3" />
+    </svg>
+  )
+}
+
+export function OrbitIcon({ size, className, title }: IconProps) {
+  return (
+    <svg {...base(size, className, title)}>
+      <circle cx="8" cy="8" r="2.2" />
+      <ellipse cx="8" cy="8" rx="6.5" ry="2.8" transform="rotate(-28 8 8)" />
+      <circle cx="13" cy="5.5" r="0.9" fill="currentColor" />
+    </svg>
+  )
+}
+
 const resourceGlyphs: Record<string, React.ReactNode> = {
   oxygen: <>O₂</>,
   water: <>H₂O</>,
