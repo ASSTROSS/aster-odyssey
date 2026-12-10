@@ -28,6 +28,7 @@ import {
 } from './simulation';
 import { SpacecraftViewport3D } from './SpacecraftViewport3D';
 import { GroundStationMap, TelemetryGauges } from './TelemetryGauges';
+import { AstroChatbot } from '../components/ui/AstroChatbot';
 import { playSound } from '../audio';
 import './xploration.css';
 
@@ -175,6 +176,7 @@ export function XplorationPage({
   const [handbookOpen, setHandbookOpen] = useState(false);
   const [handbookTab, setHandbookTab] = useState<string>(HANDBOOK_SECTIONS[0].id);
   const [viewportExpanded, setViewportExpanded] = useState(false);
+  const [astroOpen, setAstroOpen] = useState(false);
 
   // Hold-to-launch tactile meter (0..100)
   const [holdPct, setHoldPct] = useState(0);
@@ -214,6 +216,18 @@ export function XplorationPage({
     () => computeTelemetry(config, extraCostM, extraMonths),
     [config, extraCostM, extraMonths],
   );
+
+  const spacecraftSummary = useMemo(() => {
+    const checks: string[] = [
+      `Objective: ${activeObjective.title} (Target: ${activeDestination.name})`,
+      `Mass: ${telemetry.totalMassKg} kg / ${telemetry.effectiveMaxMassKg} kg max (${telemetry.massOk ? 'OK' : 'OVERWEIGHT!'})`,
+      `Power: ${telemetry.powerUsedW} W used / ${telemetry.powerGeneratedW} W generated at ${Math.round(activeDestination.sunlightFactor * 100)}% sun (${telemetry.powerOk ? 'OK' : 'POWER DEFICIT!'})`,
+      `Budget: $${telemetry.totalCostM}M / $${telemetry.missionBudgetM}M (${telemetry.budgetOk ? 'OK' : 'OVER BUDGET!'})`,
+      `Data & Radio: ${telemetry.dataGeneratedGb} Gb/d vs ${telemetry.downlinkCapacityGb} Gb/d cap · Coverage ${telemetry.coveragePct}% (${telemetry.dataOk ? 'OK' : 'CHECK ANTENNA/BAND/DSN!'})`,
+      `Pointing: Level ${telemetry.pointingProvided} provided / Level ${telemetry.pointingRequired} required (${telemetry.pointingProvided >= telemetry.pointingRequired ? 'OK' : 'UPGRADE ATTITUDE CONTROL!'})`,
+    ];
+    return checks.join('\n');
+  }, [activeObjective.title, activeDestination.name, activeDestination.sunlightFactor, telemetry]);
 
   const logEvent = (role: RoleId | 'system', text: string) => {
     setActivity((prev) => [
@@ -643,6 +657,13 @@ export function XplorationPage({
               <span className="xp-pill xp-pill--pts">{points} PTS</span>
             </div>
           )}
+          <button
+            type="button"
+            className="xp-btn-primary"
+            onClick={() => setAstroOpen(true)}
+          >
+            🤖 AstroBot AI
+          </button>
           <button
             type="button"
             className="xp-btn-outline"
@@ -1806,6 +1827,14 @@ export function XplorationPage({
           </div>
         </div>
       )}
+      {/* AstroBot AI 2.0 Spacecraft Copilot */}
+      <AstroChatbot
+        isOpen={astroOpen}
+        onClose={() => setAstroOpen(false)}
+        mode="xploration"
+        currentMissionContext={`Xploration: ${activeObjective.title} (${activeDestination.name})`}
+        spacecraftSummary={spacecraftSummary}
+      />
     </div>
   );
 }
