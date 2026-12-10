@@ -29,6 +29,8 @@ import {
 import { SpacecraftViewport3D } from './SpacecraftViewport3D';
 import { GroundStationMap, TelemetryGauges } from './TelemetryGauges';
 import { AstroChatbot } from '../components/ui/AstroChatbot';
+import { analyzeAndOptimizeSpacecraft } from '../science/aiCommandEngine';
+import type { BotLanguage } from '../science/astroBotService';
 import { playSound } from '../audio';
 import './xploration.css';
 
@@ -177,6 +179,7 @@ export function XplorationPage({
   const [handbookTab, setHandbookTab] = useState<string>(HANDBOOK_SECTIONS[0].id);
   const [viewportExpanded, setViewportExpanded] = useState(false);
   const [astroOpen, setAstroOpen] = useState(false);
+  const [aiEngineerLang, setAiEngineerLang] = useState<BotLanguage>('en');
 
   // Hold-to-launch tactile meter (0..100)
   const [holdPct, setHoldPct] = useState(0);
@@ -1786,6 +1789,105 @@ export function XplorationPage({
                 <strong>{telemetry.buildMonths} mo</strong>
               </div>
             </div>
+
+            {/* AI Spacecraft Co-Engineer & Constraint-Satisfaction Optimizer */}
+            {(() => {
+              const aiReview = analyzeAndOptimizeSpacecraft(
+                config,
+                difficultyId,
+                fundsM,
+                aiEngineerLang,
+              );
+              return (
+                <section
+                  className="xp-ai-engineer"
+                  dir={aiEngineerLang === 'ar' ? 'rtl' : 'ltr'}
+                  aria-label="Xploration AI Co-Engineer"
+                >
+                  <div className="xp-ai-engineer__top">
+                    <div>
+                      <small>
+                        {aiEngineerLang === 'ar'
+                          ? 'مهندس المركبات الذكي · AI CO-ENGINEER'
+                          : 'AI CO-ENGINEER · LAUNCH PREDICTOR'}
+                      </small>
+                      <strong>
+                        {aiEngineerLang === 'ar'
+                          ? `جاهزية الإطلاق: ${aiReview.launchReadinessPct}%`
+                          : `Launch Readiness: ${aiReview.launchReadinessPct}%`}
+                      </strong>
+                    </div>
+                    <button
+                      type="button"
+                      className="ai-mini-pill-btn"
+                      onClick={() =>
+                        setAiEngineerLang((l) => (l === 'en' ? 'ar' : 'en'))
+                      }
+                    >
+                      {aiEngineerLang === 'en' ? 'عربي' : 'EN'}
+                    </button>
+                  </div>
+
+                  <div className="xp-ai-subsystems">
+                    {aiReview.subsystems.map((sub) => (
+                      <div key={sub.id} className="xp-ai-subrow">
+                        <span>{sub.label}</span>
+                        <div className="xp-ai-bar">
+                          <div
+                            className={`xp-ai-bar__fill xp-ai-bar__fill--${sub.status}`}
+                            style={{ width: `${sub.pct}%` }}
+                          />
+                        </div>
+                        <strong>{sub.pct}%</strong>
+                      </div>
+                    ))}
+                  </div>
+
+                  {aiReview.recommendedChanges.length > 0 && (
+                    <ul className="xp-ai-fixes">
+                      {aiReview.recommendedChanges.slice(0, 3).map((rec, i) => (
+                        <li key={i}>⚡ {rec}</li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {aiReview.canAutoFix &&
+                    (phase === 'design' || phase === 'budget' || phase === 'gonogo') && (
+                      <button
+                        type="button"
+                        className="xp-ai-optimize-btn"
+                        onClick={() => {
+                          playSound('inspect-system');
+                          setConfig(aiReview.optimizedConfig);
+                          setActivity((prev) => [
+                            {
+                              id: `ai-opt-${Date.now()}`,
+                              role: 'system',
+                              text: `AstroBot AI Co-Engineer auto-optimized spacecraft blueprint ($${aiReview.optimizedCostM}M · 100% Launch Readiness).`,
+                              time: nowStamp(),
+                            },
+                            ...prev,
+                          ]);
+                        }}
+                      >
+                        ⚡{' '}
+                        {aiEngineerLang === 'ar'
+                          ? `تحسين المركبة تلقائياً ($${aiReview.optimizedCostM}M)`
+                          : `Auto-Optimize Blueprint ($${aiReview.optimizedCostM}M)`}
+                      </button>
+                    )}
+
+                  {!aiReview.canAutoFix && aiReview.launchReadinessPct === 100 && (
+                    <div className="xp-ai-ready-badge">
+                      ✅{' '}
+                      {aiEngineerLang === 'ar'
+                        ? 'المركبة مطابقة 100% لفيزياء ناسا وجاهزة للإطلاق!'
+                        : '100% NASA Physics Verified — Cleared for Launch!'}
+                    </div>
+                  )}
+                </section>
+              );
+            })()}
           </aside>
         </div>
       )}

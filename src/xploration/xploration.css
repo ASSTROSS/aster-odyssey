@@ -1340,3 +1340,106 @@
   color: #cbd5e1;
   line-height: 1.5;
 }
+
+
+/* Xploration AI Co-Engineer & Constraint-Satisfaction Optimizer */
+.xp-ai-engineer {
+  margin-top: 0.85rem;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  background: linear-gradient(155deg, rgba(10, 22, 42, 0.94), rgba(15, 23, 42, 0.92));
+}
+
+.xp-ai-engineer__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.xp-ai-engineer__top small {
+  display: block;
+  font-family: monospace;
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  color: #7dd3fc;
+}
+
+.xp-ai-engineer__top strong {
+  font-size: 0.95rem;
+  color: #f8fafc;
+}
+
+.xp-ai-subsystems {
+  display: grid;
+  gap: 0.36rem;
+  margin-bottom: 0.65rem;
+}
+
+.xp-ai-subrow {
+  display: grid;
+  grid-template-columns: 98px 1fr 38px;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.72rem;
+  color: #cbd5e1;
+}
+
+.xp-ai-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+}
+
+.xp-ai-bar__fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 240ms ease;
+}
+.xp-ai-bar__fill--ok { background: #34d399; }
+.xp-ai-bar__fill--warn { background: #fbbf24; }
+.xp-ai-bar__fill--fail { background: #f87171; }
+
+.xp-ai-fixes {
+  list-style: none;
+  margin: 0 0 0.65rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  background: rgba(124, 45, 18, 0.22);
+  border: 1px solid rgba(251, 146, 60, 0.32);
+  font-size: 0.74rem;
+  color: #fed7aa;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.xp-ai-optimize-btn {
+  width: 100%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid rgba(253, 186, 116, 0.6);
+  background: linear-gradient(135deg, #fbbf24, #f97316);
+  color: #0b0f19;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 150ms ease, filter 150ms ease;
+}
+.xp-ai-optimize-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.xp-ai-ready-badge {
+  padding: 0.5rem 0.7rem;
+  border-radius: 8px;
+  background: rgba(20, 83, 45, 0.38);
+  border: 1px solid rgba(74, 222, 128, 0.45);
+  color: #86efac;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-align: center;
+}
