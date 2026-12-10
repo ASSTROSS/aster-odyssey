@@ -1,4 +1,5 @@
 import { ALL_RESOURCE_KEYS } from '../../game/resourceEngine'
+import { PASSING_MISSION_SCORE } from '../../game/briefBuilder'
 import type { Resources } from '../../game/types'
 
 interface DebriefScoreProps {
@@ -9,10 +10,10 @@ interface DebriefScoreProps {
 }
 
 const GRADE_THRESHOLDS: { min: number; label: string; note: string }[] = [
-  { min: 800, label: 'Mission Commander', note: 'Excellent systems thinking — resources stayed balanced through every event.' },
-  { min: 600, label: 'Systems Specialist', note: 'Strong decisions. A few systems dipped, but you kept the base running.' },
-  { min: 400, label: 'Base Engineer', note: 'Good effort. Review the trade-offs below to keep resources above 30.' },
-  { min: 0, label: 'Cadet Trainee', note: 'Every controller starts here. Replay the mission and try a different strategy.' },
+  { min: 850, label: 'Mission Commander', note: 'Excellent systems thinking — resources stayed balanced through every event.' },
+  { min: PASSING_MISSION_SCORE, label: 'Systems Specialist', note: 'Solid mission planning — you cleared the 700+ threshold and kept the base running.' },
+  { min: 500, label: 'Base Engineer', note: 'Close! Review the trade-offs below and reach 700+ to unlock the next mission.' },
+  { min: 0, label: 'Cadet Trainee', note: 'Every controller starts here. Replay the mission and aim for 700+.' },
 ]
 
 function gradeFor(score: number) {
@@ -21,6 +22,7 @@ function gradeFor(score: number) {
 
 export function DebriefScore({ score, finalResources, decisionCount, isStabilization }: DebriefScoreProps) {
   const grade = gradeFor(score)
+  const passed = !isStabilization && score >= PASSING_MISSION_SCORE
   const average = Math.round(
     ALL_RESOURCE_KEYS.reduce((acc, key) => acc + finalResources[key], 0) /
       ALL_RESOURCE_KEYS.length,
@@ -34,6 +36,11 @@ export function DebriefScore({ score, finalResources, decisionCount, isStabiliza
       <div className="debrief-score__grade">
         <span className="debrief-score__value">{score}</span>
         <span className="debrief-score__denominator">/ 1000</span>
+        <span className={`debrief-pass-pill ${passed ? 'debrief-pass-pill--pass' : 'debrief-pass-pill--fail'}`}>
+          {passed
+            ? `PASSED (≥ ${PASSING_MISSION_SCORE}) · NEXT MISSION UNLOCKED`
+            : `LOCKED · NEED ${PASSING_MISSION_SCORE}+ TO UNLOCK NEXT MISSION`}
+        </span>
         <strong>{grade.label}</strong>
         <p>
           {isStabilization

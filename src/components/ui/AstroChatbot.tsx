@@ -380,7 +380,12 @@ export function AstroChatbot({
         </header>
 
         {/* AI Copilot Mode Tabs */}
-        <div className="astro-mode-tabs" role="tablist" aria-label="AstroBot AI modes">
+        <div
+          className="astro-mode-tabs"
+          role="tablist"
+          aria-label="AstroBot AI modes"
+          dir={lang === 'ar' ? 'rtl' : 'ltr'}
+        >
           <button
             type="button"
             role="tab"
@@ -411,7 +416,7 @@ export function AstroChatbot({
         </div>
 
         {/* Space Cadet Knowledge Badges Bar */}
-        <div className="astro-badges-bar">
+        <div className="astro-badges-bar" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
           <div className="astro-badges-summary">
             <span className="astro-badges-icon"><SparkIcon /></span>
             <strong>{lang === 'ar' ? 'شارات المعرفة:' : 'Space Knowledge Badges:'}</strong>
@@ -480,7 +485,7 @@ export function AstroChatbot({
         {activeTab === 'chat' && (
           <>
             {/* Quick Suggestion Chips */}
-            <div className="astro-quick-chips">
+            <div className="astro-quick-chips" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
               {mode === 'xploration' ? (
                 <>
                   <button
@@ -494,7 +499,7 @@ export function AstroChatbot({
                       )
                     }
                   >
-                    <SparkIcon size={14} /> {lang === 'ar' ? 'تحليل المركبة AI' : 'AI Spacecraft Audit'}
+                    <SparkIcon size={14} /> <span>{lang === 'ar' ? 'تحليل ذكي للمركبة' : 'AI Spacecraft Audit'}</span>
                   </button>
                   <button
                     type="button"
@@ -507,7 +512,7 @@ export function AstroChatbot({
                       )
                     }
                   >
-                    <SunIcon size={14} /> {lang === 'ar' ? 'طاقة المريخ 43%' : 'Mars Power & MMRTG'}
+                    <SunIcon size={14} /> <span>{lang === 'ar' ? 'طاقة المريخ الشمسية' : 'Mars Power & MMRTG'}</span>
                   </button>
                   <button
                     type="button"
@@ -520,7 +525,7 @@ export function AstroChatbot({
                       )
                     }
                   >
-                    <SignalIcon size={14} /> {lang === 'ar' ? 'اتصالات DSN' : 'DSN & X-Band'}
+                    <SignalIcon size={14} /> <span>{lang === 'ar' ? 'اتصالات الفضاء العميق' : 'DSN & X-Band'}</span>
                   </button>
                 </>
               ) : mode === 'gameplay' ? (
@@ -536,7 +541,7 @@ export function AstroChatbot({
                       )
                     }
                   >
-                    <SparkIcon size={14} /> {lang === 'ar' ? 'تشخيص القاعدة AI' : 'AI Diagnose Base'}
+                    <SparkIcon size={14} /> <span>{lang === 'ar' ? 'تشخيص ذكي للقاعدة' : 'AI Diagnose Base'}</span>
                   </button>
                   <button
                     type="button"
@@ -549,7 +554,7 @@ export function AstroChatbot({
                       )
                     }
                   >
-                    <ShieldIcon size={14} /> {lang === 'ar' ? 'الأكسجين والمياه' : 'Oxygen & ECLSS'}
+                    <ShieldIcon size={14} /> <span>{lang === 'ar' ? 'الأكسجين والمياه' : 'Oxygen & ECLSS'}</span>
                   </button>
                   <button
                     type="button"
@@ -562,7 +567,7 @@ export function AstroChatbot({
                       )
                     }
                   >
-                    <RocketIcon size={14} /> {lang === 'ar' ? 'AutoNav وتأخير الإشارة' : 'AutoNav & Delay'}
+                    <RocketIcon size={14} /> <span>{lang === 'ar' ? 'القيادة الذاتية وتأخير الإشارة' : 'AutoNav & Delay'}</span>
                   </button>
                   <button
                     type="button"
@@ -575,7 +580,7 @@ export function AstroChatbot({
                       )
                     }
                   >
-                    <LeafIcon size={14} /> {lang === 'ar' ? 'الصوبة المريخية' : 'Martian Greenhouse'}
+                    <LeafIcon size={14} /> <span>{lang === 'ar' ? 'الصوبة المريخية' : 'Martian Greenhouse'}</span>
                   </button>
                 </>
               ) : (
@@ -591,7 +596,7 @@ export function AstroChatbot({
                       )
                     }
                   >
-                    <PlanetIcon size={14} /> {lang === 'ar' ? 'الثقوب السوداء' : 'Black Holes'}
+                    <PlanetIcon size={14} /> <span>{lang === 'ar' ? 'الثقوب السوداء' : 'Black Holes'}</span>
                   </button>
                   <button
                     type="button"
@@ -604,7 +609,7 @@ export function AstroChatbot({
                       )
                     }
                   >
-                    <RocketIcon size={14} /> {lang === 'ar' ? 'كيف تعمل الصواريخ' : 'How Rockets Work'}
+                    <RocketIcon size={14} /> <span>{lang === 'ar' ? 'كيف تعمل الصواريخ' : 'How Rockets Work'}</span>
                   </button>
                   <button
                     type="button"
@@ -617,7 +622,7 @@ export function AstroChatbot({
                       )
                     }
                   >
-                    <ShieldIcon size={14} /> {lang === 'ar' ? 'دعم الحياة بالمريخ' : 'Mars Life Support'}
+                    <ShieldIcon size={14} /> <span>{lang === 'ar' ? 'دعم الحياة بالمريخ' : 'Mars Life Support'}</span>
                   </button>
                   <button
                     type="button"
@@ -630,7 +635,7 @@ export function AstroChatbot({
                       )
                     }
                   >
-                    <SparkIcon size={14} /> {lang === 'ar' ? 'ذكاء الروفر AutoNav' : 'Rover AutoNav AI'}
+                    <SparkIcon size={14} /> <span>{lang === 'ar' ? 'ذكاء الروفر الذاتي' : 'Rover AutoNav AI'}</span>
                   </button>
                   <button
                     type="button"
@@ -643,7 +648,7 @@ export function AstroChatbot({
                       )
                     }
                   >
-                    <SignalIcon size={14} /> {lang === 'ar' ? 'تلسكوب جيمس ويب' : 'James Webb'}
+                    <SignalIcon size={14} /> <span>{lang === 'ar' ? 'تلسكوب جيمس ويب' : 'James Webb'}</span>
                   </button>
                   <button
                     type="button"
@@ -656,7 +661,7 @@ export function AstroChatbot({
                       )
                     }
                   >
-                    <SunIcon size={14} /> {lang === 'ar' ? 'العواصف الشمسية' : 'Solar Storms'}
+                    <SunIcon size={14} /> <span>{lang === 'ar' ? 'العواصف الشمسية' : 'Solar Storms'}</span>
                   </button>
                 </>
               )}
