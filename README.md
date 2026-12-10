@@ -18,7 +18,7 @@
     <img src="https://img.shields.io/badge/Three.js-R3F-000000?style=for-the-badge&logo=threedotjs&logoColor=white" alt="Three.js & React Three Fiber" />
     <img src="https://img.shields.io/badge/Vite-8-1E1B4B?style=for-the-badge&logo=vite&logoColor=646CFF" alt="Vite 8" />
     <img src="https://img.shields.io/badge/Zustand-5-2B1C10?style=for-the-badge&logo=react&logoColor=F97316" alt="Zustand 5" />
-    <img src="https://img.shields.io/badge/Vitest-86%2F86_Passing-1A2E05?style=for-the-badge&logo=vitest&logoColor=6E9F18" alt="86 of 86 Vitest Tests Passing" />
+    <img src="https://img.shields.io/badge/Vitest-87%2F87_Passing-1A2E05?style=for-the-badge&logo=vitest&logoColor=6E9F18" alt="87 of 87 Vitest Tests Passing" />
   </p>
 
   <!-- Project & AI Capability Badges -->
