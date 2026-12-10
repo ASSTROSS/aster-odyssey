@@ -18,7 +18,7 @@
     <img src="https://img.shields.io/badge/Three.js-R3F-000000?style=for-the-badge&logo=threedotjs&logoColor=white" alt="Three.js & React Three Fiber" />
     <img src="https://img.shields.io/badge/Vite-8-1E1B4B?style=for-the-badge&logo=vite&logoColor=646CFF" alt="Vite 8" />
     <img src="https://img.shields.io/badge/Zustand-5-2B1C10?style=for-the-badge&logo=react&logoColor=F97316" alt="Zustand 5" />
-    <img src="https://img.shields.io/badge/Vitest-84%2F84_Passing-1A2E05?style=for-the-badge&logo=vitest&logoColor=6E9F18" alt="84 of 84 Vitest Tests Passing" />
+    <img src="https://img.shields.io/badge/Vitest-86%2F86_Passing-1A2E05?style=for-the-badge&logo=vitest&logoColor=6E9F18" alt="86 of 86 Vitest Tests Passing" />
   </p>
 
   <!-- Project & AI Capability Badges -->
@@ -83,8 +83,8 @@ Rather than bolting on a single static chatbot, **Aster Odyssey** integrates **7
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>📊 4. AI Flight Director Debrief &amp; What-If Lab</h3>
-      <p>After every run, review a bespoke <strong>6-Axis SVG Mastery Radar</strong>, explore <strong>What-If Counterfactual Simulations</strong> showing exact score gains from alternative engineering choices, and listen to an interactive <strong>Spoken Voice Debrief</strong>.</p>
+      <h3>📊 4. AI Flight Director Debrief &amp; Passing-Path Solver</h3>
+      <p>After every run, review a bespoke <strong>6-Axis SVG Mastery Radar</strong>, single-swap What-If simulations with exact points-short indicators, a <strong>Fastest Safe Path to 700+ Pass</strong> multi-decision solver, and an interactive <strong>Spoken Voice Debrief</strong>.</p>
       <h3>🎙️ 5. Hands-Free Voice Mission Control</h3>
       <p>Issue voice commands during 3D Mars gameplay and chat with AstroBot via the <strong>Web Speech API</strong> with bilingual English &amp; Arabic read-aloud support.</p>
     </td>
