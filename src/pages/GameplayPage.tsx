@@ -350,6 +350,8 @@ export function GameplayPage() {
       <AstroChatbot
         isOpen={isChatOpen}
         onClose={() => setIsChatOpen(false)}
+        mode="gameplay"
+        liveResources={store.resources}
         currentMissionContext={`${level.title} · Sol ${store.eventIndex + 1} · ${targetName} System`}
         initialPrompt={chatInitialPrompt}
         onClearInitialPrompt={() => setChatInitialPrompt(null)}
