@@ -20,6 +20,7 @@ import {
 } from "../game/uiAdapter";
 import { XPLORATION_MISSION_ID } from "../data/xplorationMission";
 import { PASSING_MISSION_SCORE } from "../game/briefBuilder";
+import { getMissionDebriefOutcome } from "../game/progression";
 
 const resourceOrder = Object.keys(resourceMeta) as ResourceKey[];
 
@@ -53,6 +54,14 @@ export function MissionBriefPage() {
     : false;
   const passedScore =
     !report.isStabilization && report.planningScore >= PASSING_MISSION_SCORE;
+  const outcome = getMissionDebriefOutcome({
+    levelId: report.levelId,
+    status: report.status,
+    planningScore: report.planningScore,
+    isStabilization: report.isStabilization,
+    completedLevelIds,
+    passingScore: PASSING_MISSION_SCORE,
+  });
   const facts = report.scienceFactIds
     .map((id) => scienceFacts[id])
     .filter(Boolean)
@@ -64,32 +73,30 @@ export function MissionBriefPage() {
         <span className="brief-stars" aria-hidden="true">
           <SparkIcon /><SparkIcon /><SparkIcon />
         </span>
-        <span className="eyebrow">TRANSMISSION RECEIVED · ASTER BASE</span>
+        <span className="eyebrow">
+          {outcome.kind === "custom-ai"
+            ? "AI CRISIS LAB · CUSTOM SIMULATION REPORT"
+            : "TRANSMISSION RECEIVED · ASTER BASE"}
+        </span>
         <h1>MISSION BRIEF</h1>
         <p>{report.title}</p>
         <div className="completion-badge">
           <span aria-hidden="true"><CheckIcon /></span>
           <div>
             <strong>
-              {report.status === "reviewed"
-                ? "Mission Reviewed"
-                : report.status === "stabilized"
-                  ? "Crew Stabilized"
-                  : "Support Needed"}
+              {outcome.kind === "custom-ai"
+                ? outcome.passedScore
+                  ? "Custom AI Mission Complete"
+                  : report.isStabilization
+                    ? "Crew Stabilized"
+                    : "Support Needed"
+                : report.status === "reviewed"
+                  ? "Mission Reviewed"
+                  : report.status === "stabilized"
+                    ? "Crew Stabilized"
+                    : "Support Needed"}
             </strong>
-            <small>
-              {report.isStabilization
-                ? `The crew stabilized the base before failure. Score at least ${PASSING_MISSION_SCORE}/1000 without exhausting a system to unlock the next mission.`
-                : !passedScore
-                  ? `You scored ${report.planningScore}/1000. Score at least ${PASSING_MISSION_SCORE}/1000 to unlock the next mission — review the trade-offs and replay!`
-                  : report.status === "reviewed"
-                    ? nextLevel
-                      ? `Mission ${String(nextLevel.order).padStart(2, "0")} is now unlocked and ready to play.`
-                      : report.levelId === XPLORATION_MISSION_ID
-                        ? "The exclusive mission is complete. Replay it or return to Mission Library."
-                        : "The 12-mission campaign is complete!"
-                    : `Passed the ${PASSING_MISSION_SCORE}+ score threshold! Review any resource warnings to polish your next run.`}
-            </small>
+            <small>{outcome.heroSubtitle}</small>
           </div>
         </div>
       </header>
@@ -102,6 +109,7 @@ export function MissionBriefPage() {
             finalResources={report.ended}
             decisionCount={report.decisions.length}
             isStabilization={report.isStabilization}
+            passPillText={outcome.scorePillText}
           />
         </section>
 
