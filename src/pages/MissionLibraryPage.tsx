@@ -102,6 +102,17 @@ export function MissionLibraryPage() {
           mission to unlock the next challenge while keeping completed missions
           ready to replay.
         </p>
+        <div className="score-criteria-strip" aria-label="Mission scoring and pass criteria">
+          <span>
+            <strong>Pass Gate:</strong> ≥ {PASSING_MISSION_SCORE} / 1000
+          </span>
+          <span>
+            <strong>Score Formula:</strong> Avg Resource Health × 7 + Optimal Decisions × 350
+          </span>
+          <span>
+            <strong>Safety Rule:</strong> Keep all 6 life-support systems &gt; 0 (Caution alerts &lt; 30)
+          </span>
+        </div>
         <div className="library-avatar-control">
           <AvatarIdentity avatarId={selectedAvatarId} />
           <button
