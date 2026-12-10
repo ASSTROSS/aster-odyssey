@@ -96,6 +96,12 @@ export const useGameStore = create<GameStore>()(persist<GameStore, [], [], Persi
     });
   },
 
+  startCustomMission: (level: MissionLevel) => {
+    set({
+      ...createInitialLevelState(level),
+    });
+  },
+
   chooseOption: (choiceId: string) => {
     const state = get();
     const {

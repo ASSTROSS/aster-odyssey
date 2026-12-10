@@ -155,6 +155,7 @@ export interface GameStore {
   completedLevelIds: LevelId[];
 
   selectLevel: (levelId: LevelId) => void;
+  startCustomMission: (level: MissionLevel) => void;
   chooseOption: (choiceId: string) => void;
   continueMission: () => void;
   returnToLibrary: () => void;

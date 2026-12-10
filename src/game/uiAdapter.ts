@@ -234,6 +234,8 @@ export { isLevelUnlocked };
 interface AdapterState {
   screen: ScreenId;
   activeLevelId: LevelId | null;
+  activeLevel: MissionLevel | null;
+  engineLevel: EngineLevel | null;
   eventIndex: number;
   resources: Resources;
   initialResources: Resources;
@@ -243,6 +245,7 @@ interface AdapterState {
   currentReport: MissionReport | null;
   completedLevelIds: LevelId[];
   selectLevel: (id: LevelId) => void;
+  startCustomMission: (level: EngineLevel) => void;
   chooseOption: (id: string) => void;
   continueMission: () => void;
   returnToLibrary: () => void;
@@ -257,9 +260,25 @@ export function useGameStore<T>(selector: (state: AdapterState) => T): T {
   const adaptedState = useMemo<AdapterState>(() => {
     const currentDecision = engine.resolvedChoiceForCurrentEvent;
 
+    const adaptedActiveLevel: MissionLevel | null = engine.currentLevel
+      ? {
+          id: engine.currentLevel.id,
+          order: engine.currentLevel.levelNumber,
+          title: engine.currentLevel.title,
+          difficulty: engine.currentLevel.difficulty,
+          objective: engine.currentLevel.learningObjectives.join(" "),
+          storyIntro: engine.currentLevel.story,
+          initialResources: engine.currentLevel.initialResources,
+          events: engine.currentLevel.events.map(mapEvent),
+          estimatedMinutes: toMinutes(engine.currentLevel.estimatedMinutes),
+        }
+      : null;
+
     const state: AdapterState = {
       screen,
       activeLevelId: engine.selectedLevelId,
+      activeLevel: adaptedActiveLevel,
+      engineLevel: engine.currentLevel,
       eventIndex: engine.currentEventIndex,
       resources: engine.resources,
       initialResources:
@@ -281,6 +300,11 @@ export function useGameStore<T>(selector: (state: AdapterState) => T): T {
         }
 
         engine.selectLevel(id);
+        useNavigationStore.setState({ screen: "gameplay" });
+      },
+
+      startCustomMission: (customLevel) => {
+        engine.startCustomMission(customLevel);
         useNavigationStore.setState({ screen: "gameplay" });
       },
 
