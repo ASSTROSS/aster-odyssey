@@ -52,15 +52,18 @@ const containerStyle: CSSProperties = {
 const promptStyle: CSSProperties = {
   position: "absolute",
   left: "50%",
-  bottom: 20,
+  bottom: 22,
   transform: "translateX(-50%)",
   maxWidth: "calc(100% - 32px)",
-  padding: "8px 16px",
+  padding: "11px 22px",
   borderRadius: 999,
-  font: "600 15px/1.35 system-ui, sans-serif",
-  color: "#ffffff",
-  background: "rgba(20, 24, 40, 0.78)",
-  boxShadow: "0 4px 14px rgba(0, 0, 0, 0.3)",
+  font: '700 17px/1.35 "Space Grotesk", "Inter", system-ui, sans-serif',
+  letterSpacing: "0.015em",
+  color: "#f8fafc",
+  background: "linear-gradient(180deg, rgba(9, 18, 40, 0.94), rgba(17, 32, 64, 0.94))",
+  border: "1.5px solid rgba(56, 189, 248, 0.6)",
+  backdropFilter: "blur(12px)",
+  boxShadow: "0 8px 26px rgba(2, 6, 23, 0.55), 0 0 18px rgba(56, 189, 248, 0.25)",
   pointerEvents: "none",
   textAlign: "center",
 };
@@ -77,12 +80,14 @@ const fallbackStyle: CSSProperties = {
 
 const keyCapStyle: CSSProperties = {
   display: "inline-block",
-  minWidth: "1.4em",
-  padding: "0 6px",
-  margin: "0 2px",
-  borderRadius: 6,
-  background: "#ffffff",
-  color: "#1d1f2b",
+  minWidth: "1.55em",
+  padding: "1px 8px",
+  margin: "0 5px",
+  borderRadius: 7,
+  background: "linear-gradient(180deg, #fde68a 0%, #f59e0b 100%)",
+  color: "#091228",
+  fontWeight: 800,
+  boxShadow: "0 2px 8px rgba(245, 158, 11, 0.45)",
 };
 
 const FALLBACK_TEXT = "Mars base preview unavailable";
