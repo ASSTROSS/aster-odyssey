@@ -100,15 +100,33 @@ describe('science fact links', () => {
 })
 
 describe('AstroBot AI 2.0 Copilot upgrades', () => {
-  it('understands and answers Arabic space science queries with NASA citations & follow-ups', async () => {
+  it('understands and answers Arabic & Egyptian Arabic queries with prefixes and greetings', async () => {
     useOfflineBackend()
-    const response = await askAstroBot('كيف نصنع الأكسجين على المريخ؟')
 
-    expect(response.language).toBe('ar')
-    expect(response.answer).toMatch(/MOXIE|أكسجين|ECLSS/)
-    expect(response.sources.length).toBeGreaterThan(0)
-    expect(response.followUps?.length).toBeGreaterThan(0)
-    expect(response.unlockedBadgeId).toBe('life-support')
+    const greet = await askAstroBot('أهلا ازيك يا أستروبوت')
+    expect(greet.language).toBe('ar')
+    expect(greet.answer).toMatch(/AstroBot AI 2\.0/)
+    expect(greet.sources.length).toBeGreaterThan(0)
+
+    const prefixedMars = await askAstroBot('كلمني عن المريخ وحرارته وجاذبيته')
+    expect(prefixedMars.language).toBe('ar')
+    expect(prefixedMars.answer).toMatch(/225|38%|المريخ/)
+    expect(prefixedMars.sources.length).toBeGreaterThan(0)
+
+    const blackHoleAr = await askAstroBot('ايه هو الثقب الأسود؟')
+    expect(blackHoleAr.language).toBe('ar')
+    expect(blackHoleAr.answer).toMatch(/الثقب الأسود|أفق الحدث/)
+    expect(blackHoleAr.unlockedBadgeId).toBe('deep-space')
+
+    const oxygenAr = await askAstroBot('كيف نصنع الأكسجين على المريخ؟')
+    expect(oxygenAr.language).toBe('ar')
+    expect(oxygenAr.answer).toMatch(/MOXIE|أكسجين|ECLSS/)
+    expect(oxygenAr.followUps?.length).toBeGreaterThan(0)
+    expect(oxygenAr.unlockedBadgeId).toBe('life-support')
+
+    const helpAr = await askAstroBot('ازاي العب اللعبة دي؟')
+    expect(helpAr.language).toBe('ar')
+    expect(helpAr.answer).toMatch(/WASD|Aster Odyssey|12/)
   })
 
   it('runs real-time colony telemetry diagnostics and detects cascading risks', () => {

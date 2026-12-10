@@ -69,11 +69,42 @@ function normalizeForMatching(text: string): string {
     .trim()
 }
 
+function stemArabicToken(token: string): string {
+  if (!hasArabic(token) || token.length <= 3) return token
+  return token
+    .replace(/^(وال|بال|كال|فال|لل|ال)/, '')
+    .replace(/^(وب|ول|وك|وف)/, '')
+    .replace(/^(و|ب|ل|ف|ك)(?=.{3,})/, '')
+}
+
+function normalizeArabicStems(text: string): string[] {
+  return normalizeForMatching(text)
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(stemArabicToken)
+}
+
 function containsKeyword(text: string, keyword: string): boolean {
+  const normalizedKeyword = normalizeForMatching(keyword)
+  if (!normalizedKeyword) return false
+
+  // Arabic morphological matching: strip common prefixes (ال/وال/بال/لل/و/ب/ل) so
+  // "المريخ", "بالمريخ", "مريخ" and "الثقب الاسود" / "ثقب اسود" all match reliably.
+  if (hasArabic(normalizedKeyword)) {
+    const textStems = normalizeArabicStems(text)
+    const kwStems = normalizeArabicStems(keyword)
+    if (kwStems.length === 0) return false
+    const joinedText = textStems.join(' ')
+    const joinedKw = kwStems.join(' ')
+    if (joinedText.includes(joinedKw)) return true
+    return kwStems.every((kw) =>
+      textStems.some((t) => t === kw || (kw.length >= 3 && t.includes(kw))),
+    )
+  }
+
+  // English keeps strict word boundaries so "start" never matches "star".
   const normalizedText = ` ${normalizeForMatching(text)} `
-  const normalizedKeyword = ` ${normalizeForMatching(keyword)} `
-  if (normalizedKeyword.trim().length === 0) return false
-  return normalizedText.includes(normalizedKeyword)
+  return normalizedText.includes(` ${normalizedKeyword} `)
 }
 
 function asksForLiveCurrent(text: string): boolean {
@@ -89,6 +120,53 @@ function asksForLiveCurrent(text: string): boolean {
     'الان',
     'مباشر',
   ].some((keyword) => containsKeyword(text, keyword))
+}
+
+function asksForGreetingOrIdentity(text: string): boolean {
+  return [
+    'hello',
+    'hi',
+    'hey',
+    'good morning',
+    'good evening',
+    'who are you',
+    'what can you do',
+    'اهلا',
+    'اهلين',
+    'ازيك',
+    'عامل ايه',
+    'السلام عليكم',
+    'مرحبا',
+    'هاي',
+    'هلو',
+    'صباح الخير',
+    'مساء الخير',
+    'مين انت',
+    'انت مين',
+    'بتعمل ايه',
+    'عرفني بنفسك',
+  ].some((kw) => containsKeyword(text, kw))
+}
+
+function asksForGameHelp(text: string): boolean {
+  return [
+    'how to play',
+    'game controls',
+    'how does this game work',
+    'what is aster base',
+    'what is aster odyssey',
+    'ازاي العب',
+    'كيف العب',
+    'العب ازاي',
+    'اللعبه',
+    'التحكم',
+    'المهمات',
+    'اعمل ايه',
+    'ساعدني',
+    'مساعده',
+    'شرح اللعبه',
+    'فكره اللعبه',
+  ].some((kw) => containsKeyword(text, kw))
 }
 
 function asksForBaseDiagnosis(text: string): boolean {
@@ -107,6 +185,8 @@ function asksForBaseDiagnosis(text: string): boolean {
     'حاله القاعده',
     'تلميح',
     'نصيحه للمهمه',
+    'اعمل ايه في المهمه',
+    'الموارد',
   ].some((kw) => containsKeyword(text, kw))
 }
 
@@ -225,6 +305,56 @@ export interface GeneralKnowledgeEntry {
 }
 
 export const GENERAL_SPACE_KNOWLEDGE: GeneralKnowledgeEntry[] = [
+  {
+    keywords: [
+      'temperature',
+      'cold',
+      'heat',
+      'thermal',
+      'gravity',
+      'atmosphere',
+      'how far',
+      'distance to mars',
+      'travel to mars',
+      'mars weather',
+      'red planet',
+      'mars facts',
+      'iss',
+      'space station',
+    ],
+    arabicKeywords: [
+      'حراره',
+      'برد',
+      'ساقعه',
+      'جو المريخ',
+      'غلاف جوي',
+      'جاذبيه',
+      'مسافه',
+      'بعيد',
+      'رحله المريخ',
+      'المريخ',
+      'مريخ',
+      'محطه الفضاء',
+      'الكوكب الاحمر',
+      'لماذا المريخ احمر',
+    ],
+    badgeId: 'planetary-scout',
+    title: 'Mars Environment, Gravity, Temperature & Travel',
+    answer:
+      'Mars averages ~225 million km from Earth (a 6–9 month spacecraft journey). Its surface gravity is only 38% of Earth’s, its thin atmosphere is 95% CO₂, and iron-oxide dust gives the Red Planet its rusty color! Daytime equator highs can touch +20°C, while Martian nights plunge below -70°C (and -140°C at the poles)—making habitat insulation and thermal control vital for crew survival.',
+    arabicAnswer:
+      'يبعد المريخ عن الأرض بمتوسط 225 مليون كم (تستغرق الرحلة 6 إلى 9 أشهر!). جاذبيته 38% فقط من جاذبية الأرض، وغلافه الجوي رقيق جداً ويتكوّن من 95% ثاني أكسيد الكربون، ولونه الأحمر سببه غبار أكسيد الحديد (الصدأ). وتصل حرارته نهاراً عند خط الاستواء إلى +20°C لكنها تهبط ليلاً تحت -70°C (وحتى -140°C عند القطبين)، ولذلك يعد العزل والتحكم الحراري أساسياً لبقاء الطاقم في Aster Base!',
+    source: 'NASA Mars Facts — Atmosphere, Gravity & Climate',
+    url: 'https://science.nasa.gov/mars/facts/',
+    jargon: [
+      'SOL: One Martian day — 24 hours and 39 minutes.',
+      'IRON OXIDE: Rusty mineral dust covering the Martian surface and tinting its sky.',
+    ],
+    followUps: {
+      en: ['How does NASA MOXIE make oxygen from Mars air?', 'How do dust storms affect Mars solar power?'],
+      ar: ['كيف تصنع ناسا الأكسجين من هواء المريخ؟', 'كيف تؤثر العواصف الرملية على الطاقة في المريخ؟'],
+    },
+  },
   {
     keywords: [
       'communications',
@@ -884,6 +1014,57 @@ export async function askAstroBot(
     // Backend offline or API key not configured — fall through seamlessly to upgraded Client AI Copilot
   }
 
+  // 1.5 Conversational greetings, identity, and game-guide intents (both Arabic & English)
+  if (asksForGreetingOrIdentity(question)) {
+    return {
+      answer:
+        detectedLang === 'ar'
+          ? 'أهلاً بك يا بطل في Aster Odyssey! أنا AstroBot AI 2.0 — مساعدك الذكي للفضاء وهندسة المهمات. أقدر أجاوبك بالعربي أو الإنجليزي عن المريخ، الأكسجين، الزراعة المائية، الصواريخ، الثقوب السوداء، أشخّص موارد قاعدتك لايف، أراجع مركبتك في Xploration، وأعملك تحدي Space Quiz! تحب نبدأ بإيه؟'
+          : 'Welcome aboard Aster Odyssey! I am AstroBot AI 2.0 — your bilingual NASA-grounded space engineering copilot. Ask me anything about Mars, life support, rockets, black holes, run a Live Base Diagnosis, audit your Xploration spacecraft, or try the Space AI Quiz!',
+      sources: [
+        {
+          title: 'NASA Mars Exploration Program',
+          dataset: 'NASA Science',
+          url: 'https://science.nasa.gov/mars/',
+        },
+      ],
+      jargon: [],
+      followUps:
+        detectedLang === 'ar'
+          ? ['احكيلي عن المريخ وحرارته وجاذبيته', 'كيف نصنع الأكسجين على المريخ؟', 'ازاي ألعب اللعبة والمهمات؟']
+          : ['Tell me about Mars temperature & gravity', 'How does NASA make oxygen on Mars?', 'How do I play Aster Odyssey?'],
+      confidence: 'high',
+      language: detectedLang,
+      backend: 'client-kb',
+    }
+  }
+
+  if (asksForGameHelp(question)) {
+    return {
+      answer:
+        detectedLang === 'ar'
+          ? 'في لعبة Aster Odyssey (قاعدة Aster Base) عندك 12 مهمة متدرجة من Beginner لحد Capstone + مهمة Xploration: Mission Control الحصرية! داخل المهمات تحرك بـ WASD أو الأسهم (أو أزرار اللمس)، اقترب من النظام المضيء باللون الأصفر واضغط E لفحصه واتخاذ قرار هندسي يوازن الـ 6 موارد (الأكسجين، المياه، الغذاء، الطاقة، الإشعاع، الحرارة). وفي Xploration بتصمم مركبة 3D وتطلقها وتديرها من مركز التحكم!'
+          : 'In Aster Odyssey (Aster Base), play through 12 progressive NASA-grounded missions (Act I–IV) plus the exclusive 3D Xploration: Mission Control simulator! Move around the 3D Mars base with WASD or Arrow keys, walk near the glowing highlighted system, and press E to inspect and make engineering trade-offs across all 6 survival resources.',
+      sources: [
+        {
+          title: 'NASA Systems Engineering Handbook',
+          dataset: 'NASA Mission Design',
+          url: 'https://www.nasa.gov/reference/systems-engineering-handbook/',
+        },
+      ],
+      jargon: [
+        'TRADE-OFF: Balancing gains in one subsystem (like Oxygen or Food) against costs in Energy or Water.',
+      ],
+      followUps:
+        detectedLang === 'ar'
+          ? ['شخص موارد القاعدة الآن', 'كيف أصمم مركبة ناجحة في Xploration؟']
+          : ['Diagnose base status', 'How do I design a Mars mission in Xploration?'],
+      confidence: 'high',
+      language: detectedLang,
+      backend: 'client-kb',
+    }
+  }
+
   // 2. Live Telemetry / Spacecraft Diagnosis Intent (when real gameplay/Xploration telemetry is attached)
   if (asksForBaseDiagnosis(question) && (options?.liveResources || options?.spacecraftSummary)) {
     if (options?.spacecraftSummary) {
@@ -945,11 +1126,24 @@ export async function askAstroBot(
 
   // 3. Client-side NASA knowledge & bilingual NLU engine.
   const wantsLiveCurrent = asksForLiveCurrent(question)
-  const generalMatch = GENERAL_SPACE_KNOWLEDGE.find(
-    (item) =>
-      item.keywords.some((keyword) => containsKeyword(question, keyword)) ||
-      (item.arabicKeywords?.some((keyword) => containsKeyword(question, keyword)) ?? false),
-  )
+  // Score every general knowledge topic by specificity (specific multi-word/domain keywords beat generic "mars"/"المريخ")
+  const genericTerms = new Set(['mars', 'planet', 'space', 'مريخ', 'المريخ', 'كوكب', 'الفضاء'])
+  let generalMatch: GeneralKnowledgeEntry | undefined
+  let bestGeneralScore = 0
+  for (const item of GENERAL_SPACE_KNOWLEDGE) {
+    const allKw = [...item.keywords, ...(item.arabicKeywords ?? [])]
+    let score = 0
+    for (const kw of allKw) {
+      if (containsKeyword(question, kw)) {
+        const norm = normalizeForMatching(kw)
+        score += genericTerms.has(norm) ? 1 : norm.includes(' ') ? 4 : 3
+      }
+    }
+    if (score > bestGeneralScore) {
+      bestGeneralScore = score
+      generalMatch = item
+    }
+  }
 
   const searchResults = searchClientKnowledge(question)
   const snapshotMatch = searchResults.find(
