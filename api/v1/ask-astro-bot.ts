@@ -56,9 +56,9 @@ function hasArabicText(text: string): boolean {
 
 /**
  * Best-effort server-side redaction of obvious PII patterns (emails and phone-like sequences)
- * before forwarding free-text prompts or recent chat turns to external APIs.
+ * across all outbound text fields before forwarding to external APIs.
  */
-function redactPii(text: string): string {
+export function redactPii(text: string): string {
   return text
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]')
     .replace(/(?:\+?\d[\d\s().-]{7,}\d)/g, '[redacted-number]');
@@ -338,12 +338,12 @@ export async function POST(request: Request): Promise<Response> {
   if (apiKey) {
     const langLabel = detectedLang === 'ar' ? 'Arabic' : 'English';
     const contextLines = [
-      `Mission Context: ${body.current_mission_context || 'Aster Base on Mars'}`,
+      `Mission Context: ${redactPii(body.current_mission_context || 'Aster Base on Mars')}`,
       body.live_resources
         ? `Live 6-System Game Resources (0-100): ${JSON.stringify(body.live_resources)}`
         : null,
       body.spacecraft_summary
-        ? `Xploration Spacecraft Telemetry:\n${body.spacecraft_summary}`
+        ? `Xploration Spacecraft Telemetry:\n${redactPii(body.spacecraft_summary)}`
         : null,
       body.history && body.history.length > 0
         ? `Recent Conversation:\n${body.history
@@ -423,7 +423,13 @@ Rules:
               jargon: Array.isArray(parsed.jargon) ? parsed.jargon.slice(0, 3) : [],
               followUps: Array.isArray(parsed.followUps) ? parsed.followUps.slice(0, 3) : [],
             }),
-            { status: 200, headers: { 'Content-Type': 'application/json' } },
+            {
+              status: 200,
+              headers: {
+                'Content-Type': 'application/json',
+                'Cache-Control': 'private, no-store',
+              },
+            },
           );
         }
       }
