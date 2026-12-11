@@ -73,6 +73,34 @@ describe('Championship AI Command Engine', () => {
     expect(debrief.voiceScript).toMatch(/تقرير مدير الرحلة الذكي/)
   })
 
+  it('does not label the dust-investigation mission as a crew-protection run from high starting resources alone', () => {
+    const level = MISSION_LEVELS.find((mission) => mission.title === 'The Silent Killer: Dust')!
+    let resources = { ...level.initialResources }
+    const history = level.events.map((event, index) => {
+      const choice = event.choices.find((option) => option.isOptimalHint) ?? event.choices[0]
+      const beforeResources = { ...resources }
+      resources = applyEffects(resources, event.openingEffects, choice.effects)
+      return {
+        stepNumber: index + 1,
+        eventId: event.id,
+        eventTitle: event.title,
+        choiceId: choice.id,
+        choiceLabel: choice.label,
+        openingEffectsApplied: event.openingEffects ?? {},
+        choiceEffectsApplied: choice.effects,
+        beforeResources,
+        afterResources: { ...resources },
+        consequence: choice.consequence,
+        lessonSummary: '',
+        scienceFactIds: choice.scienceFactIds,
+      }
+    })
+
+    const debrief = generateFlightDirectorDebrief(level, resources, history, 849, false, 'en')
+    expect(debrief.archetypeId).not.toBe('crew-guardian')
+    expect(debrief.archetypeSummary).not.toMatch(/radiation shielding|breathable oxygen/i)
+  })
+
   it('auto-optimizes failing Xploration spacecraft into 100% passing blueprints across ALL 6 objectives', () => {
     for (const obj of OBJECTIVES) {
       const brokenConfig = createDefaultConfig(obj.id)

@@ -95,12 +95,12 @@ export function TelemetryGauges({ telemetry, showHints }: TelemetryGaugesProps) 
       ok: telemetry.budgetOk,
     },
     {
-      label: 'DATA',
-      valueText: `${telemetry.dataGeneratedGb} Gb/d`,
-      limitText: `cap ${telemetry.downlinkCapacityGb} Gb/d`,
+      label: 'DOWNLINK',
+      valueText: `${telemetry.dataDownlinkedGb} Gb/d`,
+      limitText: `need ${telemetry.requiredDataDownlinkGb} · ${telemetry.dataGeneratedGb} generated`,
       ratio:
-        telemetry.downlinkCapacityGb > 0
-          ? telemetry.dataGeneratedGb / telemetry.downlinkCapacityGb
+        telemetry.requiredDataDownlinkGb > 0
+          ? telemetry.dataDownlinkedGb / telemetry.requiredDataDownlinkGb
           : 1.2,
       ok: telemetry.dataOk,
     },

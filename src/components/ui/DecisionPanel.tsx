@@ -162,6 +162,7 @@ export function DecisionPanel({
               key={item.id}
               type="button"
               className={`decision-option ${lastDecision?.optionId === item.id ? 'decision-option--selected' : ''}`}
+              data-choice-id={item.id}
               disabled={isAwaitingContinue}
               onClick={() => onChoose(item.id)}
             >

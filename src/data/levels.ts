@@ -20,7 +20,7 @@ const CORE_MISSIONS: MissionLevel[] = [
     estimatedMinutes: '12–15 min design target (~4–7 min core path)',
     tagline: 'Inspect Aster Base life support and balance your four core resources before nightfall.',
     story:
-      'Cadet Nova arrives at Aster Base in a safe Martian exploration zone. Before the first cold Martian night arrives, PIP guides you through checking the central habitat dome, oxygen system, water recycler, and greenhouse.',
+      'Your cadet arrives at Aster Base in a safe Martian exploration zone. Before the first cold Martian night arrives, PIP guides you through checking the central habitat dome, oxygen system, water recycler, and greenhouse.',
     pipOpening:
       'Welcome to Aster Base, Cadet! Mars is amazing, but our crew needs careful planning. Oxygen, water, food and power all work together. Ready for your first shift?',
     pipClosing:

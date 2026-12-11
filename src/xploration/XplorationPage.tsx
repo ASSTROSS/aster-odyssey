@@ -226,7 +226,7 @@ export function XplorationPage({
       `Mass: ${telemetry.totalMassKg} kg / ${telemetry.effectiveMaxMassKg} kg max (${telemetry.massOk ? 'OK' : 'OVERWEIGHT!'})`,
       `Power: ${telemetry.powerUsedW} W used / ${telemetry.powerGeneratedW} W generated at ${Math.round(activeDestination.sunlightFactor * 100)}% sun (${telemetry.powerOk ? 'OK' : 'POWER DEFICIT!'})`,
       `Budget: $${telemetry.totalCostM}M / $${telemetry.missionBudgetM}M (${telemetry.budgetOk ? 'OK' : 'OVER BUDGET!'})`,
-      `Data & Radio: ${telemetry.dataGeneratedGb} Gb/d vs ${telemetry.downlinkCapacityGb} Gb/d cap · Coverage ${telemetry.coveragePct}% (${telemetry.dataOk ? 'OK' : 'CHECK ANTENNA/BAND/DSN!'})`,
+      `Data & Radio: ${telemetry.dataDownlinkedGb} Gb/d archived · ${telemetry.dataGeneratedGb} Gb/d generated · ${telemetry.requiredDataDownlinkGb} Gb/d required · Coverage ${telemetry.coveragePct}% (${telemetry.dataOk ? 'OK' : 'CHECK ANTENNA/BAND/DSN!'})`,
       `Pointing: Level ${telemetry.pointingProvided} provided / Level ${telemetry.pointingRequired} required (${telemetry.pointingProvided >= telemetry.pointingRequired ? 'OK' : 'UPGRADE ATTITUDE CONTROL!'})`,
     ];
     return checks.join('\n');
@@ -1629,7 +1629,7 @@ export function XplorationPage({
                       {outcome.success ? 'MISSION SUCCESS' : 'MISSION ANOMALY / FAILURE'}
                     </span>
                     <h2>
-                      {activeObjective.title} — {outcome.sciencePct}% Science Return
+                      {activeObjective.title} — {outcome.sciencePct}% Science Objective Score
                     </h2>
                     <p>{outcome.directorNote}</p>
                   </div>

@@ -711,7 +711,21 @@ export function AstroChatbot({
             {/* Message Stream */}
             <div className="astro-chatbot-messages" tabIndex={0}>
               {messages.map((msg) => {
-                const isRtl = hasArabic(msg.text)
+                const isWelcome = msg.id === 'welcome'
+                const isRtl = isWelcome ? lang === 'ar' : hasArabic(msg.text)
+                const messageText = isWelcome
+                  ? mode === 'xploration'
+                    ? lang === 'ar'
+                      ? 'AstroBot AI 2.0 متصل! اسألني عن كتلة مركبتك، وضوء الشمس على المريخ، وروابط DSN، أو اطلب فحصاً هندسياً قبل الإطلاق.'
+                      : 'AstroBot AI 2.0 online! Ask me about your Xploration spacecraft mass, Mars 43% sunlight, DSN radio links, or run a live pre-launch engineering audit.'
+                    : mode === 'pre-mission'
+                      ? lang === 'ar'
+                        ? 'مرحباً رائد الفضاء! AstroBot AI 2.0 جاهز. اسأل بالعربية أو الإنجليزية عن المريخ والصواريخ والقيادة الذاتية والثقوب السوداء، أو ابدأ تحدي الفضاء.'
+                        : `Welcome, Cadet! ${BRAND.assistantName} AI 2.0 online. Ask in English or العربية about Mars, rockets, AutoNav AI, black holes, or launch a live Space Quiz!`
+                      : lang === 'ar'
+                        ? `أهلاً بك! ${BRAND.assistantName} AI 2.0 يراقب قياسات ${BRAND.siteName}. اسأل بالعربية أو الإنجليزية، أو اطلب تشخيص القاعدة وتلميحاً للمهمة.`
+                        : `Greetings Cadet! ${BRAND.assistantName} AI 2.0 is monitoring ${BRAND.siteName} telemetry. Ask in English or العربية, run a Base Diagnosis, or request a tactical hint!`
+                  : msg.text
                 return (
                   <div
                     key={msg.id}
@@ -723,7 +737,7 @@ export function AstroChatbot({
                       <div className="astro-message-meta">
                         <strong>
                           {msg.sender === 'cadet'
-                            ? isRtl ? 'رائد الفضاء' : 'Cadet Explorer'
+                            ? lang === 'ar' ? 'رائد الفضاء' : 'Cadet Explorer'
                             : 'AstroBot AI'}
                         </strong>
                         <div className="astro-meta-right">
@@ -738,13 +752,13 @@ export function AstroChatbot({
                             <button
                               type="button"
                               className="astro-speak-btn"
-                              onClick={() => handleSpeak(msg.id, msg.text)}
+                              onClick={() => handleSpeak(msg.id, messageText)}
                               title="Read aloud"
                             >
                               {speakingMsgId === msg.id ? '⏹' : '🔊'}
                             </button>
                           )}
-                          <span>{msg.timestamp}</span>
+                          <span>{isWelcome && lang === 'ar' ? 'الآن' : msg.timestamp}</span>
                         </div>
                       </div>
                       {msg.responseDetails?.didYouMean && (
@@ -760,7 +774,7 @@ export function AstroChatbot({
                           </span>
                         </button>
                       )}
-                      <p className="astro-message-text">{msg.text}</p>
+                      <p className="astro-message-text">{messageText}</p>
 
                       {/* Citations, Terms & Interactive AI Follow-Ups */}
                       {msg.responseDetails && (

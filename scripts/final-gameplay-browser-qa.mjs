@@ -52,11 +52,14 @@ try {
   chrome = spawn(chromePath(), [
     '--headless',
     '--enable-unsafe-swiftshader',
+    '--disable-background-networking',
+    '--disable-extensions',
     '--no-first-run',
     `--remote-debugging-port=${debugPort}`,
     `--user-data-dir=${chromeProfile}`,
     'about:blank',
   ], { stdio: 'ignore', windowsHide: true })
+  chrome.on('exit', (code, signal) => console.log(`Browser process exited: code=${code}, signal=${signal}`))
 
   await waitForUrl(`http://127.0.0.1:${debugPort}/json`)
   const targets = await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json()
@@ -76,7 +79,9 @@ try {
   socket.onmessage = (event) => {
     const message = JSON.parse(event.data)
     if (message.id && pending.has(message.id)) {
-      pending.get(message.id)(message)
+      const { resolve, timer } = pending.get(message.id)
+      clearTimeout(timer)
+      resolve(message)
       pending.delete(message.id)
     }
     if (message.method === 'Runtime.exceptionThrown') {
@@ -86,10 +91,27 @@ try {
       consoleErrors.push(message.params.args.map((argument) => argument.value ?? argument.description).join(' '))
     }
   }
-  const send = (method, params = {}) => new Promise((resolve) => {
+  socket.onclose = () => {
+    for (const { reject, timer } of pending.values()) {
+      clearTimeout(timer)
+      reject(new Error('Browser debugging connection closed unexpectedly'))
+    }
+    pending.clear()
+  }
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
     const id = ++sequence
-    pending.set(id, resolve)
-    socket.send(JSON.stringify({ id, method, params }))
+    const timer = setTimeout(() => {
+      pending.delete(id)
+      reject(new Error(`Browser debugging command timed out: ${method}`))
+    }, 15000)
+    pending.set(id, { resolve, reject, timer })
+    try {
+      socket.send(JSON.stringify({ id, method, params }))
+    } catch (error) {
+      clearTimeout(timer)
+      pending.delete(id)
+      reject(error)
+    }
   })
   const evaluate = async (expression) => {
     const response = await send('Runtime.evaluate', {
@@ -103,13 +125,13 @@ try {
     return response.result.result.value
   }
   const click = (selector) => evaluate(`document.querySelector(${JSON.stringify(selector)})?.click() ?? false`)
-  const key = (type, keyValue, code) => send('Input.dispatchKeyEvent', { type, key: keyValue, code })
-  const pressFor = async (keyValue, code, milliseconds) => {
-    await key('keyDown', keyValue, code)
-    await wait(milliseconds)
-    await key('keyUp', keyValue, code)
-    await wait(100)
-  }
+  const key = (type, keyValue, code) => send('Input.dispatchKeyEvent', {
+    type,
+    key: keyValue,
+    code,
+    windowsVirtualKeyCode: keyValue.length === 1 ? keyValue.toUpperCase().charCodeAt(0) : undefined,
+    nativeVirtualKeyCode: keyValue.length === 1 ? keyValue.toUpperCase().charCodeAt(0) : undefined,
+  })
   const assert = (condition, message) => {
     if (!condition) throw new Error(message)
   }
@@ -143,6 +165,20 @@ try {
     }
     await key('keyUp', keyValue, code)
     throw new Error(`Timed out approaching ${hotspot}; nearby=${await nearbyHotspot()}`)
+  }
+  const holdUntilAway = async (keyValue, code, timeout = 4000) => {
+    await key('keyDown', keyValue, code)
+    const started = Date.now()
+    while (Date.now() - started < timeout) {
+      await wait(80)
+      if (!(await nearbyHotspot())) {
+        await key('keyUp', keyValue, code)
+        await wait(80)
+        return
+      }
+    }
+    await key('keyUp', keyValue, code)
+    throw new Error(`Timed out leaving hotspot; nearby=${await nearbyHotspot()}`)
   }
   const lastBotReply = () => evaluate(`(()=>{
     const rows=[...document.querySelectorAll('.astro-message-row--bot')].filter((row)=>!row.querySelector('.astro-thinking-bubble'))
@@ -193,9 +229,9 @@ try {
   }
   const chooseOptimalAndContinue = async () => {
     const before = await storeState(`({history:s.choiceHistory.length,event:s.currentEventIndex})`)
-    const optimalIndex = await storeState(`s.currentLevel.events[s.currentEventIndex].choices.findIndex(choice=>choice.isOptimalHint)`)
-    assert(optimalIndex >= 0, 'Current event has no optimal test choice')
-    await evaluate(`(()=>{const button=document.querySelectorAll('.decision-option')[${optimalIndex}];button.click();button.click();return true})()`)
+    const optimalId = await storeState(`s.currentLevel.events[s.currentEventIndex].choices.find(choice=>choice.isOptimalHint)?.id`)
+    assert(optimalId, 'Current event has no optimal test choice')
+    await evaluate(`(()=>{const button=[...document.querySelectorAll('.decision-option')].find(item=>item.dataset.choiceId===${JSON.stringify(optimalId)});if(!button)throw new Error('Optimal choice is not rendered');button.click();button.click();return true})()`)
     await wait(80)
     const afterChoice = await storeState(`({history:s.choiceHistory.length,awaiting:!!s.resolvedChoiceForCurrentEvent})`)
     assert(afterChoice.history === before.history + 1 && afterChoice.awaiting, 'Double decision applied more than once')
@@ -214,7 +250,12 @@ try {
     const timelineCount = await evaluate(`document.querySelectorAll('.report-timeline li').length`)
     const completedCount = await storeState('s.completedLevelIds.length')
     assert(timelineCount === eventCount, `Level ${levelIndex + 1}: Mission Brief history mismatch`)
-    assert(completedCount === levelIndex + 1, `Level ${levelIndex + 1}: sequential completion mismatch`)
+    const completionDetails = await storeState(`({level:s.currentLevel.id,score:s.missionBrief?.planningScore,completed:s.completedLevelIds})`)
+    assert(
+      completedCount === levelIndex + 1,
+      `Level ${levelIndex + 1}: sequential completion mismatch: ${JSON.stringify(completionDetails)}`,
+    )
+    console.log(`Browser QA: campaign mission ${levelIndex + 1}/12 passed (${eventCount} events, ${completionDetails.score} points)`)
     return { level: levelIndex + 1, events: eventCount, completedCount }
   }
 
@@ -227,9 +268,13 @@ try {
   await reloadAndWait()
   await waitForSelector('.title-start, .hero-cta')
   await enterLibrary()
+  console.log('Browser QA: library, AstroBot, avatar, movement and modal checks passed')
 
-  const freshLocks = await evaluate(`[...document.querySelectorAll('.card-button')].map(button=>button.disabled)`)
-  assert(JSON.stringify(freshLocks) === JSON.stringify([false, true, true, true]), `Fresh unlock state is wrong: ${JSON.stringify(freshLocks)}`)
+  const freshLocks = await evaluate(`[...document.querySelectorAll('.mission-grid .card-button')].map(button=>button.disabled)`)
+  assert(
+    freshLocks.length === 12 && freshLocks[0] === false && freshLocks.slice(1).every(Boolean),
+    `Fresh 12-mission unlock state is wrong: ${JSON.stringify(freshLocks)}`,
+  )
 
   const startReply = await askLibraryBot('Start the mission')
   assert(/do not have enough source evidence/i.test(startReply.text), `Start/star false match: ${startReply.text}`)
@@ -257,17 +302,17 @@ try {
     assert(selected === avatarIds[index], `Avatar persistence failed for ${avatarIds[index]}`)
   }
 
-  await evaluate(`document.querySelectorAll('.card-button')[0].click()`)
+  await evaluate(`document.querySelectorAll('.mission-grid .card-button')[0].click()`)
   await waitForSelector('.mars-scene canvas')
   assert(!(await evaluate(`document.body.textContent.includes('Mars base preview unavailable')`)), 'WebGL fallback appeared unexpectedly')
 
   // WASD approaches habitat; arrows reverse movement; E inspects the nearby wrong target.
   await wait(500)
-  await pressFor('d', 'KeyD', 340)
+  await holdUntilNearby('habitat', 'd', 'KeyD')
   assert((await evaluate(`document.querySelector('.mars-scene').dataset.nearbyHotspot`)) === 'habitat', 'WASD movement did not reach habitat proximity')
-  await pressFor('ArrowLeft', 'ArrowLeft', 340)
+  await holdUntilAway('ArrowLeft', 'ArrowLeft')
   assert((await evaluate(`document.querySelector('.mars-scene').dataset.nearbyHotspot`)) === '', 'Arrow-key movement did not leave habitat proximity')
-  await pressFor('d', 'KeyD', 340)
+  await holdUntilNearby('habitat', 'd', 'KeyD')
   await key('keyDown', 'e', 'KeyE')
   await key('keyUp', 'e', 'KeyE')
   await wait(80)
@@ -310,12 +355,13 @@ try {
   await click('.astro-chatbot-close')
 
   // Finish Level 1 after its already-completed first event.
-  for (let eventIndex = 1; eventIndex < 3; eventIndex += 1) {
+  const firstMissionEventCount = await storeState('s.currentLevel.events.length')
+  for (let eventIndex = 1; eventIndex < firstMissionEventCount; eventIndex += 1) {
     await openCurrentDecision()
     await chooseOptimalAndContinue()
   }
   await waitForSelector('.brief-page')
-  const matrix = [{ level: 1, events: 3, completedCount: 1 }]
+  const matrix = [{ level: 1, events: firstMissionEventCount, completedCount: 1 }]
 
   // Replay preserves progress and navigation back to the library is safe.
   await evaluate(`[...document.querySelectorAll('.brief-actions button')].find(button=>button.textContent.includes('Replay')).click()`)
@@ -328,14 +374,20 @@ try {
   await reloadAndWait()
   await waitForSelector('.title-start, .hero-cta')
   await enterLibrary()
-  const afterRefreshLocks = await evaluate(`[...document.querySelectorAll('.card-button')].map(button=>button.disabled)`)
-  assert(afterRefreshLocks[0] === false && afterRefreshLocks[1] === false && afterRefreshLocks[2] === true, 'Refresh did not preserve sequential unlocks')
+  const afterRefreshLocks = await evaluate(`[...document.querySelectorAll('.mission-grid .card-button')].map(button=>button.disabled)`)
+  assert(
+    afterRefreshLocks.length === 12 &&
+      afterRefreshLocks[0] === false &&
+      afterRefreshLocks[1] === false &&
+      afterRefreshLocks.slice(2).every(Boolean),
+    `Refresh did not preserve sequential unlocks: ${JSON.stringify(afterRefreshLocks)}`,
+  )
 
-  for (let levelIndex = 1; levelIndex < 4; levelIndex += 1) {
-    await evaluate(`document.querySelectorAll('.card-button')[${levelIndex}].click()`)
+  for (let levelIndex = 1; levelIndex < 12; levelIndex += 1) {
+    await evaluate(`document.querySelectorAll('.mission-grid .card-button')[${levelIndex}].click()`)
     await waitForSelector('.gameplay-page')
     matrix.push(await completeActiveMission(levelIndex))
-    if (levelIndex < 3) {
+    if (levelIndex < 11) {
       await evaluate(`[...document.querySelectorAll('.brief-actions button')].find(button=>button.textContent.includes('Mission Library')).click()`)
       await waitForSelector('.mission-grid')
     }
@@ -346,7 +398,7 @@ try {
   await send('Page.navigate', { url: appUrl })
   await waitForSelector('.title-start, .hero-cta')
   await enterLibrary()
-  await evaluate(`document.querySelectorAll('.card-button')[0].click()`)
+  await evaluate(`document.querySelectorAll('.mission-grid .card-button')[0].click()`)
   await waitForSelector('.gameplay-page')
   await storeState(`(m.useGameStore.setState(state=>({resources:{...state.resources,energy:1}})),true)`)
   const beforeInvalid = await storeState(`({resources:s.resources,history:s.choiceHistory.length})`)
@@ -368,8 +420,11 @@ try {
   await send('Page.navigate', { url: appUrl })
   await waitForSelector('.title-start, .hero-cta')
   await enterLibrary()
-  const corruptLocks = await evaluate(`[...document.querySelectorAll('.card-button')].map(button=>button.disabled)`)
-  assert(JSON.stringify(corruptLocks) === JSON.stringify([false, true, true, true]), 'Corrupt storage was not rejected safely')
+  const corruptLocks = await evaluate(`[...document.querySelectorAll('.mission-grid .card-button')].map(button=>button.disabled)`)
+  assert(
+    corruptLocks.length === 12 && corruptLocks[0] === false && corruptLocks.slice(1).every(Boolean),
+    `Corrupt storage was not rejected safely: ${JSON.stringify(corruptLocks)}`,
+  )
 
   const desktopScreenshot = await screenshot('desktop-library')
   const viewportEvidence = []

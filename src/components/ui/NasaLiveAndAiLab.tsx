@@ -160,10 +160,16 @@ export function NasaLiveAndAiLab({
                   : 'NASA AI SPACE WEATHER BRIEFING'}
             </strong>
             <span className="nasa-live-chip">
-              <SunIcon size={12} /> {briefing.spaceWeather.flaresLast7Days} Flares ({briefing.spaceWeather.strongestFlare})
+              <SunIcon size={12} />{' '}
+              {lang === 'ar'
+                ? `${briefing.spaceWeather.flaresLast7Days} توهجات شمسية (${briefing.spaceWeather.strongestFlare})`
+                : `${briefing.spaceWeather.flaresLast7Days} Flares (${briefing.spaceWeather.strongestFlare})`}
             </span>
             <span className="nasa-live-chip">
-              <PlanetIcon size={12} /> {briefing.asteroidsToday.count} NEOs ({briefing.asteroidsToday.closestName})
+              <PlanetIcon size={12} />{' '}
+              {lang === 'ar'
+                ? `${briefing.asteroidsToday.count} أجسام قريبة من الأرض (${briefing.asteroidsToday.closestName})`
+                : `${briefing.asteroidsToday.count} NEOs (${briefing.asteroidsToday.closestName})`}
             </span>
           </div>
           <div className="nasa-live-bar__actions">
@@ -190,7 +196,7 @@ export function NasaLiveAndAiLab({
 
         <div className="nasa-live-bar__footer">
           <a href={briefing.apod.url} target="_blank" rel="noopener noreferrer">
-            <SignalIcon size={12} /> APOD: {briefing.apod.title} ↗
+            <SignalIcon size={12} /> {lang === 'ar' ? 'صورة ناسا الفلكية لليوم (APOD): ' : 'APOD: '}{briefing.apod.title} ↗
           </a>
           <span>
             {lang === 'ar'
@@ -211,9 +217,9 @@ export function NasaLiveAndAiLab({
           </span>
           <span>
             {lang === 'ar' ? 'المصادر: ' : 'Sources: '}
-            <strong>APOD</strong> ({briefing.sourceStatus?.apod === 'live' ? 'Live' : 'Snapshot'}) ·{' '}
-            <strong>DONKI</strong> ({briefing.sourceStatus?.donki === 'live' ? 'Live' : 'Snapshot'}) ·{' '}
-            <strong>NeoWs</strong> ({briefing.sourceStatus?.neows === 'live' ? 'Live' : 'Snapshot'})
+            <strong>APOD</strong> ({lang === 'ar' ? briefing.sourceStatus?.apod === 'live' ? 'مباشر' : 'لقطة' : briefing.sourceStatus?.apod === 'live' ? 'Live' : 'Snapshot'}) ·{' '}
+            <strong>DONKI</strong> ({lang === 'ar' ? briefing.sourceStatus?.donki === 'live' ? 'مباشر' : 'لقطة' : briefing.sourceStatus?.donki === 'live' ? 'Live' : 'Snapshot'}) ·{' '}
+            <strong>NeoWs</strong> ({lang === 'ar' ? briefing.sourceStatus?.neows === 'live' ? 'مباشر' : 'لقطة' : briefing.sourceStatus?.neows === 'live' ? 'Live' : 'Snapshot'})
           </span>
           <span>
             {lang === 'ar' ? 'آخر تحديث: ' : 'Last updated: '}

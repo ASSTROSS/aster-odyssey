@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultConfig } from './catalog';
+import { analyzeAndOptimizeSpacecraft } from '../science/aiCommandEngine';
 import { computeTelemetry, evaluateMission } from './simulation';
 
 describe('Xploration Mission Control simulation', () => {
@@ -15,6 +16,21 @@ describe('Xploration Mission Control simulation', () => {
     expect(outcome.sciencePct).toBe(100);
     expect(outcome.faults).toHaveLength(0);
     expect(outcome.patchUnlocked?.code).toBe('MR-01');
+  });
+
+  it('reports achieved downlink separately from generated data and the mission threshold', () => {
+    const initialConfig = createDefaultConfig('obj-wildfire-watch');
+    const review = analyzeAndOptimizeSpacecraft(initialConfig, 'fan', 2000);
+    const outcome = evaluateMission(review.optimizedConfig, 'fan', 2000);
+
+    expect(outcome.success).toBe(true);
+    expect(outcome.telemetry.dataGeneratedGb).toBe(16);
+    expect(outcome.telemetry.downlinkCapacityGb).toBe(13);
+    expect(outcome.telemetry.requiredDataDownlinkGb).toBe(12);
+    expect(outcome.telemetry.dataDownlinkedGb).toBe(13);
+    expect(outcome.telemetry.dataOk).toBe(true);
+    expect(outcome.directorNote).toContain('13 of 16 Gb/day generated was archived');
+    expect(outcome.directorNote).not.toContain('full science downlink received');
   });
 
   it('triggers NOBODY WAS LISTENING when Mars uses UHF/Omni/0% DSN coverage', () => {

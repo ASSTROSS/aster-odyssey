@@ -29,6 +29,8 @@ export interface TelemetrySummary {
   missionBudgetM: number;
   dataGeneratedGb: number;
   downlinkCapacityGb: number;
+  requiredDataDownlinkGb: number;
+  dataDownlinkedGb: number;
   coveragePct: number;
   pointingProvided: 1 | 2 | 3;
   pointingRequired: 1 | 2 | 3;
@@ -180,6 +182,8 @@ export function computeTelemetry(
     : 0;
 
   const downlinkCapacityGb = Math.min(avionics.maxDataGbPerDay, radioLinkGb);
+  const requiredDataDownlinkGb = Math.max(objective.minDataGbPerDay, dataGeneratedGb * 0.75);
+  const dataDownlinkedGb = Math.min(dataGeneratedGb, downlinkCapacityGb);
 
   const pointingRequired = Math.max(
     objective.minPointingLevel,
@@ -200,6 +204,8 @@ export function computeTelemetry(
     missionBudgetM: config.budgetM,
     dataGeneratedGb,
     downlinkCapacityGb,
+    requiredDataDownlinkGb,
+    dataDownlinkedGb,
     coveragePct,
     pointingProvided: attitude.pointingLevel,
     pointingRequired,
@@ -207,9 +213,7 @@ export function computeTelemetry(
     massOk: rocketCapacityKg > 0 && totalMassKg <= effectiveMaxMassKg,
     powerOk: powerGeneratedW >= powerUsedW,
     budgetOk: totalCostM <= config.budgetM,
-    dataOk:
-      linkCanReach &&
-      downlinkCapacityGb >= Math.max(objective.minDataGbPerDay, dataGeneratedGb * 0.75),
+    dataOk: linkCanReach && dataDownlinkedGb >= requiredDataDownlinkGb,
   };
 }
 
@@ -588,8 +592,10 @@ export function evaluateMission(
 
   const directorNote = success
     ? sciencePct === 100
-      ? `Outstanding flight, Commander! Every subsystem lined up across ${destination.distanceLabel} — full science downlink received at Aster Base.`
-      : `Mission succeeded with ${sciencePct}% science return! Review the engineering notes below to squeeze even more efficiency next launch.`
+      ? telemetry.dataDownlinkedGb < telemetry.dataGeneratedGb
+        ? `Outstanding flight, Commander! The ${telemetry.requiredDataDownlinkGb} Gb/day science target was met: ${telemetry.dataDownlinkedGb} of ${telemetry.dataGeneratedGb} Gb/day generated was archived at Aster Base.`
+        : `Outstanding flight, Commander! Every subsystem lined up across ${destination.distanceLabel} — the full science data set was received at Aster Base.`
+      : `Mission succeeded with a ${sciencePct}% science score! Review the engineering notes below to improve your next launch.`
     : `Tough break on the pad, Commander — that’s how real spaceflight teaches. Inspect the fault cards below and hit "Fly Again With Fixes" to iterate immediately.`;
 
   return {

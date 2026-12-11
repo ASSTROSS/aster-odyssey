@@ -318,6 +318,17 @@ export function generateFlightDirectorDebrief(
   }
   const optimalHitRatePct = Math.round((optimalHits / totalEvents) * 100)
 
+  const intentionalCrewProtection = choiceHistory.reduce(
+    (intent, record) => {
+      const event = level.events.find((candidate) => candidate.id === record.eventId)
+      const choice = event?.choices.find((candidate) => candidate.id === record.choiceId)
+      if ((choice?.effects.radiationProtection ?? 0) > 0) intent.radiation = true
+      if ((choice?.effects.oxygen ?? 0) > 0) intent.oxygen = true
+      return intent
+    },
+    { radiation: false, oxygen: false },
+  )
+
   const clamp100 = (n: number) => Math.max(10, Math.min(100, Math.round(n)))
 
   const skillAxes: SkillAxis[] = [
@@ -346,7 +357,12 @@ export function generateFlightDirectorDebrief(
         : 'A critical subsystem hit zero before shift end — inspect the AI What-If counterfactual below to prevent cascading failure.'
   } else if (actualScore >= 850 && optimalHitRatePct >= 75) {
     // Already initialized to Systems Architect above
-  } else if (finalResources.radiationProtection >= 75 && finalResources.oxygen >= 75) {
+  } else if (
+    intentionalCrewProtection.radiation &&
+    intentionalCrewProtection.oxygen &&
+    finalResources.radiationProtection >= 75 &&
+    finalResources.oxygen >= 75
+  ) {
     archetypeId = 'crew-guardian'
     archetypeTitle = language === 'ar' ? 'حارس سلامة الطاقم' : 'Crew Safety Guardian'
     archetypeSummary =
