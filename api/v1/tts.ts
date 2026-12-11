@@ -5,6 +5,9 @@ const PRIVATE_JSON_HEADERS = {
   'Cache-Control': 'private, no-store',
 };
 
+// TTS generation can take longer than a typical short API request.
+export const config = { maxDuration: 30 };
+
 interface TtsPayload {
   text?: string;
   lang?: string;
@@ -12,7 +15,7 @@ interface TtsPayload {
 
 /**
  * Best-effort sanitization of spoken text before forwarding to TTS synthesis:
- * strips common email and phone-like patterns, normalizes whitespace, and caps length to 200 chars.
+ * strips common email and phone-like patterns, normalizes whitespace, and caps length to 1200 chars.
  */
 export function sanitizeTtsText(rawText: string): string {
   return rawText
@@ -20,7 +23,74 @@ export function sanitizeTtsText(rawText: string): string {
     .replace(/(?:\+?\d[\d\s().-]{7,}\d)/g, '')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 200);
+    .slice(0, 1200);
+}
+
+async function synthesizeArabicWithGemini(text: string, apiKey: string): Promise<Response> {
+  const upstream = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
+    body: JSON.stringify({
+      model: 'gemini-3.8-flash-tts',
+      input: [
+        {
+          type: 'user_input',
+          content: [
+            {
+              type: 'text',
+              text,
+              annotations: [
+                {
+                  type: 'speech_metadata',
+                  style:
+                    'Speak in a warm, confident Egyptian Arabic voice. Use clear Arabic pronunciation, a natural conversational rhythm, slightly measured pacing, and expressive but restrained delivery. Keep one consistent voice throughout.',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      response_format: { type: 'audio' },
+      generation_config: { speech_config: [{ voice: 'Kore' }] },
+    }),
+  });
+
+  if (!upstream.ok) {
+    return new Response(JSON.stringify({ error: 'Arabic speech generation failed' }), {
+      status: 502,
+      headers: PRIVATE_JSON_HEADERS,
+    });
+  }
+
+  const payload = (await upstream.json()) as {
+    output_audio?: { data?: string };
+    steps?: { type?: string; content?: { type?: string; data?: string }[] }[];
+  };
+  const audioData =
+    payload.output_audio?.data ??
+    payload.steps
+      ?.filter((step) => step.type === 'model_output')
+      .flatMap((step) => step.content ?? [])
+      .find((part) => part.type === 'audio' && part.data)?.data;
+
+  if (!audioData) {
+    return new Response(JSON.stringify({ error: 'Arabic speech generation returned no audio' }), {
+      status: 502,
+      headers: PRIVATE_JSON_HEADERS,
+    });
+  }
+
+  const audioBytes = Uint8Array.from(atob(audioData), (character) => character.charCodeAt(0));
+  return new Response(audioBytes, {
+    status: 200,
+    headers: {
+      'Content-Type': 'audio/wav',
+      'Cache-Control': 'private, no-store',
+    },
+  });
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -51,6 +121,20 @@ export async function POST(request: Request): Promise<Response> {
       status: 400,
       headers: PRIVATE_JSON_HEADERS,
     });
+  }
+
+  if (lang === 'ar') {
+    const geminiApiKey = process.env.GEMINI_API_KEY;
+    if (geminiApiKey) {
+      try {
+        return await synthesizeArabicWithGemini(safeText, geminiApiKey);
+      } catch {
+        return new Response(JSON.stringify({ error: 'Arabic speech service unavailable' }), {
+          status: 502,
+          headers: PRIVATE_JSON_HEADERS,
+        });
+      }
+    }
   }
 
   const upstreamUrl =
@@ -86,3 +170,4 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
 }
+
