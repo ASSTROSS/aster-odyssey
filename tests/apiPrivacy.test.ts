@@ -131,6 +131,35 @@ describe('Serverless API Privacy & PII Redaction', () => {
     expect(decodeURIComponent(capturedUpstreamUrl)).toContain('Oxygen stable at 85%.')
   })
 
+  it('Arabic TTS falls back from Gemini and chunks long text for Google TTS', async () => {
+    process.env.GEMINI_API_KEY = 'test-dummy-key'
+    const requestedChunks: string[] = []
+    globalThis.fetch = vi.fn(async (url) => {
+      const requestUrl = String(url)
+      if (requestUrl.includes('generativelanguage.googleapis.com')) {
+        return new Response('{}', { status: 429 })
+      }
+
+      requestedChunks.push(new URL(requestUrl).searchParams.get('q') ?? '')
+      return new Response(new Uint8Array([0x49, 0x44, 0x33]), { status: 200 })
+    }) as typeof fetch
+
+    const req = new Request('https://aster-odyssey.vercel.app/api/v1/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lang: 'ar', text: 'مرحبا '.repeat(54) }),
+    })
+
+    const res = await ttsPost(req)
+    const audio = new Uint8Array(await res.arrayBuffer())
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Content-Type')).toBe('audio/mpeg')
+    expect(res.headers.get('Cache-Control')).toBe('private, no-store')
+    expect(requestedChunks.length).toBeGreaterThan(1)
+    expect(requestedChunks.every((chunk) => chunk.length <= 180)).toBe(true)
+    expect(audio).toEqual(new Uint8Array(Array(requestedChunks.length).fill([0x49, 0x44, 0x33]).flat()))
+  })
+
   it('tts POST rejects payloads that become empty after PII sanitization with private, no-store', async () => {
     const req = new Request('https://aster-odyssey.vercel.app/api/v1/tts', {
       method: 'POST',
