@@ -23,7 +23,7 @@ function releaseActiveObjectUrl(): void {
 /**
  * Picks a genuine matching browser SpeechSynthesisVoice for the requested language.
  * Returns null if the browser/OS has no voice installed for that language (common for Arabic
- * on English Windows Chrome) so callers can cleanly use the serverless MP3 TTS fallback
+ * on English Windows Chrome) so callers can cleanly use the serverless TTS fallback
  * instead of letting Chrome read Arabic text with an English voice.
  */
 export function selectBestBrowserVoice(
@@ -58,7 +58,7 @@ export function selectBestBrowserVoice(
 }
 
 /**
- * Splits long speech text into natural sentence chunks (<= 175 chars) for smooth streaming playback.
+ * Splits long speech text into natural sentence chunks for server TTS playback.
  */
 export function chunkTextForTts(text: string, maxLen = 175): string[] {
   const cleaned = text
@@ -141,7 +141,9 @@ async function playViaServerTts(
   if (typeof window === 'undefined' || typeof Audio === 'undefined' || typeof fetch === 'undefined') {
     return false
   }
-  const chunks = chunkTextForTts(text, 175)
+  // Keep Arabic readouts in one synthesis request whenever practical. Generating each
+  // sentence separately creates audible gaps and changes the voice prosody at every join.
+  const chunks = chunkTextForTts(text, lang === 'ar' ? 1200 : 175)
   if (chunks.length === 0) return false
 
   for (const chunk of chunks) {
@@ -225,10 +227,9 @@ function getVoicesWithWait(): Promise<SpeechSynthesisVoice[]> {
 }
 
 /**
- * Speaks English or Arabic text reliably across all browsers and OS voice packs:
- * - Uses native SpeechSynthesis when a genuine matching language voice exists.
- * - Automatically falls back to /api/v1/tts MP3 streaming when the OS/browser lacks an
- *   Arabic (or English) voice pack so Arabic never gets read by an English voice!
+ * Speaks English or Arabic text reliably across browsers and OS voice packs:
+ * - Uses the server's dedicated Arabic TTS so quality does not depend on the user's OS voice.
+ * - Uses a matching native browser voice for English, with server TTS as its fallback.
  */
 export async function speakBilingual(
   text: string,
@@ -244,6 +245,14 @@ export async function speakBilingual(
     return
   }
 
+  // Arabic local voices vary widely in quality across devices. Always use the same
+  // server voice for consistent pronunciation, timbre, and pacing.
+  if (lang === 'ar') {
+    const streamed = await playViaServerTts(cleaned, lang, token, callbacks)
+    if (!streamed && token === activePlaybackToken) callbacks?.onError?.()
+    return
+  }
+
   const voices = await getVoicesWithWait()
   if (token !== activePlaybackToken) return
 
@@ -252,8 +261,8 @@ export async function speakBilingual(
   if (matchedVoice && typeof window !== 'undefined' && 'speechSynthesis' in window) {
     const utter = new SpeechSynthesisUtterance(cleaned)
     utter.voice = matchedVoice
-    utter.lang = matchedVoice.lang || (lang === 'ar' ? 'ar-EG' : 'en-US')
-    utter.rate = lang === 'ar' ? 1.0 : 1.02
+    utter.lang = matchedVoice.lang || 'en-US'
+    utter.rate = 1.02
     utter.onend = () => {
       if (token === activePlaybackToken) callbacks?.onEnd?.()
     }
@@ -271,3 +280,4 @@ export async function speakBilingual(
     callbacks?.onError?.()
   }
 }
+
