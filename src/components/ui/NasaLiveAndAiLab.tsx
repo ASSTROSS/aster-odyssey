@@ -72,9 +72,9 @@ const DEFAULT_BRIEFING: LiveBriefingPayload = {
     closestMissKm: 6385660,
   },
   aiSummaryEn:
-    'NASA DONKI & NeoWs AI Briefing: Moderate solar activity (peak M3.5 flare) with nominal planetary defense tracking — keep storm-shelter power margins healthy!',
+    'Solar activity is moderate (peak M3.5); asteroid tracking remains nominal. Keep storm-shelter power margins healthy on Mars.',
   aiSummaryAr:
-    'نشرة ناسا الذكية (DONKI و NeoWs): نشاط شمسي متوسط (أقوى توهج M3.5) وتتبع مستقر للكويكبات القريبة من الأرض — حافظ على احتياطي طاقة لملجأ الإشعاع!',
+    'النشاط الشمسي متوسط (أقوى توهج M3.5)، وتتبع الكويكبات مستقر. حافظ على احتياطي طاقة ملجأ العاصفة على المريخ.',
 }
 
 interface NasaLiveAndAiLabProps {
@@ -153,11 +153,11 @@ export function NasaLiveAndAiLab({
             <strong>
               {briefing.mode === 'live-nasa'
                 ? lang === 'ar'
-                  ? 'بث ناسا المفتوح المباشر · AI BRIEFING'
-                  : 'LIVE NASA OPEN-DATA · AI BRIEFING'
+                  ? 'بث بيانات ناسا المباشر · طقس الفضاء'
+                  : 'LIVE NASA OPEN-DATA · SPACE WEATHER'
                 : lang === 'ar'
-                  ? 'نشرة ناسا الذكية (DONKI + NeoWs + APOD)'
-                  : 'NASA AI SPACE WEATHER BRIEFING'}
+                  ? 'نشرة ناسا لطقس الفضاء'
+                  : 'NASA SPACE-WEATHER BRIEFING'}
             </strong>
           </div>
           <div className="nasa-live-bar__actions">
@@ -173,7 +173,7 @@ export function NasaLiveAndAiLab({
               className="ai-mini-pill-btn ai-mini-pill-btn--accent"
               onClick={() => setIsCertOpen(true)}
             >
-              🎓 {lang === 'ar' ? 'شهادة STEM بالـ AI' : 'AI STEM Certificate'}
+              🎓 {lang === 'ar' ? 'شهادة STEM' : 'STEM Certificate'}
             </button>
           </div>
         </div>
@@ -302,7 +302,7 @@ export function NasaLiveAndAiLab({
           <div className="ai-lab-preview__meta">
             <div className="ai-lab-preview__identity">
               <span className="ai-lab-preview__overline"><i /> LIVE SCENARIO PREVIEW</span>
-              <strong>{blueprintPreview.missionTitle}</strong>
+              <strong>{blueprintPreview.missionTitle.replace(/^AI Crisis:\s*/i, '')}</strong>
             </div>
             <span className="ai-lab-env-pill">{blueprintPreview.environmentTag}</span>
             <div className="ai-lab-datasets" aria-label="Reference datasets">
