@@ -38,10 +38,17 @@ const MODEL_DISCLOSURES = [
   },
   {
     name: 'Browser Web Speech API & HTML5 Canvas',
-    roleEn: 'Hands-free voice commands, EN/AR spoken debriefs, custom helmet visor photo framing, and 1600×1130 HD STEM Certificate export.',
-    roleAr: 'الأوامر الصوتية، القراءة الصوتية للتقارير، تركيب صورة الخوذة، وتصدير الشهادة بجودة HD.',
+    roleEn: 'Hands-free voice commands, native OS EN/AR speech synthesis when available, custom helmet visor photo framing, and 1600×1130 HD STEM Certificate export.',
+    roleAr: 'الأوامر الصوتية، النطق الصوتي المحلي عند توفره، تركيب صورة الخوذة، وتصدير الشهادة بجودة HD.',
     privacyEn: 'All camera photos and certificates stay 100% on-device in localStorage/Canvas.',
     privacyAr: 'كل صور الكاميرا والشهادات تبقى 100% على جهازك ولا تُرفع لأي خادم.',
+  },
+  {
+    name: 'Serverless Bilingual TTS Fallback (/api/v1/tts → Google Translate TTS)',
+    roleEn: 'Optional MP3 speech synthesis fallback invoked only when the user clicks Voice Debrief or Read Aloud and the local OS lacks a matching Arabic/English voice pack.',
+    roleAr: 'مسار صوتي احتياطي اختياري يُستخدم فقط عند الضغط على استمع للتقرير أو قراءة الرد في حال غياب صوت عربي/إنجليزي محلي بالنظام.',
+    privacyEn: 'Spoken summary/reply text only (≤200-char chunks, zero PII or account identifiers).',
+    privacyAr: 'نص التقرير أو الرد المقروء فقط (مقاطع ≤200 حرف بدون أي بيانات شخصية أو حسابات).',
   },
 ]
 
@@ -110,8 +117,8 @@ export function ResponsibleAiModal({ isOpen, onClose }: ResponsibleAiModalProps)
             <h3>🔒 {lang === 'ar' ? 'خصوصية البيانات (100% محلياً)' : 'Data Privacy & On-Device Safety'}</h3>
             <p>
               {lang === 'ar'
-                ? 'لا يجمع Aster Odyssey أي حسابات أو بيانات شخصية أو تتبع إعلاني. تقدمك وشاراتك وصورة خوذة رائد الفضاء تُحفظ وتُعالج محلياً بالكامل داخل المتصفح (Canvas & localStorage) ولا تُرفع لأي خادم خارجي.'
-                : 'Aster Odyssey collects zero personal data, accounts, or ad trackers. Mission progress, STEM badges, and custom helmet visor photos are processed 100% locally in your browser (HTML5 Canvas & localStorage) and never uploaded to external servers.'}
+                ? 'لا يجمع Aster Odyssey أي حسابات أو بيانات شخصية أو تتبع إعلاني. تقدمك وشاراتك وصورة خوذة رائد الفضاء تُحفظ وتُعالج محلياً بالكامل داخل المتصفح (Canvas & localStorage) ولا تُرفع لأي خادم خارجي. تُرسل نصوص الأسئلة (وقيم الموارد 0–100 المجهّلة) فقط عند التصعيد لمحرك AI، ويُرسل نص القراءة الصوتية فقط (≤200 حرف) لـ /api/v1/tts عند طلب الصوت في غياب صوت محلي بالنظام.'
+                : 'Aster Odyssey collects zero personal data, accounts, or ad trackers. Mission progress, STEM badges, and helmet visor photos stay 100% on-device (Canvas & localStorage). Only anonymized query text and 0–100 game bars are sent during AI escalation, and spoken text (≤200-char chunks, zero PII) is sent to /api/v1/tts only when audio playback uses the fallback voice route.'}
             </p>
           </article>
 
