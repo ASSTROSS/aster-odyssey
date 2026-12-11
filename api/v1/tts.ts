@@ -26,6 +26,74 @@ export function sanitizeTtsText(rawText: string): string {
     .slice(0, 1200);
 }
 
+const GOOGLE_TTS_CHUNK_LIMIT = 180;
+
+function splitForGoogleTts(text: string): string[] {
+  const chunks: string[] = [];
+  let remaining = text.trim();
+
+  while (remaining.length > GOOGLE_TTS_CHUNK_LIMIT) {
+    let splitAt = remaining.lastIndexOf(' ', GOOGLE_TTS_CHUNK_LIMIT);
+    if (splitAt < GOOGLE_TTS_CHUNK_LIMIT / 2) {
+      splitAt = GOOGLE_TTS_CHUNK_LIMIT;
+    }
+    chunks.push(remaining.slice(0, splitAt).trim());
+    remaining = remaining.slice(splitAt).trim();
+  }
+
+  if (remaining) chunks.push(remaining);
+  return chunks;
+}
+
+async function synthesizeWithGoogleTts(text: string, lang: string): Promise<Response> {
+  const chunks = splitForGoogleTts(text);
+  const audioParts: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  for (const chunk of chunks) {
+    const upstreamUrl =
+      `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(lang)}&q=${encodeURIComponent(chunk)}`;
+    const upstream = await fetch(upstreamUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        Referer: 'https://translate.google.com/',
+      },
+    });
+
+    if (!upstream.ok) {
+      return new Response(JSON.stringify({ error: `TTS upstream returned ${upstream.status}` }), {
+        status: 502,
+        headers: PRIVATE_JSON_HEADERS,
+      });
+    }
+
+    const bytes = new Uint8Array(await upstream.arrayBuffer());
+    if (!bytes.length) {
+      return new Response(JSON.stringify({ error: 'TTS upstream returned empty audio' }), {
+        status: 502,
+        headers: PRIVATE_JSON_HEADERS,
+      });
+    }
+    audioParts.push(bytes);
+    totalBytes += bytes.length;
+  }
+
+  const combinedAudio = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const part of audioParts) {
+    combinedAudio.set(part, offset);
+    offset += part.length;
+  }
+
+  return new Response(combinedAudio, {
+    status: 200,
+    headers: {
+      'Content-Type': 'audio/mpeg',
+      'Cache-Control': 'private, no-store',
+    },
+  });
+}
+
 async function synthesizeArabicWithGemini(text: string, apiKey: string): Promise<Response> {
   const upstream = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
@@ -127,42 +195,16 @@ export async function POST(request: Request): Promise<Response> {
     const geminiApiKey = process.env.GEMINI_API_KEY;
     if (geminiApiKey) {
       try {
-        return await synthesizeArabicWithGemini(safeText, geminiApiKey);
+        const geminiResponse = await synthesizeArabicWithGemini(safeText, geminiApiKey);
+        if (geminiResponse.ok) return geminiResponse;
       } catch {
-        return new Response(JSON.stringify({ error: 'Arabic speech service unavailable' }), {
-          status: 502,
-          headers: PRIVATE_JSON_HEADERS,
-        });
+        // Fall through to the chunked Google TTS backup if Gemini is unavailable.
       }
     }
   }
 
-  const upstreamUrl =
-    `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(lang)}&q=${encodeURIComponent(safeText)}`;
-
   try {
-    const upstream = await fetch(upstreamUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-        Referer: 'https://translate.google.com/',
-      },
-    });
-
-    if (!upstream.ok) {
-      return new Response(JSON.stringify({ error: `TTS upstream returned ${upstream.status}` }), {
-        status: 502,
-        headers: PRIVATE_JSON_HEADERS,
-      });
-    }
-
-    const audioBuffer = await upstream.arrayBuffer();
-    return new Response(audioBuffer, {
-      status: 200,
-      headers: {
-        'Content-Type': 'audio/mpeg',
-        'Cache-Control': 'private, no-store',
-      },
-    });
+    return await synthesizeWithGoogleTts(safeText, lang);
   } catch {
     return new Response(JSON.stringify({ error: 'TTS service unavailable' }), {
       status: 502,
