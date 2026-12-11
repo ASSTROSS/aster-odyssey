@@ -38,17 +38,17 @@ const MODEL_DISCLOSURES = [
   },
   {
     name: 'Browser Web Speech API & HTML5 Canvas',
-    roleEn: 'Hands-free voice commands, native OS EN/AR speech synthesis when available, custom helmet visor photo framing, and 1600×1130 HD STEM Certificate export.',
-    roleAr: 'الأوامر الصوتية، النطق الصوتي المحلي عند توفره، تركيب صورة الخوذة، وتصدير الشهادة بجودة HD.',
+    roleEn: 'Hands-free voice commands, native OS English speech synthesis, custom helmet visor photo framing, and 1600×1130 HD STEM Certificate export.',
+    roleAr: 'الأوامر الصوتية، والنطق الإنجليزي المحلي، وتركيب صورة الخوذة، وتصدير الشهادة بجودة HD.',
     privacyEn: 'All camera photos and certificates stay 100% on-device in localStorage/Canvas.',
     privacyAr: 'كل صور الكاميرا والشهادات تبقى 100% على جهازك ولا تُرفع لأي خادم.',
   },
   {
-    name: 'Serverless Bilingual TTS Fallback (/api/v1/tts → Google Translate TTS)',
-    roleEn: 'Optional MP3 speech synthesis fallback invoked only when the user clicks Voice Debrief or Read Aloud and the local OS lacks a matching Arabic/English voice pack.',
-    roleAr: 'مسار صوتي احتياطي اختياري يُستخدم فقط عند الضغط على استمع للتقرير أو قراءة الرد في حال غياب صوت عربي/إنجليزي محلي بالنظام.',
-    privacyEn: 'POST /api/v1/tts (private, no-store) sends spoken debrief/reply text only (≤200-char chunks) with best-effort email/phone redaction when OS lacks a local voice.',
-    privacyAr: 'يُرسل عبر POST /api/v1/tts (بدون تخزين مؤقت عام) نص التقرير أو الرد المقروء فقط (مقاطع ≤200 حرف مع تنقية البريد/الهاتف) عند غياب صوت محلي بالنظام.',
+    name: 'Gemini 3.8 Flash TTS (Arabic) & Google Translate TTS fallback',
+    roleEn: 'Dedicated Egyptian Arabic speech synthesis through /api/v1/tts; Google Translate TTS is used only when the Gemini API key is not configured. English uses the browser voice when available.',
+    roleAr: 'توليد صوت عربي مخصص بلهجة مصرية عبر /api/v1/tts؛ يُستخدم Google Translate فقط إذا لم يُضبط مفتاح Gemini. ويستخدم الإنجليزي صوت المتصفح عند توفره.',
+    privacyEn: 'POST /api/v1/tts (private, no-store) sends up to 1200 characters of the text being read; common email and phone patterns are removed before it reaches the speech provider.',
+    privacyAr: 'يرسل POST /api/v1/tts (بدون تخزين مؤقت عام) ما يصل إلى 1200 حرف من النص المطلوب قراءته، بعد حذف أنماط البريد الإلكتروني وأرقام الهاتف الشائعة قبل إرساله لمزود الصوت.',
   },
 ]
 
@@ -117,8 +117,8 @@ export function ResponsibleAiModal({ isOpen, onClose }: ResponsibleAiModalProps)
             <h3>🔒 {lang === 'ar' ? 'خصوصية البيانات (100% محلياً)' : 'Data Privacy & On-Device Safety'}</h3>
             <p>
               {lang === 'ar'
-                ? 'لا يطلب Aster Odyssey إنشاء حسابات ولا يضيف ملفات تتبع إعلاني؛ تقدمك وشاراتك وصورة خوذة رائد الفضاء تُحفظ وتُعالج محلياً داخل المتصفح (Canvas & localStorage). عند التصعيد عبر POST /api/v1/ask-astro-bot تُرسل نص السؤال، سياق المهمة، موارد اللعبة (0–100)، ملخص المركبة عند وجوده، وآخر 6 رسائل من المحادثة؛ وعند تشغيل المسار الصوتي الاحتياطي عبر POST /api/v1/tts (بدون تخزين مؤقت عام) يُرسل نص القراءة (≤200 حرف). يطبّق الخادم تنقية تلقائية لأنماط البريد الإلكتروني وأرقام الهواتف الشائعة عبر جميع الحقول النصية المرسلة، وننصح بعدم إدخال بيانات شخصية حساسة.'
-                : 'Aster Odyssey requires no accounts and uses no ad trackers; mission progress, badges, and helmet-visor photos stay local in your browser (Canvas & localStorage). Escalating via POST /api/v1/ask-astro-bot transmits the question, mission context, 0–100 game bars, spacecraft summary (when present), and up to the last 6 chat turns; the optional POST /api/v1/tts fallback (private, no-store) sends spoken text chunks (≤200 chars). The server applies best-effort email/phone redaction across all outbound text fields, though free-text prompts are not guaranteed PII-free—please avoid entering personal data.'}
+                ? 'لا يطلب Aster Odyssey إنشاء حسابات ولا يضيف ملفات تتبع إعلاني؛ تقدمك وشاراتك وصورة خوذة رائد الفضاء تُحفظ وتُعالج محلياً داخل المتصفح (Canvas & localStorage). عند التصعيد عبر POST /api/v1/ask-astro-bot تُرسل نص السؤال، سياق المهمة، موارد اللعبة (0–100)، ملخص المركبة عند وجوده، وآخر 6 رسائل من المحادثة؛ وعند تشغيل المسار الصوتي الاحتياطي عبر POST /api/v1/tts (بدون تخزين مؤقت عام) يُرسل نص القراءة (≤1200 حرف). يطبّق الخادم تنقية تلقائية لأنماط البريد الإلكتروني وأرقام الهواتف الشائعة عبر جميع الحقول النصية المرسلة، وننصح بعدم إدخال بيانات شخصية حساسة.'
+                : 'Aster Odyssey requires no accounts and uses no ad trackers; mission progress, badges, and helmet-visor photos stay local in your browser (Canvas & localStorage). Escalating via POST /api/v1/ask-astro-bot transmits the question, mission context, 0–100 game bars, spacecraft summary (when present), and up to the last 6 chat turns; the optional POST /api/v1/tts fallback (private, no-store) sends spoken text chunks (≤1200 chars). The server applies best-effort email/phone redaction across all outbound text fields, though free-text prompts are not guaranteed PII-free—please avoid entering personal data.'}
             </p>
           </article>
 
@@ -182,3 +182,4 @@ export function ResponsibleAiModal({ isOpen, onClose }: ResponsibleAiModalProps)
     </div>
   )
 }
+
