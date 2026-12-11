@@ -12,8 +12,8 @@ const MODEL_DISCLOSURES = [
     name: 'Google Gemini (gemini-3.5-flash-lite → gemini-3-flash-preview → gemini-2.5-flash)',
     roleEn: 'Ordered 3-model live bilingual LLM cascade via /api/v1/ask-astro-bot with automatic failover to zero-key Wikipedia & NASA APIs.',
     roleAr: 'سلسلة ذكاء اصطناعي حية مرتّبة من 3 نماذج عبر /api/v1/ask-astro-bot مع تحويل تلقائي إلى ويكيبيديا ومكتبة ناسا بدون مفتاح.',
-    privacyEn: 'Question text + anonymized 0–100 game bars only (zero PII).',
-    privacyAr: 'نص السؤال وقيم موارد اللعبة المجهّلة فقط (بدون أي بيانات شخصية).',
+    privacyEn: 'Sends question, mission context, 0–100 game bars, spacecraft summary (in Xploration), and up to last 6 chat turns; server applies best-effort email/phone redaction (avoid entering personal info).',
+    privacyAr: 'يُرسل السؤال، سياق المهمة، موارد اللعبة (0–100)، ملخص المركبة عند وجوده، وآخر 6 رسائل محادثة مع تنقية تلقائية للبريد/الهاتف (تجنّب إدخال بيانات شخصية).',
   },
   {
     name: 'NASA Open APIs (APOD · CCMC DONKI · JPL NeoWs · NASA Images)',
@@ -47,8 +47,8 @@ const MODEL_DISCLOSURES = [
     name: 'Serverless Bilingual TTS Fallback (/api/v1/tts → Google Translate TTS)',
     roleEn: 'Optional MP3 speech synthesis fallback invoked only when the user clicks Voice Debrief or Read Aloud and the local OS lacks a matching Arabic/English voice pack.',
     roleAr: 'مسار صوتي احتياطي اختياري يُستخدم فقط عند الضغط على استمع للتقرير أو قراءة الرد في حال غياب صوت عربي/إنجليزي محلي بالنظام.',
-    privacyEn: 'Spoken summary/reply text only (≤200-char chunks, zero PII or account identifiers).',
-    privacyAr: 'نص التقرير أو الرد المقروء فقط (مقاطع ≤200 حرف بدون أي بيانات شخصية أو حسابات).',
+    privacyEn: 'Sends spoken debrief/reply text only (≤200-char chunks) with best-effort email/phone redaction when OS lacks a local voice.',
+    privacyAr: 'يُرسل نص التقرير أو الرد المقروء فقط (مقاطع ≤200 حرف مع تنقية البريد/الهاتف) عند غياب صوت محلي بالنظام.',
   },
 ]
 
@@ -117,8 +117,8 @@ export function ResponsibleAiModal({ isOpen, onClose }: ResponsibleAiModalProps)
             <h3>🔒 {lang === 'ar' ? 'خصوصية البيانات (100% محلياً)' : 'Data Privacy & On-Device Safety'}</h3>
             <p>
               {lang === 'ar'
-                ? 'لا يجمع Aster Odyssey أي حسابات أو بيانات شخصية أو تتبع إعلاني. تقدمك وشاراتك وصورة خوذة رائد الفضاء تُحفظ وتُعالج محلياً بالكامل داخل المتصفح (Canvas & localStorage) ولا تُرفع لأي خادم خارجي. تُرسل نصوص الأسئلة (وقيم الموارد 0–100 المجهّلة) فقط عند التصعيد لمحرك AI، ويُرسل نص القراءة الصوتية فقط (≤200 حرف) لـ /api/v1/tts عند طلب الصوت في غياب صوت محلي بالنظام.'
-                : 'Aster Odyssey collects zero personal data, accounts, or ad trackers. Mission progress, STEM badges, and helmet visor photos stay 100% on-device (Canvas & localStorage). Only anonymized query text and 0–100 game bars are sent during AI escalation, and spoken text (≤200-char chunks, zero PII) is sent to /api/v1/tts only when audio playback uses the fallback voice route.'}
+                ? 'لا يطلب Aster Odyssey إنشاء حسابات ولا يضيف ملفات تتبع إعلاني؛ تقدمك وشاراتك وصورة خوذة رائد الفضاء تُحفظ وتُعالج محلياً داخل المتصفح (Canvas & localStorage). عند التصعيد لـ /api/v1/ask-astro-bot تُرسل نص السؤال، سياق المهمة، موارد اللعبة (0–100)، ملخص المركبة عند وجوده، وآخر 6 رسائل من المحادثة؛ وعند تشغيل المسار الصوتي الاحتياطي /api/v1/tts يُرسل نص القراءة (≤200 حرف). يطبّق الخادم تنقية تلقائية لعناوين البريد وأرقام الهواتف، وننصح بعدم إدخال بيانات شخصية حساسة في المحادثة.'
+                : 'Aster Odyssey requires no accounts and uses no ad trackers; mission progress, badges, and helmet-visor photos stay local in your browser (Canvas & localStorage). Escalating to /api/v1/ask-astro-bot transmits the question, mission context, 0–100 game bars, spacecraft summary (when present), and up to the last 6 chat turns; the optional /api/v1/tts fallback sends spoken text chunks (≤200 chars). The server applies best-effort email/phone redaction, though free-text prompts are not guaranteed PII-free—please avoid entering personal data.'}
             </p>
           </article>
 
@@ -126,8 +126,8 @@ export function ResponsibleAiModal({ isOpen, onClose }: ResponsibleAiModalProps)
             <h3>⚖️ {lang === 'ar' ? 'العدالة اللغوية وتوثيق المصادر' : 'Bilingual Fairness & Grounded Evidence'}</h3>
             <p>
               {lang === 'ar'
-                ? 'موسوعة ناسا متكافئة 100% بالعربية والإنجليزية (بما فيها العامية المصرية وتصحيح الأخطاء الإملائية)، ويرفض AstroBot تلقائياً أي إجابة قادمة من الخادم بدون رابط مصدر HTTPS موثّق لمنع الهلوسة.'
-                : 'Equal first-class Arabic (including Egyptian Arabic & typo resilience) and English access across 92×2 NASA/CSA references. AstroBot enforces strict citation verification — rejecting any external answer lacking verified HTTPS source links to minimize hallucination.'}
+                ? 'موسوعة ناسا متكافئة 100% بالعربية والإنجليزية (بما فيها العامية المصرية وتصحيح الأخطاء الإملائية)، ويتحقق AstroBot من أن كل رابط مصدر قادم من الخادم يبدأ بـ https:// (مع الرجوع لمراجع ناسا الموثّقة عند غياب الروابط)، علماً أن الفحص يتحقق من صيغة الرابط وليس من محتوى الصفحة لحظياً.'
+                : 'Equal first-class Arabic (including Egyptian Arabic & typo resilience) and English access across 92×2 NASA/CSA references. AstroBot enforces an https:// URL format check on external source links (falling back to curated NASA links when missing), noting that it validates link format rather than verifying live page content.'}
             </p>
           </article>
 
