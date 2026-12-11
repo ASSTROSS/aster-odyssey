@@ -61,9 +61,9 @@ const FALLBACK_BRIEFING: NasaLiveBriefing = {
     closestMissKm: 6385660,
   },
   aiSummaryEn:
-    'NASA DONKI & NeoWs telemetry briefing: Moderate solar activity (peak M3.5 flare) with nominal planetary defense tracking — keep storm-shelter power margins healthy on Mars!',
+    'Solar activity is moderate (peak M3.5); asteroid tracking remains nominal. Keep storm-shelter power margins healthy on Mars.',
   aiSummaryAr:
-    'نشرة NASA DONKI و NeoWs الذكية: نشاط شمسي متوسط (أقوى توهج M3.5) وتتبع مستقر للكويكبات القريبة من الأرض — حافظ على هامش طاقة احتياطي لملجأ الإشعاع على المريخ!',
+    'النشاط الشمسي متوسط (أقوى توهج M3.5)، وتتبع الكويكبات مستقر. حافظ على احتياطي طاقة ملجأ العاصفة على المريخ.',
 }
 
 function isoDateOffset(daysAgo: number): string {
@@ -228,3 +228,4 @@ export async function GET(): Promise<Response> {
     )
   }
 }
+
