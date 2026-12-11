@@ -54,6 +54,16 @@ function hasArabicText(text: string): boolean {
   return /[\u0600-\u06FF]/.test(text);
 }
 
+/**
+ * Best-effort server-side redaction of obvious PII patterns (emails and phone-like sequences)
+ * before forwarding free-text prompts or recent chat turns to external APIs.
+ */
+function redactPii(text: string): string {
+  return text
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]')
+    .replace(/(?:\+?\d[\d\s().-]{7,}\d)/g, '[redacted-number]');
+}
+
 function normalizeSearchToken(token: string): string {
   return token
     .toLowerCase()
@@ -305,13 +315,14 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
 
-  const question = typeof body.question === 'string' ? body.question.trim() : '';
-  if (!question) {
+  const rawQuestion = typeof body.question === 'string' ? body.question.trim() : '';
+  if (!rawQuestion) {
     return new Response(JSON.stringify({ error: 'Question is required' }), {
       status: 400,
       headers: { 'Content-Type': 'application/json' },
     });
   }
+  const question = redactPii(rawQuestion);
 
   const detectedLang: 'en' | 'ar' =
     body.language === 'ar' || body.language === 'en'
@@ -337,7 +348,7 @@ export async function POST(request: Request): Promise<Response> {
       body.history && body.history.length > 0
         ? `Recent Conversation:\n${body.history
             .slice(-6)
-            .map((h) => `${h.sender === 'cadet' ? 'Cadet' : 'AstroBot'}: ${h.text}`)
+            .map((h) => `${h.sender === 'cadet' ? 'Cadet' : 'AstroBot'}: ${redactPii(h.text)}`)
             .join('\n')}`
         : null,
     ].filter(Boolean);

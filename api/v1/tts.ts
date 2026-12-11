@@ -13,8 +13,19 @@ export async function GET(request: Request): Promise<Response> {
     });
   }
 
-  // Keep chunks concise so TTS upstream responds quickly with crisp pronunciation
-  const safeText = text.slice(0, 200);
+  // Best-effort redaction of obvious email/phone PII patterns and length cap before TTS synthesis
+  const safeText = text
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '')
+    .replace(/(?:\+?\d[\d\s().-]{7,}\d)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 200);
+  if (!safeText) {
+    return new Response(JSON.stringify({ error: 'Empty text after sanitization' }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
   const upstreamUrl =
     `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(lang)}&q=${encodeURIComponent(safeText)}`;
 
