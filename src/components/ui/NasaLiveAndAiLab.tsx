@@ -9,7 +9,7 @@ import {
 } from '../../science/aiCommandEngine'
 import type { BotLanguage } from '../../science/astroBotService'
 import type { MissionLevel } from '../../game/types'
-import { ArrowRightIcon, PlanetIcon, SignalIcon, SparkIcon, SunIcon } from './icons'
+import { ArrowRightIcon, PlanetIcon, SignalIcon, SunIcon } from './icons'
 import { StemCertificateModal } from './StemCertificateModal'
 
 interface LiveBriefingPayload {
@@ -159,18 +159,6 @@ export function NasaLiveAndAiLab({
                   ? 'نشرة ناسا الذكية (DONKI + NeoWs + APOD)'
                   : 'NASA AI SPACE WEATHER BRIEFING'}
             </strong>
-            <span className="nasa-live-chip">
-              <SunIcon size={12} />{' '}
-              {lang === 'ar'
-                ? `${briefing.spaceWeather.flaresLast7Days} توهجات شمسية (${briefing.spaceWeather.strongestFlare})`
-                : `${briefing.spaceWeather.flaresLast7Days} Flares (${briefing.spaceWeather.strongestFlare})`}
-            </span>
-            <span className="nasa-live-chip">
-              <PlanetIcon size={12} />{' '}
-              {lang === 'ar'
-                ? `${briefing.asteroidsToday.count} أجسام قريبة من الأرض (${briefing.asteroidsToday.closestName})`
-                : `${briefing.asteroidsToday.count} NEOs (${briefing.asteroidsToday.closestName})`}
-            </span>
           </div>
           <div className="nasa-live-bar__actions">
             <button
@@ -190,13 +178,25 @@ export function NasaLiveAndAiLab({
           </div>
         </div>
 
-        <p className="nasa-live-bar__summary">
-          {lang === 'ar' ? briefing.aiSummaryAr : briefing.aiSummaryEn}
-        </p>
+        <div className="nasa-live-bar__signals" aria-label="Space weather and asteroid tracking summary">
+          <div className="nasa-signal-card nasa-signal-card--solar">
+            <span className="nasa-signal-card__label"><SunIcon size={13} /> {lang === 'ar' ? 'النشاط الشمسي · آخر ٧ أيام' : 'SOLAR ACTIVITY · 7 DAYS'}</span>
+            <strong>{briefing.spaceWeather.flaresLast7Days} <small>{lang === 'ar' ? 'توهجات' : 'flares'}</small></strong>
+            <span>{lang === 'ar' ? `الأقوى ${briefing.spaceWeather.strongestFlare}` : `Peak intensity ${briefing.spaceWeather.strongestFlare}`}</span>
+          </div>
+          <div className="nasa-signal-card nasa-signal-card--asteroid">
+            <span className="nasa-signal-card__label"><PlanetIcon size={13} /> {lang === 'ar' ? 'مراقبة الأجسام القريبة' : 'NEAR-EARTH OBJECT WATCH'}</span>
+            <strong>{briefing.asteroidsToday.count} <small>{lang === 'ar' ? 'أجسام' : 'tracked'}</small></strong>
+            <span>{lang === 'ar' ? `أقرب مرور: ${(briefing.asteroidsToday.closestMissKm / 1_000_000).toFixed(2)} مليون كم` : `Closest pass ${ (briefing.asteroidsToday.closestMissKm / 1_000_000).toFixed(2)}M km`}</span>
+          </div>
+          <p className="nasa-live-bar__summary">{lang === 'ar' ? briefing.aiSummaryAr : briefing.aiSummaryEn}</p>
+        </div>
 
         <div className="nasa-live-bar__footer">
           <a href={briefing.apod.url} target="_blank" rel="noopener noreferrer">
-            <SignalIcon size={12} /> {lang === 'ar' ? 'صورة ناسا الفلكية لليوم (APOD): ' : 'APOD: '}{briefing.apod.title} ↗
+            <SignalIcon size={12} />
+            <span><small>{lang === 'ar' ? 'من أرشيف ناسا اليوم' : 'FROM NASA’S ARCHIVE'}</small>{briefing.apod.title}</span>
+            <span aria-hidden="true">↗</span>
           </a>
           <span>
             {lang === 'ar'
@@ -215,13 +215,16 @@ export function NasaLiveAndAiLab({
                 ? '🟡 لقطة مرجعية محفوظة (Fallback)'
                 : '🟡 FALLBACK · Verified NASA Snapshot'}
           </span>
-          <span>
-            {lang === 'ar' ? 'المصادر: ' : 'Sources: '}
-            <strong>APOD</strong> ({lang === 'ar' ? briefing.sourceStatus?.apod === 'live' ? 'مباشر' : 'لقطة' : briefing.sourceStatus?.apod === 'live' ? 'Live' : 'Snapshot'}) ·{' '}
-            <strong>DONKI</strong> ({lang === 'ar' ? briefing.sourceStatus?.donki === 'live' ? 'مباشر' : 'لقطة' : briefing.sourceStatus?.donki === 'live' ? 'Live' : 'Snapshot'}) ·{' '}
-            <strong>NeoWs</strong> ({lang === 'ar' ? briefing.sourceStatus?.neows === 'live' ? 'مباشر' : 'لقطة' : briefing.sourceStatus?.neows === 'live' ? 'Live' : 'Snapshot'})
+          <span className="nasa-source-list">
+            {[['APOD', briefing.sourceStatus?.apod], ['DONKI', briefing.sourceStatus?.donki], ['NeoWs', briefing.sourceStatus?.neows]].map(([source, status]) => (
+              <span className="nasa-source" key={source}>
+                <i className={status === 'live' ? 'nasa-source__dot nasa-source__dot--live' : 'nasa-source__dot'} />
+                <strong>{source}</strong>
+                <small>{lang === 'ar' ? status === 'live' ? 'مباشر' : 'لقطة' : status === 'live' ? 'LIVE' : 'SNAPSHOT'}</small>
+              </span>
+            ))}
           </span>
-          <span>
+          <span className="nasa-updated-at">
             {lang === 'ar' ? 'آخر تحديث: ' : 'Last updated: '}
             <strong>{formatFreshnessTimestamp(briefing.updatedAt, lang)}</strong>
           </span>
@@ -231,22 +234,25 @@ export function NasaLiveAndAiLab({
       {/* 2. Pro AI Procedural Crisis Lab with Live NASA Blueprint Preview */}
       <section className="ai-crisis-lab" aria-labelledby="ai-crisis-lab-title">
         <div className="ai-crisis-lab__header">
-          <div>
-            <span className="eyebrow">
-              <SparkIcon size={12} /> AI PROCEDURAL MISSION ARCHITECT · 36 UNIQUE NASA SCENARIOS
-            </span>
-            <h2 id="ai-crisis-lab-title">AI Crisis Lab — Synthesize Custom NASA Mission</h2>
-            <p>
-              Every hazard and destination generates a distinct 3-phase aerospace scenario grounded in
-              real NASA flight rules (DONKI, ECLSS/MOXIE, MEDA, CARA) with live 3D simulation &amp;
-              700+ Flight Director scoring.
-            </p>
+          <div className="ai-crisis-lab__header-copy">
+            <div className="ai-crisis-lab__kicker">
+              <span>SCENARIO DESIGN</span>
+              <i />
+              <small>36 combinations · 3 phases</small>
+            </div>
+            <h2 id="ai-crisis-lab-title">Build a mission around one crisis.</h2>
+            <p>Choose where it happens, what goes wrong, and how difficult the response should be.</p>
+          </div>
+          <div className="ai-crisis-lab__format">
+            <span>MISSION FORMAT</span>
+            <strong>Three-phase response</strong>
+            <small>Ends with a flight director debrief</small>
           </div>
         </div>
 
         <div className="ai-crisis-lab__controls">
           <label className="ai-lab-field">
-            <span>DESTINATION PHYSICS</span>
+            <span><i>01</i> Destination</span>
             <select
               value={destination}
               onChange={(e) => setDestination(e.target.value as AiMissionDestination)}
@@ -258,7 +264,7 @@ export function NasaLiveAndAiLab({
           </label>
 
           <label className="ai-lab-field">
-            <span>BESPOKE NASA HAZARD</span>
+            <span><i>02</i> Crisis scenario</span>
             <select
               value={hazard}
               onChange={(e) => setHazard(e.target.value as AiMissionHazard)}
@@ -271,7 +277,7 @@ export function NasaLiveAndAiLab({
           </label>
 
           <label className="ai-lab-field">
-            <span>DIFFICULTY TIER</span>
+            <span><i>03</i> Difficulty</span>
             <select
               value={difficulty}
               onChange={(e) => setDifficulty(e.target.value as AiMissionDifficulty)}
@@ -287,16 +293,19 @@ export function NasaLiveAndAiLab({
             className="primary-button ai-lab-launch-btn"
             onClick={handleGenerateAndLaunch}
           >
-            <SparkIcon size={16} /> Launch Custom Mission <ArrowRightIcon size={16} />
+            <span>Begin mission</span> <ArrowRightIcon size={16} />
           </button>
         </div>
 
         {/* Live Mission Blueprint Preview */}
         <div className="ai-lab-preview">
           <div className="ai-lab-preview__meta">
-            <strong>{blueprintPreview.missionTitle}</strong>
+            <div className="ai-lab-preview__identity">
+              <span className="ai-lab-preview__overline"><i /> LIVE SCENARIO PREVIEW</span>
+              <strong>{blueprintPreview.missionTitle}</strong>
+            </div>
             <span className="ai-lab-env-pill">{blueprintPreview.environmentTag}</span>
-            <div className="ai-lab-datasets">
+            <div className="ai-lab-datasets" aria-label="Reference datasets">
               {blueprintPreview.nasaDatasets.map((ds) => (
                 <span key={ds} className="ai-lab-dataset-tag">
                   {ds}
@@ -307,8 +316,8 @@ export function NasaLiveAndAiLab({
           <ol className="ai-lab-phases">
             {blueprintPreview.phaseHeadlines.map((headline, idx) => (
               <li key={idx}>
-                <span className="ai-lab-phase-num">0{idx + 1}</span>
-                <span>{headline}</span>
+                <span className="ai-lab-phase-num">0{idx + 1}<small>{['DETECT', 'RESPOND', 'RECOVER'][idx]}</small></span>
+                <span className="ai-lab-phase-copy">{headline}</span>
               </li>
             ))}
           </ol>
@@ -326,3 +335,4 @@ export function NasaLiveAndAiLab({
     </div>
   )
 }
+
