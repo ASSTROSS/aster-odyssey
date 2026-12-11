@@ -18,7 +18,7 @@
     <img src="https://img.shields.io/badge/Three.js-R3F-000000?style=for-the-badge&logo=threedotjs&logoColor=white" alt="Three.js & React Three Fiber" />
     <img src="https://img.shields.io/badge/Vite-8-1E1B4B?style=for-the-badge&logo=vite&logoColor=646CFF" alt="Vite 8" />
     <img src="https://img.shields.io/badge/Zustand-5-2B1C10?style=for-the-badge&logo=react&logoColor=F97316" alt="Zustand 5" />
-    <img src="https://img.shields.io/badge/Vitest-88%2F88_Passing-1A2E05?style=for-the-badge&logo=vitest&logoColor=6E9F18" alt="88 of 88 Vitest Tests Passing" />
+    <img src="https://img.shields.io/badge/Vitest-96%2F96_Passing-1A2E05?style=for-the-badge&logo=vitest&logoColor=6E9F18" alt="96 of 96 Vitest Tests Passing" />
     <img src="https://img.shields.io/badge/Security-0_Vulnerabilities-065F46?style=for-the-badge&logo=shield&logoColor=white" alt="0 npm audit vulnerabilities" />
   </p>
 
@@ -276,7 +276,7 @@ NASA_API_KEY=your_nasa_api_key
 ### 3. Launch Dev Server & Verify Quality
 ```bash
 npm run dev      # Start Vite dev server
-npm test         # Run all 88 Vitest unit, AI, Adaptive Director, Xploration & 12-mission playthrough audits
+npm test         # Run all 96 Vitest unit, AI, Adaptive Director, Xploration & 12-mission playthrough audits
 npm run lint     # Run ESLint across the full TypeScript codebase (0 warnings/errors)
 npm run build    # Type-check with tsc -b and build code-split dist/ (~397 KB initial entry, 0 warnings)
 npm run preview  # Preview production build locally
@@ -293,7 +293,7 @@ npm run preview  # Preview production build locally
 aster-odyssey/
 ├── .github/
 │   ├── workflows/
-│   │   ├── ci.yml                      # Automated CI · Lint, Test (88/88) & Code-Split Build on every push/PR
+│   │   ├── ci.yml                      # Automated CI · Lint, Test (96/96) & Code-Split Build on every push/PR
 │   │   └── auto-assign.yml             # Automatic issue assignment & ASSTROSS Mission Control triage
 │   ├── PULL_REQUEST_TEMPLATE.md        # Structured engineering & verification PR checklist
 │   └── ISSUE_TEMPLATE/                 # Bug Report & Feature Request templates
