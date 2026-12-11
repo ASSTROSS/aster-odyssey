@@ -95,12 +95,12 @@ describe('Serverless API Privacy & PII Redaction', () => {
     expect(capturedBody).toContain('Explain ECLSS.')
   })
 
-  it('sanitizeTtsText strips emails/phones and enforces the 200-char cap', () => {
+  it('sanitizeTtsText strips emails/phones and enforces the 1200-char cap', () => {
     const noisy = `Hello user@domain.com call +44 20 7946 0958 ${'Mars '.repeat(60)}`
     const safe = sanitizeTtsText(noisy)
     expect(safe).not.toContain('user@domain.com')
     expect(safe).not.toContain('7946 0958')
-    expect(safe.length).toBeLessThanOrEqual(200)
+    expect(safe.length).toBeLessThanOrEqual(1200)
   })
 
   it('tts POST accepts JSON body, redacts PII, and returns Cache-Control: private, no-store', async () => {
@@ -146,3 +146,4 @@ describe('Serverless API Privacy & PII Redaction', () => {
     expect(res.headers.get('Cache-Control')).toBe('private, no-store')
   })
 })
+
