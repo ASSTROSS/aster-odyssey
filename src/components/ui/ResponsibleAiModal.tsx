@@ -45,8 +45,8 @@ const MODEL_DISCLOSURES = [
   },
   {
     name: 'Gemini 3.8 Flash TTS (Arabic) & Google Translate TTS fallback',
-    roleEn: 'Dedicated Egyptian Arabic speech synthesis through /api/v1/tts; Google Translate TTS is used only when the Gemini API key is not configured. English uses the browser voice when available.',
-    roleAr: 'توليد صوت عربي مخصص بلهجة مصرية عبر /api/v1/tts؛ يُستخدم Google Translate فقط إذا لم يُضبط مفتاح Gemini. ويستخدم الإنجليزي صوت المتصفح عند توفره.',
+    roleEn: 'Arabic uses Gemini 3.8 Flash TTS with Egyptian Arabic delivery; without a Gemini API key it falls back to Google Translate TTS. English uses a matching browser voice, falling back to Google Translate TTS when none is available.',
+    roleAr: 'تستخدم العربية Gemini 3.8 Flash TTS بأداء مصري، وتعود إلى Google Translate إذا لم يُضبط مفتاح Gemini. ويستخدم الإنجليزي صوت المتصفح المطابق، مع Google Translate كاحتياطي عند عدم توفره.',
     privacyEn: 'POST /api/v1/tts (private, no-store) sends up to 1200 characters of the text being read; common email and phone patterns are removed before it reaches the speech provider.',
     privacyAr: 'يرسل POST /api/v1/tts (بدون تخزين مؤقت عام) ما يصل إلى 1200 حرف من النص المطلوب قراءته، بعد حذف أنماط البريد الإلكتروني وأرقام الهاتف الشائعة قبل إرساله لمزود الصوت.',
   },
