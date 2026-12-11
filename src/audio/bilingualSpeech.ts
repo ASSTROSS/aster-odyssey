@@ -6,7 +6,19 @@ export interface BilingualSpeechCallbacks {
 }
 
 let activeAudio: HTMLAudioElement | null = null
+let activeObjectUrl: string | null = null
 let activePlaybackToken = 0
+
+function releaseActiveObjectUrl(): void {
+  if (activeObjectUrl) {
+    try {
+      URL.revokeObjectURL(activeObjectUrl)
+    } catch {
+      // Ignore revoke errors
+    }
+    activeObjectUrl = null
+  }
+}
 
 /**
  * Picks a genuine matching browser SpeechSynthesisVoice for the requested language.
@@ -110,6 +122,7 @@ export function stopBilingualSpeech(): void {
     }
     activeAudio = null
   }
+  releaseActiveObjectUrl()
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel()
@@ -125,24 +138,56 @@ async function playViaServerTts(
   token: number,
   callbacks?: BilingualSpeechCallbacks,
 ): Promise<boolean> {
-  if (typeof window === 'undefined' || typeof Audio === 'undefined') return false
+  if (typeof window === 'undefined' || typeof Audio === 'undefined' || typeof fetch === 'undefined') {
+    return false
+  }
   const chunks = chunkTextForTts(text, 175)
   if (chunks.length === 0) return false
 
   for (const chunk of chunks) {
     if (token !== activePlaybackToken) return true
-    const src = `/api/v1/tts?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(chunk)}`
+    let objectUrl: string | null = null
+    try {
+      const response = await fetch('/api/v1/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lang, text: chunk }),
+      })
+      if (!response.ok || token !== activePlaybackToken) {
+        if (token !== activePlaybackToken) return true
+        return false
+      }
+      const audioBlob = await response.blob()
+      if (token !== activePlaybackToken) return true
+      objectUrl = URL.createObjectURL(audioBlob)
+      activeObjectUrl = objectUrl
+    } catch {
+      return false
+    }
+
     const played = await new Promise<boolean>((resolve) => {
-      if (token !== activePlaybackToken) {
+      if (token !== activePlaybackToken || !objectUrl) {
         resolve(true)
         return
       }
-      const audio = new Audio(src)
+      const audio = new Audio(objectUrl)
       activeAudio = audio
       audio.onended = () => resolve(true)
       audio.onerror = () => resolve(false)
       audio.play().catch(() => resolve(false))
     })
+
+    if (objectUrl) {
+      try {
+        URL.revokeObjectURL(objectUrl)
+      } catch {
+        // Ignore revoke errors
+      }
+      if (activeObjectUrl === objectUrl) {
+        activeObjectUrl = null
+      }
+    }
+
     if (!played) {
       activeAudio = null
       return false
