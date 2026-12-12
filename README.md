@@ -8,7 +8,7 @@
   <p>
     <a href="https://aster-odyssey.vercel.app"><img src="https://img.shields.io/badge/▶_PLAY_LIVE_NOW-aster--odyssey.vercel.app-EA580C?style=for-the-badge&logo=vercel&logoColor=white" alt="Play Live on Vercel" /></a>
     &nbsp;
-    <a href="./docs/Aster_Odyssey_Feature_Plan.pdf"><img src="https://img.shields.io/badge/📄_FEATURE_PLAN_PDF-Executive_Roadmap-F59E0B?style=for-the-badge&logo=adobeacrobatreader&logoColor=0B132B" alt="Download Feature Plan PDF" /></a>
+    <a href="https://raw.githubusercontent.com/ASSTROSS/aster-odyssey/main/docs/Aster_Odyssey_Feature_Plan.pdf"><img src="https://img.shields.io/badge/📄_FEATURE_PLAN_PDF-Executive_Roadmap-F59E0B?style=for-the-badge&logo=adobeacrobatreader&logoColor=0B132B" alt="Download Feature Plan PDF" /></a>
   </p>
 
   <!-- Tech Stack Badges -->
@@ -239,7 +239,7 @@ flowchart LR
 
 ## 🧭 Future Roadmap
 
-Our complete 5-page executive product plan is available in **[Aster_Odyssey_Feature_Plan.pdf](./docs/Aster_Odyssey_Feature_Plan.pdf)**:
+Our complete 5-page executive product plan is available as a **[direct PDF download](https://raw.githubusercontent.com/ASSTROSS/aster-odyssey/main/docs/Aster_Odyssey_Feature_Plan.pdf)**:
 
 | Phase | Timeline | Flagship Initiatives |
 | :--- | :---: | :--- |
@@ -332,7 +332,7 @@ aster-odyssey/
 
 | Document | Description |
 | :--- | :--- |
-| 📄 [Executive Feature Plan & Roadmap (PDF)](docs/Aster_Odyssey_Feature_Plan.pdf) | 5-page competition-ready feature matrix, AI architecture diagram, and 4-phase roadmap |
+| 📄 [Download Executive Feature Plan & Roadmap (PDF)](https://raw.githubusercontent.com/ASSTROSS/aster-odyssey/main/docs/Aster_Odyssey_Feature_Plan.pdf) | 5-page competition-ready feature matrix, AI architecture diagram, and 4-phase roadmap |
 | 📖 [Player User Guide](docs/USER_GUIDE.md) | Starting missions, 3D controls, decisions, AstroBot, and reading debriefs |
 | 🛠️ [Technical Overview](docs/TECHNICAL_OVERVIEW.md) | Runtime flow, game-state model, persistence, AstroBot routing, and dev workflow |
 | 🎧 [Audio Attribution](public/audio/ATTRIBUTION.md) | Provenance for NASA's Perseverance Mars wind recording and procedural Web Audio SFX |
