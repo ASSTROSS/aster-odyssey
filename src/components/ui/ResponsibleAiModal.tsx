@@ -44,9 +44,9 @@ const MODEL_DISCLOSURES = [
     privacyAr: 'كل صور الكاميرا والشهادات تبقى 100% على جهازك ولا تُرفع لأي خادم.',
   },
   {
-    name: 'Gemini 3.8 Flash TTS (Arabic) & Google Translate TTS fallback',
-    roleEn: 'Arabic uses Gemini 3.8 Flash TTS with Egyptian Arabic delivery; without a Gemini API key it falls back to Google Translate TTS. English uses a matching browser voice, falling back to Google Translate TTS when none is available. AstroBot can also request a fresh bilingual NASA-grounded quiz question from Gemini.',
-    roleAr: 'تستخدم العربية Gemini 3.8 Flash TTS بأداء مصري، وتعود إلى Google Translate إذا لم يُضبط مفتاح Gemini. ويستخدم الإنجليزي صوت المتصفح المطابق، مع Google Translate كاحتياطي عند عدم توفره. كما يمكن لـ AstroBot طلب سؤال جديد ثنائي اللغة مستند إلى ناسا من Gemini.',
+    name: 'Gemini 3.8 Flash-Lite TTS → Flash TTS (Arabic) & Google Translate fallback',
+    roleEn: 'Arabic tries low-latency Gemini 3.8 Flash-Lite TTS first, then full Gemini 3.8 Flash TTS, both with Egyptian Arabic delivery, before Google Translate TTS. English uses a matching browser voice, falling back to Google Translate TTS when none is available. AstroBot can also request a fresh bilingual NASA-grounded quiz question from Gemini.',
+    roleAr: 'تبدأ العربية بنموذج Gemini 3.8 Flash-Lite TTS الأقل زمنًا للاستجابة، ثم Gemini 3.8 Flash TTS الكامل، وكلاهما بأداء مصري، ثم Google Translate كاحتياطي. ويستخدم الإنجليزي صوت المتصفح المطابق، ثم Google Translate عند عدم توفره. كما يمكن لـ AstroBot طلب سؤال جديد ثنائي اللغة مستند إلى ناسا من Gemini.',
     privacyEn: 'POST /api/v1/tts (private, no-store) sends up to 1200 characters of the selected read-aloud text when you hover over, focus, or activate its control so audio can be ready sooner; common email and phone patterns are removed before it reaches the speech provider. Quiz generation sends only the selected science domain and language. Generated clips stay in browser memory for up to five minutes and are never saved to storage.',
     privacyAr: 'يرسل POST /api/v1/tts (بدون تخزين مؤقت عام) ما يصل إلى 1200 حرف من النص المحدد للاستماع عند تمرير المؤشر فوق زر الصوت أو الانتقال إليه بلوحة المفاتيح أو تفعيله، حتى يصبح الصوت جاهزًا أسرع. تُحذف أنماط البريد الإلكتروني وأرقام الهاتف الشائعة قبل إرسال النص لمزود الصوت. ولا يرسل طلب توليد الاختبار إلا المجال العلمي واللغة المحددين. تبقى المقاطع المُولّدة في ذاكرة المتصفح حتى خمس دقائق ولا تُحفظ في التخزين الدائم.',
   },

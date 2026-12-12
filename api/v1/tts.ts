@@ -94,7 +94,7 @@ async function synthesizeWithGoogleTts(text: string, lang: string): Promise<Resp
   });
 }
 
-async function synthesizeArabicWithGemini(text: string, apiKey: string): Promise<Response> {
+async function synthesizeArabicWithGemini(text: string, apiKey: string, model: string): Promise<Response> {
   const upstream = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
     headers: {
@@ -102,7 +102,7 @@ async function synthesizeArabicWithGemini(text: string, apiKey: string): Promise
       'x-goog-api-key': apiKey,
     },
     body: JSON.stringify({
-      model: 'gemini-3.8-flash-tts',
+      model,
       input: [
         {
           type: 'user_input',
@@ -194,11 +194,13 @@ export async function POST(request: Request): Promise<Response> {
   if (lang === 'ar') {
     const geminiApiKey = process.env.GEMINI_API_KEY;
     if (geminiApiKey) {
-      try {
-        const geminiResponse = await synthesizeArabicWithGemini(safeText, geminiApiKey);
-        if (geminiResponse.ok) return geminiResponse;
-      } catch {
-        // Fall through to the chunked Google TTS backup if Gemini is unavailable.
+      for (const model of ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts']) {
+        try {
+          const geminiResponse = await synthesizeArabicWithGemini(safeText, geminiApiKey, model);
+          if (geminiResponse.ok) return geminiResponse;
+        } catch {
+          // Try the quality model before falling through to the chunked Google TTS backup.
+        }
       }
     }
   }

@@ -160,6 +160,31 @@ describe('Serverless API Privacy & PII Redaction', () => {
     expect(audio).toEqual(new Uint8Array(Array(requestedChunks.length).fill([0x49, 0x44, 0x33]).flat()))
   })
 
+  it('uses low-latency Gemini Flash-Lite for Arabic before the full Flash model', async () => {
+    process.env.GEMINI_API_KEY = 'test-dummy-key'
+    const requestedModels: string[] = []
+    globalThis.fetch = vi.fn(async (url, init) => {
+      if (!String(url).includes('generativelanguage.googleapis.com')) {
+        throw new Error('Google fallback should not be needed when Gemini succeeds')
+      }
+      const body = JSON.parse(String(init?.body)) as { model: string }
+      requestedModels.push(body.model)
+      return new Response(JSON.stringify({ output_audio: { data: btoa('RIFF') } }), { status: 200 })
+    }) as typeof fetch
+
+    const req = new Request('https://aster-odyssey.vercel.app/api/v1/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lang: 'ar', text: 'اختبار الصوت العربي الواضح.' }),
+    })
+
+    const res = await ttsPost(req)
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Content-Type')).toBe('audio/wav')
+    expect(res.headers.get('Cache-Control')).toBe('private, no-store')
+    expect(requestedModels).toEqual(['gemini-3.8-flash-lite-tts'])
+  })
+
   it('tts POST rejects payloads that become empty after PII sanitization with private, no-store', async () => {
     const req = new Request('https://aster-odyssey.vercel.app/api/v1/tts', {
       method: 'POST',
