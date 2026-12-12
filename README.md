@@ -293,7 +293,7 @@ npm run preview  # Preview production build locally
 aster-odyssey/
 ├── .github/
 │   ├── workflows/
-│   │   ├── ci.yml                      # Automated CI · Lint, Test (103/103) & Code-Split Build on every push/PR
+│   │   ├── ci.yml                      # Automated CI · Lint, Test (109/109) & Code-Split Build on every push/PR
 │   │   └── auto-assign.yml             # Automatic issue assignment & ASSTROSS Mission Control triage
 │   ├── PULL_REQUEST_TEMPLATE.md        # Structured engineering & verification PR checklist
 │   └── ISSUE_TEMPLATE/                 # Bug Report & Feature Request templates

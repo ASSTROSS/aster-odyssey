@@ -85,6 +85,13 @@ The persisted key is `mars-base:game-progress:v1`; it stores sanitized
 completed mission IDs. Active event choices and the current in-progress
 resource state are runtime state, not a cloud-saved player profile.
 
+The AstroBot quiz uses a separate curated bilingual bank of 36 NASA-grounded
+questions. Each round draws six distinct questions, randomizes their answer
+choices while carrying the correct-answer index with the matching choice, and
+stores the next round cursor plus recent generated-question keys under
+`aster-odyssey.quiz-database.v1`. This lets new rounds continue through the
+bank after a reload without repeating the same six-question set each time.
+
 The UI adapter keeps navigation screen state separate from the game engine.
 Campaign progression and Xploration availability are evaluated locally.
 
