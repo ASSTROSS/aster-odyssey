@@ -9,7 +9,9 @@ import {
   type BotLanguage,
   type BotResponse,
   type SpaceBadge,
+  type SpaceQuizQuestion,
 } from '../../science/astroBotService'
+import { generateSpaceQuizQuestion } from '../../science/spaceQuizClient'
 import {
   getDomainMasteryPct,
   loadAdaptiveMastery,
@@ -99,6 +101,7 @@ interface AstroChatbotProps {
   mode?: 'pre-mission' | 'gameplay' | 'xploration'
   liveResources?: Resources | null
   spacecraftSummary?: string | null
+  initialTab?: AstroTab
 }
 
 export function AstroChatbot({
@@ -110,9 +113,10 @@ export function AstroChatbot({
   mode = 'pre-mission',
   liveResources = null,
   spacecraftSummary = null,
+  initialTab = 'chat',
 }: AstroChatbotProps) {
   const [lang, setLang] = useState<BotLanguage>('en')
-  const [activeTab, setActiveTab] = useState<AstroTab>('chat')
+  const [activeTab, setActiveTab] = useState<AstroTab>(initialTab)
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
       id: 'welcome',
@@ -131,6 +135,7 @@ export function AstroChatbot({
   const [isThinking, setIsThinking] = useState(false)
   const [isListening, setIsListening] = useState(false)
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null)
+  const [preparingMsgId, setPreparingMsgId] = useState<string | null>(null)
   const [collectedBadges, setCollectedBadges] = useState<string[]>(getStoredBadges)
   const [newlyUnlockedBadge, setNewlyUnlockedBadge] = useState<SpaceBadge | null>(null)
   const [showBadgeDeck, setShowBadgeDeck] = useState(false)
@@ -141,6 +146,9 @@ export function AstroChatbot({
   const [quizSelected, setQuizSelected] = useState<number | null>(null)
   const [quizScore, setQuizScore] = useState(0)
   const [quizStreak, setQuizStreak] = useState(0)
+  const [generatedQuiz, setGeneratedQuiz] = useState<SpaceQuizQuestion | null>(null)
+  const [isGeneratingQuiz, setIsGeneratingQuiz] = useState(false)
+  const [quizGenerationStatus, setQuizGenerationStatus] = useState<'generated' | 'fallback' | null>(null)
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -175,13 +183,22 @@ export function AstroChatbot({
     if (speakingMsgId === msgId) {
       stopBilingualSpeech()
       setSpeakingMsgId(null)
+      setPreparingMsgId(null)
       return
     }
     const targetLang: BotLanguage = hasArabic(text) ? 'ar' : 'en'
     setSpeakingMsgId(msgId)
     void speakBilingual(text, targetLang, {
-      onEnd: () => setSpeakingMsgId(null),
-      onError: () => setSpeakingMsgId(null),
+      onPreparing: () => setPreparingMsgId(msgId),
+      onStart: () => setPreparingMsgId(null),
+      onEnd: () => {
+        setSpeakingMsgId(null)
+        setPreparingMsgId(null)
+      },
+      onError: () => {
+        setSpeakingMsgId(null)
+        setPreparingMsgId(null)
+      },
     })
   }
 
@@ -319,10 +336,10 @@ export function AstroChatbot({
 
   if (!isOpen) return null
 
-  const currentQuiz = SPACE_QUIZ_QUESTIONS[quizIndex % SPACE_QUIZ_QUESTIONS.length]
+  const currentQuiz = generatedQuiz ?? SPACE_QUIZ_QUESTIONS[quizIndex % SPACE_QUIZ_QUESTIONS.length]
 
   const handleQuizPick = (optionIndex: number) => {
-    if (quizSelected !== null) return
+    if (quizSelected !== null || isGeneratingQuiz) return
     setQuizSelected(optionIndex)
     const isCorrect = optionIndex === currentQuiz.correctIndex
     const updatedMastery = recordAdaptiveQuizAttempt(currentQuiz.badgeId, isCorrect)
@@ -338,7 +355,28 @@ export function AstroChatbot({
 
   const handleNextQuiz = () => {
     setQuizSelected(null)
+    setGeneratedQuiz(null)
+    setQuizGenerationStatus(null)
     setQuizIndex((idx) => pickAdaptiveQuizIndex(SPACE_QUIZ_QUESTIONS, idx, mastery))
+  }
+
+  const handleGenerateQuiz = async () => {
+    if (isGeneratingQuiz) return
+    setIsGeneratingQuiz(true)
+    setQuizSelected(null)
+    setQuizGenerationStatus(null)
+    try {
+      const question = await generateSpaceQuizQuestion(currentQuiz.badgeId, lang)
+      setGeneratedQuiz(question)
+      setQuizGenerationStatus('generated')
+    } catch {
+      const fallbackIndex = pickAdaptiveQuizIndex(SPACE_QUIZ_QUESTIONS, quizIndex, mastery)
+      setQuizIndex(fallbackIndex)
+      setGeneratedQuiz(null)
+      setQuizGenerationStatus('fallback')
+    } finally {
+      setIsGeneratingQuiz(false)
+    }
   }
 
   return (
@@ -751,11 +789,20 @@ export function AstroChatbot({
                           {msg.sender === 'bot' && (
                             <button
                               type="button"
-                              className="astro-speak-btn"
+                              className={`astro-speak-btn ${preparingMsgId === msg.id ? 'astro-speak-btn--loading' : ''}`}
                               onClick={() => handleSpeak(msg.id, messageText)}
-                              title="Read aloud"
+                              title={preparingMsgId === msg.id
+                                ? isRtl ? 'جارٍ تجهيز الصوت' : 'Preparing audio'
+                                : speakingMsgId === msg.id
+                                  ? isRtl ? 'إيقاف الصوت' : 'Stop audio'
+                                  : isRtl ? 'استمع للرد' : 'Read aloud'}
+                              aria-label={preparingMsgId === msg.id
+                                ? isRtl ? 'جارٍ تجهيز الصوت' : 'Preparing audio'
+                                : speakingMsgId === msg.id
+                                  ? isRtl ? 'إيقاف الصوت' : 'Stop audio'
+                                  : isRtl ? 'استمع للرد' : 'Read aloud'}
                             >
-                              {speakingMsgId === msg.id ? '⏹' : '🔊'}
+                              {preparingMsgId === msg.id ? '⏳' : speakingMsgId === msg.id ? '⏹' : '🔊'}
                             </button>
                           )}
                           <span>{isWelcome && lang === 'ar' ? 'الآن' : msg.timestamp}</span>
@@ -990,15 +1037,43 @@ export function AstroChatbot({
         {activeTab === 'quiz' && (
           <div className="astro-quiz-pane" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
             <div className="astro-quiz-header">
-              <span>
-                {lang === 'ar'
-                  ? `🧠 اختبار تكيّفي · سؤال ${quizIndex + 1}/${SPACE_QUIZ_QUESTIONS.length}`
-                  : `🧠 Adaptive AI · Q${quizIndex + 1}/${SPACE_QUIZ_QUESTIONS.length}`}
-              </span>
-              <strong>
-                ⭐ {quizScore} XP · 🔥 {quizStreak} {lang === 'ar' ? 'تتابع' : 'streak'}
-              </strong>
+              <div className="astro-quiz-header__stats">
+                <span>
+                  {generatedQuiz
+                    ? lang === 'ar' ? '✨ سؤال مولّد بالذكاء الاصطناعي' : '✨ Fresh AI-generated question'
+                    : lang === 'ar'
+                      ? `🧠 اختبار تكيّفي · سؤال ${quizIndex + 1}/${SPACE_QUIZ_QUESTIONS.length}`
+                      : `🧠 Adaptive practice · Q${quizIndex + 1}/${SPACE_QUIZ_QUESTIONS.length}`}
+                </span>
+                <strong>⭐ {quizScore} XP · 🔥 {quizStreak} {lang === 'ar' ? 'تتابع' : 'streak'}</strong>
+              </div>
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => void handleGenerateQuiz()}
+                disabled={isGeneratingQuiz}
+                style={{ fontSize: '0.72rem', padding: '0.5rem 0.75rem' }}
+              >
+                {isGeneratingQuiz
+                  ? lang === 'ar' ? 'جارٍ إعداد سؤال جديد…' : 'Generating a fresh question…'
+                  : lang === 'ar' ? '✨ ولّد سؤالًا جديدًا' : '✨ Generate a new quiz'}
+              </button>
             </div>
+
+            {quizGenerationStatus && (
+              <p
+                role="status"
+                style={{
+                  margin: 0,
+                  color: quizGenerationStatus === 'fallback' ? '#fcd34d' : '#86efac',
+                  fontSize: '0.78rem',
+                }}
+              >
+                {quizGenerationStatus === 'generated'
+                  ? lang === 'ar' ? 'سؤال جديد ثنائي اللغة من Gemini ومطابق لمجال التدريب.' : 'A new bilingual Gemini question was created for this focus area.'
+                  : lang === 'ar' ? 'التوليد غير متاح الآن؛ انتقلت إلى سؤال NASA تدريبي جديد.' : 'AI generation is unavailable; showing another curated NASA practice question.'}
+              </p>
+            )}
 
             {(() => {
               const domKey = (

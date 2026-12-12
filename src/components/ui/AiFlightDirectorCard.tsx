@@ -116,6 +116,7 @@ export function AiFlightDirectorCard({
 }: AiFlightDirectorCardProps) {
   const [lang, setLang] = useState<BotLanguage>('en')
   const [isSpeaking, setIsSpeaking] = useState(false)
+  const [isPreparingVoice, setIsPreparingVoice] = useState(false)
 
   const debrief = useMemo(
     () =>
@@ -136,12 +137,21 @@ export function AiFlightDirectorCard({
     if (isSpeaking) {
       stopBilingualSpeech()
       setIsSpeaking(false)
+      setIsPreparingVoice(false)
       return
     }
     setIsSpeaking(true)
     void speakBilingual(debrief.voiceScript, lang, {
-      onEnd: () => setIsSpeaking(false),
-      onError: () => setIsSpeaking(false),
+      onPreparing: () => setIsPreparingVoice(true),
+      onStart: () => setIsPreparingVoice(false),
+      onEnd: () => {
+        setIsSpeaking(false)
+        setIsPreparingVoice(false)
+      },
+      onError: () => {
+        setIsSpeaking(false)
+        setIsPreparingVoice(false)
+      },
     })
   }
 
@@ -162,6 +172,7 @@ export function AiFlightDirectorCard({
             onClick={() => {
               stopBilingualSpeech()
               setIsSpeaking(false)
+              setIsPreparingVoice(false)
               setLang((prev) => (prev === 'en' ? 'ar' : 'en'))
             }}
           >
@@ -172,7 +183,9 @@ export function AiFlightDirectorCard({
             className="ai-mini-pill-btn ai-mini-pill-btn--accent"
             onClick={handleToggleVoice}
           >
-            {isSpeaking
+            {isPreparingVoice
+              ? lang === 'ar' ? '⏳ جارٍ تجهيز الصوت…' : '⏳ Preparing audio…'
+              : isSpeaking
               ? lang === 'ar'
                 ? '⏹ إيقاف الصوت'
                 : '⏹ Stop Voice'
