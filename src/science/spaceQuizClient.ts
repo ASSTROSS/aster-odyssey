@@ -1,5 +1,23 @@
 import type { BotLanguage, SpaceQuizQuestion } from './astroBotService'
 
+export function chooseDistinctQuizIndex(
+  questions: SpaceQuizQuestion[],
+  currentQuestionId: string,
+  preferredIndex: number,
+): number {
+  if (questions.length <= 1) return 0
+
+  const start = ((Math.trunc(preferredIndex) % questions.length) + questions.length) % questions.length
+  if (questions[start].id !== currentQuestionId) return start
+
+  for (let offset = 1; offset < questions.length; offset += 1) {
+    const candidate = (start + offset) % questions.length
+    if (questions[candidate].id !== currentQuestionId) return candidate
+  }
+
+  return start
+}
+
 export async function generateSpaceQuizQuestion(
   domain: SpaceQuizQuestion['badgeId'],
   language: BotLanguage,

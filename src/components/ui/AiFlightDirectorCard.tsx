@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { speakBilingual, stopBilingualSpeech } from '../../audio/bilingualSpeech'
+import { prefetchBilingualSpeech, speakBilingual, stopBilingualSpeech } from '../../audio/bilingualSpeech'
 import { generateFlightDirectorDebrief, type SkillAxis } from '../../science/aiCommandEngine'
 import type { BotLanguage } from '../../science/astroBotService'
 import type { ChoiceRecord, MissionLevel, Resources } from '../../game/types'
@@ -182,6 +182,8 @@ export function AiFlightDirectorCard({
             type="button"
             className="ai-mini-pill-btn ai-mini-pill-btn--accent"
             onClick={handleToggleVoice}
+            onPointerEnter={() => prefetchBilingualSpeech(debrief.voiceScript, lang)}
+            onFocus={() => prefetchBilingualSpeech(debrief.voiceScript, lang)}
           >
             {isPreparingVoice
               ? lang === 'ar' ? '⏳ جارٍ تجهيز الصوت…' : '⏳ Preparing audio…'

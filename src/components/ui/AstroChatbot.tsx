@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { speakBilingual, stopBilingualSpeech } from '../../audio/bilingualSpeech'
+import { prefetchBilingualSpeech, speakBilingual, stopBilingualSpeech } from '../../audio/bilingualSpeech'
 import {
   analyzeMissionTelemetry,
   askAstroBot,
@@ -11,7 +11,7 @@ import {
   type SpaceBadge,
   type SpaceQuizQuestion,
 } from '../../science/astroBotService'
-import { generateSpaceQuizQuestion } from '../../science/spaceQuizClient'
+import { chooseDistinctQuizIndex, generateSpaceQuizQuestion } from '../../science/spaceQuizClient'
 import {
   getDomainMasteryPct,
   loadAdaptiveMastery,
@@ -370,7 +370,8 @@ export function AstroChatbot({
       setGeneratedQuiz(question)
       setQuizGenerationStatus('generated')
     } catch {
-      const fallbackIndex = pickAdaptiveQuizIndex(SPACE_QUIZ_QUESTIONS, quizIndex, mastery)
+      const preferredIndex = pickAdaptiveQuizIndex(SPACE_QUIZ_QUESTIONS, quizIndex, mastery)
+      const fallbackIndex = chooseDistinctQuizIndex(SPACE_QUIZ_QUESTIONS, currentQuiz.id, preferredIndex)
       setQuizIndex(fallbackIndex)
       setGeneratedQuiz(null)
       setQuizGenerationStatus('fallback')
@@ -791,6 +792,8 @@ export function AstroChatbot({
                               type="button"
                               className={`astro-speak-btn ${preparingMsgId === msg.id ? 'astro-speak-btn--loading' : ''}`}
                               onClick={() => handleSpeak(msg.id, messageText)}
+                              onPointerEnter={() => prefetchBilingualSpeech(messageText, hasArabic(messageText) ? 'ar' : 'en')}
+                              onFocus={() => prefetchBilingualSpeech(messageText, hasArabic(messageText) ? 'ar' : 'en')}
                               title={preparingMsgId === msg.id
                                 ? isRtl ? 'جارٍ تجهيز الصوت' : 'Preparing audio'
                                 : speakingMsgId === msg.id

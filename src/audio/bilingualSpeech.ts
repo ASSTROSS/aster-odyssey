@@ -70,6 +70,28 @@ async function fetchTtsAudio(text: string, lang: BotLanguage): Promise<Blob> {
 }
 
 /**
+ * Starts synthesis while the user is hovering or focusing the read-aloud control.
+ * The same in-flight request/cache is shared with speakBilingual, so clicking the
+ * control after this resolves can start playback without waiting for TTS generation.
+ */
+export function prefetchBilingualSpeech(text: string, lang: BotLanguage): void {
+  const cleaned = text.trim()
+  if (!cleaned || typeof window === 'undefined' || typeof fetch === 'undefined') return
+
+  if (lang === 'en' && 'speechSynthesis' in window) {
+    const voices = window.speechSynthesis.getVoices()
+    if (selectBestBrowserVoice(voices, 'en')) return
+  }
+
+  const chunks = chunkTextForTts(cleaned, lang === 'ar' ? 1200 : 175)
+  for (const chunk of chunks) {
+    void fetchTtsAudio(chunk, lang).catch(() => {
+      // Playback will report an error if the request also fails after the user clicks.
+    })
+  }
+}
+
+/**
  * Picks a genuine matching browser SpeechSynthesisVoice for the requested language.
  * Returns null if the browser/OS has no voice installed for that language (common for Arabic
  * on English Windows Chrome) so callers can cleanly use the serverless TTS fallback
