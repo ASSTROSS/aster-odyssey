@@ -129,8 +129,8 @@ export function MissionLibraryPage() {
             className="primary-button library-ask-ai-btn"
             onClick={() => setIsChatOpen(true)}
           >
-            <span><BotIcon /> Ask AstroBot</span>
-            <small>Earn space badges</small>
+            <span><BotIcon /> AI Space Quiz</span>
+            <small>Generate questions · earn space badges</small>
           </button>
           <button
             type="button"
@@ -284,6 +284,7 @@ export function MissionLibraryPage() {
         isOpen={isChatOpen}
         onClose={() => setIsChatOpen(false)}
         mode="pre-mission"
+        initialTab="quiz"
         currentMissionContext={`${BRAND.siteName} Mission Library`}
       />
     </div>

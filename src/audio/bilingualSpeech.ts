@@ -1,6 +1,8 @@
 import type { BotLanguage } from '../science/astroBotService'
 
 export interface BilingualSpeechCallbacks {
+  onPreparing?: () => void
+  onStart?: () => void
   onEnd?: () => void
   onError?: () => void
 }
@@ -8,6 +10,10 @@ export interface BilingualSpeechCallbacks {
 let activeAudio: HTMLAudioElement | null = null
 let activeObjectUrl: string | null = null
 let activePlaybackToken = 0
+const ttsAudioCache = new Map<string, { blob: Blob; expiresAt: number }>()
+const pendingTtsAudio = new Map<string, Promise<Blob>>()
+const TTS_CACHE_TTL_MS = 5 * 60 * 1000
+const TTS_CACHE_LIMIT = 24
 
 function releaseActiveObjectUrl(): void {
   if (activeObjectUrl) {
@@ -18,6 +24,49 @@ function releaseActiveObjectUrl(): void {
     }
     activeObjectUrl = null
   }
+}
+
+async function fetchTtsAudio(text: string, lang: BotLanguage): Promise<Blob> {
+  let key = `${lang}:uncached:${Date.now()}:${Math.random()}`
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    try {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${lang}:${text}`))
+      key = `${lang}:${Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')}`
+    } catch {
+      // Audio still plays when Web Crypto is unavailable; it simply skips the cache.
+    }
+  }
+  const cacheable = !key.includes(':uncached:')
+  const cached = cacheable ? ttsAudioCache.get(key) : undefined
+  if (cached && cached.expiresAt > Date.now()) {
+    ttsAudioCache.delete(key)
+    ttsAudioCache.set(key, cached)
+    return cached.blob
+  }
+  if (cached) ttsAudioCache.delete(key)
+  const pending = cacheable ? pendingTtsAudio.get(key) : undefined
+  if (pending) return pending
+
+  const request = fetch('/api/v1/tts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lang, text }),
+  }).then(async (response) => {
+    if (!response.ok) throw new Error('Speech synthesis failed')
+    const blob = await response.blob()
+    if (!blob.size) throw new Error('Speech synthesis returned empty audio')
+    if (cacheable) {
+      ttsAudioCache.set(key, { blob, expiresAt: Date.now() + TTS_CACHE_TTL_MS })
+      while (ttsAudioCache.size > TTS_CACHE_LIMIT) {
+        const oldest = ttsAudioCache.keys().next().value
+        if (!oldest) break
+        ttsAudioCache.delete(oldest)
+      }
+    }
+    return blob
+  }).finally(() => pendingTtsAudio.delete(key))
+  if (cacheable) pendingTtsAudio.set(key, request)
+  return request
 }
 
 /**
@@ -146,20 +195,12 @@ async function playViaServerTts(
   const chunks = chunkTextForTts(text, lang === 'ar' ? 1200 : 175)
   if (chunks.length === 0) return false
 
+  callbacks?.onPreparing?.()
   for (const chunk of chunks) {
     if (token !== activePlaybackToken) return true
     let objectUrl: string | null = null
     try {
-      const response = await fetch('/api/v1/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lang, text: chunk }),
-      })
-      if (!response.ok || token !== activePlaybackToken) {
-        if (token !== activePlaybackToken) return true
-        return false
-      }
-      const audioBlob = await response.blob()
+      const audioBlob = await fetchTtsAudio(chunk, lang)
       if (token !== activePlaybackToken) return true
       objectUrl = URL.createObjectURL(audioBlob)
       activeObjectUrl = objectUrl
@@ -174,6 +215,7 @@ async function playViaServerTts(
       }
       const audio = new Audio(objectUrl)
       activeAudio = audio
+      audio.onplaying = () => callbacks?.onStart?.()
       audio.onended = () => resolve(true)
       audio.onerror = () => resolve(false)
       audio.play().catch(() => resolve(false))
@@ -244,6 +286,7 @@ export async function speakBilingual(
     callbacks?.onEnd?.()
     return
   }
+  callbacks?.onPreparing?.()
 
   // Arabic local voices vary widely in quality across devices. Always use the same
   // server voice for consistent pronunciation, timbre, and pacing.
@@ -263,6 +306,9 @@ export async function speakBilingual(
     utter.voice = matchedVoice
     utter.lang = matchedVoice.lang || 'en-US'
     utter.rate = 1.02
+    utter.onstart = () => {
+      if (token === activePlaybackToken) callbacks?.onStart?.()
+    }
     utter.onend = () => {
       if (token === activePlaybackToken) callbacks?.onEnd?.()
     }
