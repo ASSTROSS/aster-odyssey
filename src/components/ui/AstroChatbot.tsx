@@ -11,7 +11,7 @@ import {
   type SpaceBadge,
   type SpaceQuizQuestion,
 } from '../../science/astroBotService'
-import { chooseUnusedQuizIndex, generateSpaceQuizQuestion, getQuizQuestionKey } from '../../science/spaceQuizClient'
+import { chooseUnusedQuizIndex, generateSpaceQuizQuestion, getQuizQuestionKey, shuffleQuizQuestionOptions } from '../../science/spaceQuizClient'
 import {
   getNextQuizRoundIndex,
   getQuizRoundQuestions,
@@ -173,6 +173,11 @@ export function AstroChatbot({
   const sessionQuestions = useMemo(
     () => getQuizRoundQuestions(SPACE_QUIZ_QUESTIONS, quizDatabaseProgress.nextRoundIndex),
     [quizDatabaseProgress.nextRoundIndex],
+  )
+  const currentQuiz = generatedQuiz ?? sessionQuestions[quizIndex % sessionQuestions.length]
+  const displayedQuiz = useMemo(
+    () => shuffleQuizQuestionOptions(currentQuiz),
+    [currentQuiz],
   )
 
   const unlockBadge = useCallback((badgeId?: string) => {
@@ -352,7 +357,6 @@ export function AstroChatbot({
 
   if (!isOpen) return null
 
-  const currentQuiz = generatedQuiz ?? sessionQuestions[quizIndex % sessionQuestions.length]
   const quizComplete = quizFinished
 
   const handleQuizPick = (optionIndex: number) => {
@@ -371,7 +375,7 @@ export function AstroChatbot({
       setQuizDatabaseProgress(updatedProgress)
       saveQuizDatabaseProgress(updatedProgress)
     }
-    const isCorrect = optionIndex === currentQuiz.correctIndex
+    const isCorrect = optionIndex === displayedQuiz.correctIndex
     const updatedMastery = recordAdaptiveQuizAttempt(currentQuiz.badgeId, isCorrect)
     setMastery(updatedMastery)
     if (isCorrect) {
@@ -1181,12 +1185,12 @@ export function AstroChatbot({
               )
             })()}
 
-            <h3 className="astro-quiz-question">{currentQuiz.question[lang]}</h3>
+            <h3 className="astro-quiz-question">{displayedQuiz.question[lang]}</h3>
 
             <div className="astro-quiz-options">
-              {currentQuiz.options[lang].map((opt, idx) => {
+              {displayedQuiz.options[lang].map((opt, idx) => {
                 const isPicked = quizSelected === idx
-                const isCorrect = idx === currentQuiz.correctIndex
+                const isCorrect = idx === displayedQuiz.correctIndex
                 const stateClass =
                   quizSelected === null
                     ? ''
@@ -1212,13 +1216,13 @@ export function AstroChatbot({
             {quizSelected !== null && (
               <div className="astro-quiz-feedback">
                 <strong>
-                  {quizSelected === currentQuiz.correctIndex
+                  {quizSelected === displayedQuiz.correctIndex
                     ? lang === 'ar' ? '✅ إجابة ممتازة! (+100 XP)' : '✅ Correct! (+100 XP & Badge Progress)'
                     : lang === 'ar' ? '❌ قريبة! إليك التفسير العلمي:' : '❌ Not quite — here is the NASA science:'}
                 </strong>
-                <p>{currentQuiz.explanation[lang]}</p>
+                <p>{displayedQuiz.explanation[lang]}</p>
                 <div className="astro-quiz-footer">
-                  <a href={currentQuiz.sourceUrl} target="_blank" rel="noopener noreferrer">
+                  <a href={displayedQuiz.sourceUrl} target="_blank" rel="noopener noreferrer">
                     🔗 {lang === 'ar' ? 'مرجع ناسا الرسمي ↗' : 'NASA Reference ↗'}
                   </a>
                   <button type="button" className="primary-button" onClick={handleNextQuiz}>

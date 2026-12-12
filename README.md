@@ -18,7 +18,7 @@
     <img src="https://img.shields.io/badge/Three.js-R3F-000000?style=for-the-badge&logo=threedotjs&logoColor=white" alt="Three.js & React Three Fiber" />
     <img src="https://img.shields.io/badge/Vite-8-1E1B4B?style=for-the-badge&logo=vite&logoColor=646CFF" alt="Vite 8" />
     <img src="https://img.shields.io/badge/Zustand-5-2B1C10?style=for-the-badge&logo=react&logoColor=F97316" alt="Zustand 5" />
-    <img src="https://img.shields.io/badge/Vitest-107%2F107_Passing-1A2E05?style=for-the-badge&logo=vitest&logoColor=6E9F18" alt="107 of 107 Vitest Tests Passing" />
+    <img src="https://img.shields.io/badge/Vitest-109%2F109_Passing-1A2E05?style=for-the-badge&logo=vitest&logoColor=6E9F18" alt="109 of 109 Vitest Tests Passing" />
     <img src="https://img.shields.io/badge/Security-0_Vulnerabilities-065F46?style=for-the-badge&logo=shield&logoColor=white" alt="0 npm audit vulnerabilities" />
   </p>
 
@@ -114,7 +114,7 @@ Rather than bolting on a single static chatbot, **Aster Odyssey** integrates **8
     <td width="50%" valign="top">
       <h3>🏆 7. Adaptive STEM Quiz &amp; HD Certificate</h3>
       <ul>
-        <li><strong>Adaptive AI Quiz:</strong> A 36-question bilingual NASA-grounded bank rotates through six-question rounds, saves the next round locally across reloads, and adapts to the cadet's lowest-performing STEM domains. Gemini can add a fresh question; repeated or unavailable output falls back to an unused curated question.</li>
+        <li><strong>Adaptive AI Quiz:</strong> A 36-question bilingual NASA-grounded bank rotates through six-question rounds, shuffles answer choices while preserving the right answer, saves the next round locally across reloads, and adapts to the cadet's lowest-performing STEM domains. Gemini can add a fresh question; repeated or unavailable output falls back to an unused curated question.</li>
         <li><strong>1600×1130 HD Bilingual Certificate:</strong> Instant popup-free gold-and-obsidian PNG &amp; print-ready PDF export in English and Arabic.</li>
       </ul>
     </td>
@@ -276,7 +276,7 @@ NASA_API_KEY=your_nasa_api_key
 ### 3. Launch Dev Server & Verify Quality
 ```bash
 npm run dev      # Start Vite dev server
-npm test         # Run the Vitest unit, AI, Adaptive Director, Xploration & 12-mission playthrough audits (107 tests)
+npm test         # Run the Vitest unit, AI, Adaptive Director, Xploration & 12-mission playthrough audits (109 tests)
 npm run lint     # Run ESLint across the full TypeScript codebase (0 warnings/errors)
 npm run build    # Type-check and build the code-split production bundle
 npm run preview  # Preview production build locally

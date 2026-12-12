@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SpaceQuizQuestion } from './astroBotService'
-import { chooseDistinctQuizIndex, chooseUnusedQuizIndex, getQuizQuestionKey } from './spaceQuizClient'
+import { chooseDistinctQuizIndex, chooseUnusedQuizIndex, getQuizQuestionKey, shuffleQuizQuestionOptions } from './spaceQuizClient'
 
 const questions = [
   { id: 'q-1' },
@@ -48,5 +48,34 @@ describe('getQuizQuestionKey', () => {
     const a = { question: { en: 'What is Mars?', ar: 'ما المريخ؟' } } as SpaceQuizQuestion
     const b = { question: { en: 'WHAT IS MARS', ar: 'ما المريخ' } } as SpaceQuizQuestion
     expect(getQuizQuestionKey(a)).toBe(getQuizQuestionKey(b))
+  })
+})
+
+describe('shuffleQuizQuestionOptions', () => {
+  const question = {
+    id: 'q-shuffle',
+    badgeId: 'planetary-scout',
+    question: { en: 'Which answer is correct?', ar: 'ما الإجابة الصحيحة؟' },
+    options: { en: ['Correct', 'Wrong A', 'Wrong B'], ar: ['صحيحة', 'خطأ أ', 'خطأ ب'] },
+    correctIndex: 0,
+    explanation: { en: 'Explanation', ar: 'التفسير' },
+    sourceUrl: 'https://example.com',
+  } as SpaceQuizQuestion
+
+  it('shuffles both language arrays together and updates the correct answer index', () => {
+    const shuffled = shuffleQuizQuestionOptions(question, () => 0)
+    expect(shuffled.options.en).toEqual(['Wrong A', 'Wrong B', 'Correct'])
+    expect(shuffled.options.ar).toEqual(['خطأ أ', 'خطأ ب', 'صحيحة'])
+    expect(shuffled.correctIndex).toBe(2)
+    expect(shuffled.options.en[shuffled.correctIndex]).toBe('Correct')
+    expect(shuffled.options.ar[shuffled.correctIndex]).toBe('صحيحة')
+  })
+
+  it('can place the correct answer in a different position while preserving the source question', () => {
+    const shuffled = shuffleQuizQuestionOptions(question, () => 0.99)
+    expect(shuffled.correctIndex).toBe(0)
+    expect(shuffled.options.en).toEqual(['Correct', 'Wrong A', 'Wrong B'])
+    expect(shuffled).not.toBe(question)
+    expect(question.correctIndex).toBe(0)
   })
 })

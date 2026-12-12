@@ -37,6 +37,28 @@ export function getQuizQuestionKey(question: SpaceQuizQuestion): string {
   return `${normalize(question.question.en)}|${normalize(question.question.ar)}`
 }
 
+export function shuffleQuizQuestionOptions(
+  question: SpaceQuizQuestion,
+  random: () => number = Math.random,
+): SpaceQuizQuestion {
+  const optionOrder = question.options.en.map((_, index) => index)
+  for (let index = optionOrder.length - 1; index > 0; index -= 1) {
+    const randomIndex = Math.min(index, Math.max(0, Math.floor(random() * (index + 1))))
+    const swap = optionOrder[index]
+    optionOrder[index] = optionOrder[randomIndex]
+    optionOrder[randomIndex] = swap
+  }
+
+  return {
+    ...question,
+    options: {
+      en: optionOrder.map((optionIndex) => question.options.en[optionIndex]),
+      ar: optionOrder.map((optionIndex) => question.options.ar[optionIndex]),
+    },
+    correctIndex: optionOrder.indexOf(question.correctIndex),
+  }
+}
+
 export async function generateSpaceQuizQuestion(
   domain: SpaceQuizQuestion['badgeId'],
   language: BotLanguage,
