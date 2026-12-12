@@ -56,6 +56,8 @@ export interface SpaceQuizQuestion {
   sourceUrl: string
 }
 
+export { SPACE_QUIZ_QUESTIONS } from './spaceQuizDatabase'
+
 export function hasArabic(text: string): boolean {
   return /[\u0600-\u06FF]/.test(text)
 }
@@ -1280,116 +1282,6 @@ const BILINGUAL_GLOSSARY: BilingualGlossaryEntry[] = [
   { matchTerms: ['osdr', 'radlab'], en: 'NASA OSDR / RadLab: NASA’s Open Science Data Repository for space biology & radiation data.', ar: 'مستودع NASA OSDR و RadLab: أرشيف ناسا المفتوح لبيانات بيولوجيا الفضاء وقياسات الإشعاع.' },
 ]
 
-export const SPACE_QUIZ_QUESTIONS: SpaceQuizQuestion[] = [
-  {
-    id: 'q-mars-sunlight',
-    badgeId: 'planetary-scout',
-    question: {
-      en: 'Approximately how much sunlight reaches Mars compared to Earth?',
-      ar: 'ما نسبة ضوء الشمس الذي يصل إلى المريخ مقارنة بالأرض تقريباً؟',
-    },
-    options: {
-      en: ['About 43% of Earth sunlight', 'About 95% of Earth sunlight', 'About 5% of Earth sunlight'],
-      ar: ['حوالي 43% من ضوء الشمس على الأرض', 'حوالي 95% من ضوء الشمس على الأرض', 'حوالي 5% فقط'],
-    },
-    correctIndex: 0,
-    explanation: {
-      en: 'At ~1.52 AU from the Sun, Mars receives ~43% of Earth’s solar intensity—making dust storms especially dangerous for solar-powered craft!',
-      ar: 'لأن المريخ يبعد ~1.52 وحدة فلكية عن الشمس، يصل إليه نحو 43% فقط من شدة شمس الأرض—ولهذا تشكّل العواصف الرملية خطراً كبيراً على الألواح الشمسية!',
-    },
-    sourceUrl: 'https://science.nasa.gov/mars/facts/',
-  },
-  {
-    id: 'q-moxie',
-    badgeId: 'life-support',
-    question: {
-      en: 'What gas does NASA’s MOXIE experiment split to create breathable oxygen on Mars?',
-      ar: 'ما الغاز الذي تحوّله تجربة MOXIE التابعة لناسا لإنتاج أكسجين قابل للتنفس على المريخ؟',
-    },
-    options: {
-      en: ['Liquid Methane', 'Carbon Dioxide (CO₂ — 95% of Mars air)', 'Nitrogen Ice'],
-      ar: ['الميثان السائل', 'ثاني أكسيد الكربون (CO₂ — 95% من غلاف المريخ)', 'جليد النيتروجين'],
-    },
-    correctIndex: 1,
-    explanation: {
-      en: 'MOXIE on Perseverance proved solid-oxide electrolysis can split Martian CO₂ molecules into pure O₂ for future astronauts and rocket oxidizer!',
-      ar: 'أثبتت تجربة MOXIE على روفر Perseverance إمكانية شطر جزيئات CO₂ المريخية كهربائياً لإنتاج أكسجين نقي لرواد الفضاء ووقود العودة!',
-    },
-    sourceUrl: 'https://www.nasa.gov/space-technology-mission-directorate/tdm/mars-oxygen-in-situ-resource-utilization-experiment-moxie/',
-  },
-  {
-    id: 'q-light-delay',
-    badgeId: 'rocket-engineer',
-    question: {
-      en: 'Why can’t Earth engineers joystick a Mars rover live in real time?',
-      ar: 'لماذا لا يستطيع مهندسو الأرض قيادة روفر المريخ مباشرة بالريموت لحظياً؟',
-    },
-    options: {
-      en: ['Mars has no radio waves', 'One-way light delay is 4 to 20 minutes', 'Rovers have no wheels'],
-      ar: ['المريخ يمنع موجات الراديو', 'تأخير سرعة الضوء من 4 إلى 20 دقيقة في الاتجاه الواحد', 'الروفرات بدون عجلات'],
-    },
-    correctIndex: 1,
-    explanation: {
-      en: 'Even at light speed, signals take 4–20 minutes one way—so rovers use onboard AI like Enhanced AutoNav to dodge rocks safely on their own.',
-      ar: 'حتى بسرعة الضوء تستغرق الإشارة من 4 إلى 20 دقيقة في الاتجاه الواحد—لذلك تعتمد الروفرات على الذكاء الاصطناعي المحلي (AutoNav) لتفادي الصخور تلقائياً.',
-    },
-    sourceUrl: 'https://www.jpl.nasa.gov/news/how-an-atomic-clock-will-get-humans-to-mars-on-time/',
-  },
-  {
-    id: 'q-lunar-psr',
-    badgeId: 'planetary-scout',
-    question: {
-      en: 'Where is ancient water ice trapped near the Moon’s South Pole?',
-      ar: 'أين يختبئ الجليد المائي القديم قرب القطب الجنوبي للقمر؟',
-    },
-    options: {
-      en: ['Inside Permanently Shadowed Craters (PSRs)', 'Floating in lunar clouds', 'At the sunny lunar equator'],
-      ar: ['داخل فوهات الظل الدائم (PSRs)', 'في سحب القمر', 'على خط الاستواء المشمس للقمر'],
-    },
-    correctIndex: 0,
-    explanation: {
-      en: 'Permanently Shadowed Regions stay below -200°C forever, keeping ancient water-ice molecules frozen for billions of years.',
-      ar: 'تبقى فوهات الظل الدائم أبرد من -200°C طوال الوقت، مما يحفظ جزيئات الجليد المائي متجمدة لمليارات السنين.',
-    },
-    sourceUrl: 'https://science.nasa.gov/moon/lunar-water/',
-  },
-  {
-    id: 'q-veggie-leds',
-    badgeId: 'space-biologist',
-    question: {
-      en: 'Which LED colors does NASA’s Veggie chamber primarily use to grow space crops efficiently?',
-      ar: 'ما ألوان مصابيح LED التي تعتمد عليها غرفة NASA Veggie أساساً لزراعة النباتات بكفاءة في الفضاء؟',
-    },
-    options: {
-      en: ['Ultraviolet only', 'Red & Blue (plus soft Green for inspection)', 'Infrared heat lamps'],
-      ar: ['الأشعة فوق البنفسجية فقط', 'الأحمر والأزرق (مع لمسة أخضر لفحص الأوراق)', 'مصابيح حرارية فقط'],
-    },
-    correctIndex: 1,
-    explanation: {
-      en: 'Plants absorb red and blue wavelengths most efficiently for photosynthesis, saving electrical power while soft green makes leaves look natural to astronauts.',
-      ar: 'تمتص النباتات الضوء الأحمر والأزرق بأعلى كفاءة للبناء الضوئي، مما يوفر الكهرباء مع إضافة ضوء أخضر خفيف لفحص صحة الأوراق.',
-    },
-    sourceUrl: 'https://www.nasa.gov/exploration-research-and-technology/growing-plants-in-space/',
-  },
-  {
-    id: 'q-dsn',
-    badgeId: 'cosmic-observer',
-    question: {
-      en: 'Which 3 Earth hubs form NASA’s Deep Space Network (DSN) for 24/7 planetary tracking?',
-      ar: 'ما المحطات الأرضية الثلاث التي تكوّن شبكة الفضاء العميق (DSN) لتغطية 24/7؟',
-    },
-    options: {
-      en: ['Goldstone, Madrid, and Canberra', 'New York, Tokyo, and Cairo', 'Svalbard, Iceland, and Hawaii'],
-      ar: ['غولدستون (كاليفورنيا)، مدريد (إسبانيا)، وكانبيرا (أستراليا)', 'نيويورك، طوكيو، والقاهرة', 'سفالبارد، أيسلندا، وهاواي'],
-    },
-    correctIndex: 0,
-    explanation: {
-      en: 'Spaced ~120° apart around Earth, Goldstone, Madrid, and Canberra ensure at least one giant dish always faces Mars as Earth rotates!',
-      ar: 'تتوزع المحطات الثلاث بزاوية ~120 درجة حول الأرض بحيث يواجه طبق عملاق واحد على الأقل كوكب المريخ باستمرار مع دوران الأرض!',
-    },
-    sourceUrl: 'https://www.nasa.gov/deep-space-network/',
-  },
-]
 
 const RESOURCE_NAMES_EN: Record<ResourceKey, string> = {
   oxygen: 'Oxygen',

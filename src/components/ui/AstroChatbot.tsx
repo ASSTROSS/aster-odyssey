@@ -13,6 +13,13 @@ import {
 } from '../../science/astroBotService'
 import { chooseUnusedQuizIndex, generateSpaceQuizQuestion, getQuizQuestionKey } from '../../science/spaceQuizClient'
 import {
+  getNextQuizRoundIndex,
+  getQuizRoundQuestions,
+  loadQuizDatabaseProgress,
+  QUIZ_ROUND_SIZE,
+  saveQuizDatabaseProgress,
+} from '../../science/spaceQuizDatabase'
+import {
   getDomainMasteryPct,
   loadAdaptiveMastery,
   pickAdaptiveQuizIndex,
@@ -143,6 +150,7 @@ export function AstroChatbot({
   // Adaptive Space AI Quiz state
   const [mastery, setMastery] = useState<MasteryMap>(loadAdaptiveMastery)
   const [quizIndex, setQuizIndex] = useState(0)
+  const [quizDatabaseProgress, setQuizDatabaseProgress] = useState(() => loadQuizDatabaseProgress(SPACE_QUIZ_QUESTIONS.length))
   const [quizAnsweredCount, setQuizAnsweredCount] = useState(0)
   const [quizFinished, setQuizFinished] = useState(false)
   const [usedQuizIds, setUsedQuizIds] = useState<string[]>([])
@@ -161,6 +169,10 @@ export function AstroChatbot({
   const diagnosis = useMemo(
     () => (liveResources ? analyzeMissionTelemetry(liveResources, currentMissionContext, lang) : null),
     [liveResources, currentMissionContext, lang],
+  )
+  const sessionQuestions = useMemo(
+    () => getQuizRoundQuestions(SPACE_QUIZ_QUESTIONS, quizDatabaseProgress.nextRoundIndex),
+    [quizDatabaseProgress.nextRoundIndex],
   )
 
   const unlockBadge = useCallback((badgeId?: string) => {
@@ -340,16 +352,25 @@ export function AstroChatbot({
 
   if (!isOpen) return null
 
-  const currentQuiz = generatedQuiz ?? SPACE_QUIZ_QUESTIONS[quizIndex % SPACE_QUIZ_QUESTIONS.length]
+  const currentQuiz = generatedQuiz ?? sessionQuestions[quizIndex % sessionQuestions.length]
   const quizComplete = quizFinished
 
   const handleQuizPick = (optionIndex: number) => {
-    if (quizSelected !== null || isGeneratingQuiz || quizComplete || quizAnsweredCount >= SPACE_QUIZ_QUESTIONS.length) return
+    if (quizSelected !== null || isGeneratingQuiz || quizComplete || quizAnsweredCount >= QUIZ_ROUND_SIZE) return
     setQuizSelected(optionIndex)
     setQuizAnsweredCount((count) => count + 1)
-    setUsedQuizIds((ids) => ids.includes(currentQuiz.id) ? ids : [...ids, currentQuiz.id])
+    const reservedQuestionId = sessionQuestions[quizIndex]?.id
+    setUsedQuizIds((ids) => [...new Set([...ids, currentQuiz.id, ...(reservedQuestionId ? [reservedQuestionId] : [])])])
     const questionKey = getQuizQuestionKey(currentQuiz)
     setUsedQuizKeys((keys) => keys.includes(questionKey) ? keys : [...keys, questionKey])
+    if (generatedQuiz) {
+      const updatedProgress = {
+        ...quizDatabaseProgress,
+        recentGeneratedKeys: [...quizDatabaseProgress.recentGeneratedKeys, questionKey].slice(-60),
+      }
+      setQuizDatabaseProgress(updatedProgress)
+      saveQuizDatabaseProgress(updatedProgress)
+    }
     const isCorrect = optionIndex === currentQuiz.correctIndex
     const updatedMastery = recordAdaptiveQuizAttempt(currentQuiz.badgeId, isCorrect)
     setMastery(updatedMastery)
@@ -364,18 +385,22 @@ export function AstroChatbot({
 
   const handleNextQuiz = () => {
     if (quizComplete) return
-    if (quizAnsweredCount >= SPACE_QUIZ_QUESTIONS.length) {
+    if (quizAnsweredCount >= QUIZ_ROUND_SIZE) {
       setQuizFinished(true)
       return
     }
     setQuizSelected(null)
     setGeneratedQuiz(null)
     setQuizGenerationStatus(null)
-    const preferredIndex = pickAdaptiveQuizIndex(SPACE_QUIZ_QUESTIONS, quizIndex, mastery)
-    setQuizIndex(chooseUnusedQuizIndex(SPACE_QUIZ_QUESTIONS, preferredIndex, usedQuizIds))
+    const preferredIndex = pickAdaptiveQuizIndex(sessionQuestions, quizIndex, mastery)
+    setQuizIndex(chooseUnusedQuizIndex(sessionQuestions, preferredIndex, usedQuizIds))
   }
 
   const handleRestartQuiz = () => {
+    const nextRoundIndex = getNextQuizRoundIndex(quizDatabaseProgress.nextRoundIndex, SPACE_QUIZ_QUESTIONS.length)
+    const updatedProgress = { ...quizDatabaseProgress, nextRoundIndex }
+    setQuizDatabaseProgress(updatedProgress)
+    saveQuizDatabaseProgress(updatedProgress)
     setQuizIndex(0)
     setQuizAnsweredCount(0)
     setQuizFinished(false)
@@ -400,10 +425,10 @@ export function AstroChatbot({
       const matchesCuratedQuestion = SPACE_QUIZ_QUESTIONS.some(
         (curatedQuestion) => getQuizQuestionKey(curatedQuestion) === questionKey,
       )
-      if (usedQuizKeys.includes(questionKey) || questionKey === currentKey || matchesCuratedQuestion) {
-        const preferredIndex = pickAdaptiveQuizIndex(SPACE_QUIZ_QUESTIONS, quizIndex, mastery)
+      if (usedQuizKeys.includes(questionKey) || quizDatabaseProgress.recentGeneratedKeys.includes(questionKey) || questionKey === currentKey || matchesCuratedQuestion) {
+        const preferredIndex = pickAdaptiveQuizIndex(sessionQuestions, quizIndex, mastery)
         const fallbackIndex = chooseUnusedQuizIndex(
-          SPACE_QUIZ_QUESTIONS,
+          sessionQuestions,
           preferredIndex,
           [...usedQuizIds, currentQuiz.id],
         )
@@ -415,9 +440,9 @@ export function AstroChatbot({
         setQuizGenerationStatus('generated')
       }
     } catch {
-      const preferredIndex = pickAdaptiveQuizIndex(SPACE_QUIZ_QUESTIONS, quizIndex, mastery)
+      const preferredIndex = pickAdaptiveQuizIndex(sessionQuestions, quizIndex, mastery)
       const fallbackIndex = chooseUnusedQuizIndex(
-        SPACE_QUIZ_QUESTIONS,
+        sessionQuestions,
         preferredIndex,
         [...usedQuizIds, currentQuiz.id],
       )
@@ -1104,8 +1129,8 @@ export function AstroChatbot({
               <div className="astro-quiz-header__stats">
                 <span>
                   {lang === 'ar'
-                    ? `🧠 اختبار تكيّفي · سؤال ${Math.min(quizAnsweredCount + 1, SPACE_QUIZ_QUESTIONS.length)}/${SPACE_QUIZ_QUESTIONS.length}`
-                    : `🧠 Adaptive practice · Q${Math.min(quizAnsweredCount + 1, SPACE_QUIZ_QUESTIONS.length)}/${SPACE_QUIZ_QUESTIONS.length}`}
+                    ? `🧠 اختبار تكيّفي · سؤال ${Math.min(quizAnsweredCount + 1, QUIZ_ROUND_SIZE)}/${QUIZ_ROUND_SIZE}`
+                    : `🧠 Adaptive practice · Q${Math.min(quizAnsweredCount + 1, QUIZ_ROUND_SIZE)}/${QUIZ_ROUND_SIZE}`}
                   {generatedQuiz && <small> · ✨ {lang === 'ar' ? 'مولّد بالذكاء الاصطناعي' : 'AI-generated'}</small>}
                 </span>
                 <strong>⭐ {quizScore} XP · 🔥 {quizStreak} {lang === 'ar' ? 'تتابع' : 'streak'}</strong>
@@ -1197,7 +1222,7 @@ export function AstroChatbot({
                     🔗 {lang === 'ar' ? 'مرجع ناسا الرسمي ↗' : 'NASA Reference ↗'}
                   </a>
                   <button type="button" className="primary-button" onClick={handleNextQuiz}>
-                    {quizAnsweredCount >= SPACE_QUIZ_QUESTIONS.length
+                    {quizAnsweredCount >= QUIZ_ROUND_SIZE
                       ? lang === 'ar' ? 'إنهاء الاختبار 🏆' : 'Finish Quiz 🏆'
                       : lang === 'ar' ? 'السؤال التالي →' : 'Next Question →'}
                   </button>

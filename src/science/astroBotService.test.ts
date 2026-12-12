@@ -189,7 +189,8 @@ describe('AstroBot AI 2.0 Copilot upgrades', () => {
   })
 
   it('provides valid bilingual Space AI Quiz questions', () => {
-    expect(SPACE_QUIZ_QUESTIONS.length).toBeGreaterThanOrEqual(6)
+    expect(SPACE_QUIZ_QUESTIONS).toHaveLength(36)
+    expect(new Set(SPACE_QUIZ_QUESTIONS.map((question) => question.id)).size).toBe(36)
     for (const q of SPACE_QUIZ_QUESTIONS) {
       expect(q.question.en.length).toBeGreaterThan(5)
       expect(q.question.ar.length).toBeGreaterThan(5)
