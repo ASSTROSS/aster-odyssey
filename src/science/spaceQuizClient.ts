@@ -18,6 +18,25 @@ export function chooseDistinctQuizIndex(
   return start
 }
 
+export function chooseUnusedQuizIndex(
+  questions: SpaceQuizQuestion[],
+  preferredIndex: number,
+  usedQuestionIds: string[],
+): number {
+  if (questions.length === 0) return 0
+  const start = ((Math.trunc(preferredIndex) % questions.length) + questions.length) % questions.length
+  for (let offset = 0; offset < questions.length; offset += 1) {
+    const candidate = (start + offset) % questions.length
+    if (!usedQuestionIds.includes(questions[candidate].id)) return candidate
+  }
+  return start
+}
+
+export function getQuizQuestionKey(question: SpaceQuizQuestion): string {
+  const normalize = (value: string) => value.toLocaleLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '')
+  return `${normalize(question.question.en)}|${normalize(question.question.ar)}`
+}
+
 export async function generateSpaceQuizQuestion(
   domain: SpaceQuizQuestion['badgeId'],
   language: BotLanguage,

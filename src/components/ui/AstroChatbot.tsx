@@ -11,7 +11,7 @@ import {
   type SpaceBadge,
   type SpaceQuizQuestion,
 } from '../../science/astroBotService'
-import { chooseDistinctQuizIndex, generateSpaceQuizQuestion } from '../../science/spaceQuizClient'
+import { chooseUnusedQuizIndex, generateSpaceQuizQuestion, getQuizQuestionKey } from '../../science/spaceQuizClient'
 import {
   getDomainMasteryPct,
   loadAdaptiveMastery,
@@ -143,6 +143,10 @@ export function AstroChatbot({
   // Adaptive Space AI Quiz state
   const [mastery, setMastery] = useState<MasteryMap>(loadAdaptiveMastery)
   const [quizIndex, setQuizIndex] = useState(0)
+  const [quizAnsweredCount, setQuizAnsweredCount] = useState(0)
+  const [quizFinished, setQuizFinished] = useState(false)
+  const [usedQuizIds, setUsedQuizIds] = useState<string[]>([])
+  const [usedQuizKeys, setUsedQuizKeys] = useState<string[]>([])
   const [quizSelected, setQuizSelected] = useState<number | null>(null)
   const [quizScore, setQuizScore] = useState(0)
   const [quizStreak, setQuizStreak] = useState(0)
@@ -337,10 +341,15 @@ export function AstroChatbot({
   if (!isOpen) return null
 
   const currentQuiz = generatedQuiz ?? SPACE_QUIZ_QUESTIONS[quizIndex % SPACE_QUIZ_QUESTIONS.length]
+  const quizComplete = quizFinished
 
   const handleQuizPick = (optionIndex: number) => {
-    if (quizSelected !== null || isGeneratingQuiz) return
+    if (quizSelected !== null || isGeneratingQuiz || quizComplete || quizAnsweredCount >= SPACE_QUIZ_QUESTIONS.length) return
     setQuizSelected(optionIndex)
+    setQuizAnsweredCount((count) => count + 1)
+    setUsedQuizIds((ids) => ids.includes(currentQuiz.id) ? ids : [...ids, currentQuiz.id])
+    const questionKey = getQuizQuestionKey(currentQuiz)
+    setUsedQuizKeys((keys) => keys.includes(questionKey) ? keys : [...keys, questionKey])
     const isCorrect = optionIndex === currentQuiz.correctIndex
     const updatedMastery = recordAdaptiveQuizAttempt(currentQuiz.badgeId, isCorrect)
     setMastery(updatedMastery)
@@ -354,24 +363,64 @@ export function AstroChatbot({
   }
 
   const handleNextQuiz = () => {
+    if (quizComplete) return
+    if (quizAnsweredCount >= SPACE_QUIZ_QUESTIONS.length) {
+      setQuizFinished(true)
+      return
+    }
     setQuizSelected(null)
     setGeneratedQuiz(null)
     setQuizGenerationStatus(null)
-    setQuizIndex((idx) => pickAdaptiveQuizIndex(SPACE_QUIZ_QUESTIONS, idx, mastery))
+    const preferredIndex = pickAdaptiveQuizIndex(SPACE_QUIZ_QUESTIONS, quizIndex, mastery)
+    setQuizIndex(chooseUnusedQuizIndex(SPACE_QUIZ_QUESTIONS, preferredIndex, usedQuizIds))
+  }
+
+  const handleRestartQuiz = () => {
+    setQuizIndex(0)
+    setQuizAnsweredCount(0)
+    setQuizFinished(false)
+    setUsedQuizIds([])
+    setUsedQuizKeys([])
+    setQuizSelected(null)
+    setQuizScore(0)
+    setQuizStreak(0)
+    setGeneratedQuiz(null)
+    setQuizGenerationStatus(null)
   }
 
   const handleGenerateQuiz = async () => {
-    if (isGeneratingQuiz) return
+    if (isGeneratingQuiz || quizSelected !== null || quizComplete) return
     setIsGeneratingQuiz(true)
     setQuizSelected(null)
     setQuizGenerationStatus(null)
     try {
       const question = await generateSpaceQuizQuestion(currentQuiz.badgeId, lang)
-      setGeneratedQuiz(question)
-      setQuizGenerationStatus('generated')
+      const questionKey = getQuizQuestionKey(question)
+      const currentKey = getQuizQuestionKey(currentQuiz)
+      const matchesCuratedQuestion = SPACE_QUIZ_QUESTIONS.some(
+        (curatedQuestion) => getQuizQuestionKey(curatedQuestion) === questionKey,
+      )
+      if (usedQuizKeys.includes(questionKey) || questionKey === currentKey || matchesCuratedQuestion) {
+        const preferredIndex = pickAdaptiveQuizIndex(SPACE_QUIZ_QUESTIONS, quizIndex, mastery)
+        const fallbackIndex = chooseUnusedQuizIndex(
+          SPACE_QUIZ_QUESTIONS,
+          preferredIndex,
+          [...usedQuizIds, currentQuiz.id],
+        )
+        setQuizIndex(fallbackIndex)
+        setGeneratedQuiz(null)
+        setQuizGenerationStatus('fallback')
+      } else {
+        setGeneratedQuiz(question)
+        setQuizGenerationStatus('generated')
+      }
     } catch {
       const preferredIndex = pickAdaptiveQuizIndex(SPACE_QUIZ_QUESTIONS, quizIndex, mastery)
-      const fallbackIndex = chooseDistinctQuizIndex(SPACE_QUIZ_QUESTIONS, currentQuiz.id, preferredIndex)
+      const fallbackIndex = chooseUnusedQuizIndex(
+        SPACE_QUIZ_QUESTIONS,
+        preferredIndex,
+        [...usedQuizIds, currentQuiz.id],
+      )
       setQuizIndex(fallbackIndex)
       setGeneratedQuiz(null)
       setQuizGenerationStatus('fallback')
@@ -1039,14 +1088,25 @@ export function AstroChatbot({
         {/* TAB 3: SPACE AI QUIZ CHALLENGE */}
         {activeTab === 'quiz' && (
           <div className="astro-quiz-pane" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+            {quizComplete ? (
+              <div className="astro-quiz-complete" role="status">
+                <span aria-hidden="true">🏆</span>
+                <h3>{lang === 'ar' ? 'أكملت الاختبار!' : 'Quiz complete!'}</h3>
+                <p>{lang === 'ar'
+                  ? `أجبت عن الأسئلة الستة بدون تكرار، وجمعت ${quizScore} نقطة خبرة.`
+                  : `You answered all six questions without repeats and earned ${quizScore} XP.`}</p>
+                <button type="button" className="primary-button" onClick={handleRestartQuiz}>
+                  {lang === 'ar' ? 'ابدأ جولة جديدة' : 'Start a new round'}
+                </button>
+              </div>
+            ) : <>
             <div className="astro-quiz-header">
               <div className="astro-quiz-header__stats">
                 <span>
-                  {generatedQuiz
-                    ? lang === 'ar' ? '✨ سؤال مولّد بالذكاء الاصطناعي' : '✨ Fresh AI-generated question'
-                    : lang === 'ar'
-                      ? `🧠 اختبار تكيّفي · سؤال ${quizIndex + 1}/${SPACE_QUIZ_QUESTIONS.length}`
-                      : `🧠 Adaptive practice · Q${quizIndex + 1}/${SPACE_QUIZ_QUESTIONS.length}`}
+                  {lang === 'ar'
+                    ? `🧠 اختبار تكيّفي · سؤال ${Math.min(quizAnsweredCount + 1, SPACE_QUIZ_QUESTIONS.length)}/${SPACE_QUIZ_QUESTIONS.length}`
+                    : `🧠 Adaptive practice · Q${Math.min(quizAnsweredCount + 1, SPACE_QUIZ_QUESTIONS.length)}/${SPACE_QUIZ_QUESTIONS.length}`}
+                  {generatedQuiz && <small> · ✨ {lang === 'ar' ? 'مولّد بالذكاء الاصطناعي' : 'AI-generated'}</small>}
                 </span>
                 <strong>⭐ {quizScore} XP · 🔥 {quizStreak} {lang === 'ar' ? 'تتابع' : 'streak'}</strong>
               </div>
@@ -1054,7 +1114,7 @@ export function AstroChatbot({
                 type="button"
                 className="primary-button"
                 onClick={() => void handleGenerateQuiz()}
-                disabled={isGeneratingQuiz}
+                disabled={isGeneratingQuiz || quizSelected !== null || quizComplete}
                 style={{ fontSize: '0.72rem', padding: '0.5rem 0.75rem' }}
               >
                 {isGeneratingQuiz
@@ -1137,11 +1197,14 @@ export function AstroChatbot({
                     🔗 {lang === 'ar' ? 'مرجع ناسا الرسمي ↗' : 'NASA Reference ↗'}
                   </a>
                   <button type="button" className="primary-button" onClick={handleNextQuiz}>
-                    {lang === 'ar' ? 'السؤال التالي →' : 'Next Question →'}
+                    {quizAnsweredCount >= SPACE_QUIZ_QUESTIONS.length
+                      ? lang === 'ar' ? 'إنهاء الاختبار 🏆' : 'Finish Quiz 🏆'
+                      : lang === 'ar' ? 'السؤال التالي →' : 'Next Question →'}
                   </button>
                 </div>
               </div>
             )}
+            </>}
           </div>
         )}
       </section>

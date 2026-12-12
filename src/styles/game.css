@@ -3385,6 +3385,20 @@
   flex-direction: column;
   gap: 0.9rem;
 }
+
+.astro-quiz-complete {
+  display: grid;
+  justify-items: center;
+  gap: 0.65rem;
+  padding: 2rem 1rem;
+  text-align: center;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(16, 40, 48, 0.92), rgba(12, 20, 34, 0.96));
+}
+.astro-quiz-complete > span { font-size: 2.4rem; }
+.astro-quiz-complete h3 { margin: 0; color: #a7f3d0; }
+.astro-quiz-complete p { margin: 0 0 0.35rem; color: #cbd5e1; line-height: 1.6; }
 .astro-diag-hero {
   display: flex;
   justify-content: space-between;

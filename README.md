@@ -18,7 +18,7 @@
     <img src="https://img.shields.io/badge/Three.js-R3F-000000?style=for-the-badge&logo=threedotjs&logoColor=white" alt="Three.js & React Three Fiber" />
     <img src="https://img.shields.io/badge/Vite-8-1E1B4B?style=for-the-badge&logo=vite&logoColor=646CFF" alt="Vite 8" />
     <img src="https://img.shields.io/badge/Zustand-5-2B1C10?style=for-the-badge&logo=react&logoColor=F97316" alt="Zustand 5" />
-    <img src="https://img.shields.io/badge/Vitest-96%2F96_Passing-1A2E05?style=for-the-badge&logo=vitest&logoColor=6E9F18" alt="96 of 96 Vitest Tests Passing" />
+    <img src="https://img.shields.io/badge/Vitest-103%2F103_Passing-1A2E05?style=for-the-badge&logo=vitest&logoColor=6E9F18" alt="103 of 103 Vitest Tests Passing" />
     <img src="https://img.shields.io/badge/Security-0_Vulnerabilities-065F46?style=for-the-badge&logo=shield&logoColor=white" alt="0 npm audit vulnerabilities" />
   </p>
 
@@ -99,7 +99,7 @@ Rather than bolting on a single static chatbot, **Aster Odyssey** integrates **8
       <h3>🎙️ 5. Hands-Free Voice Mission Control</h3>
       <ul>
         <li><strong>Natural Voice Commands:</strong> Diagnose base telemetry, inspect 3D subsystems, and query AstroBot hands-free during active gameplay.</li>
-        <li><strong>Bilingual Web Speech API:</strong> Automatic English and Arabic speech recognition and read-aloud synthesis right in the browser.</li>
+        <li><strong>Responsive Bilingual Speech:</strong> English prefers a matching browser voice. Arabic tries Gemini 3.8 Flash-Lite TTS, then Flash TTS, then chunked Google TTS. Hover/focus prefetch and a five-minute in-memory cache reduce wait on playback.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
@@ -114,14 +114,14 @@ Rather than bolting on a single static chatbot, **Aster Odyssey** integrates **8
     <td width="50%" valign="top">
       <h3>🏆 7. Adaptive STEM Quiz &amp; HD Certificate</h3>
       <ul>
-        <li><strong>Weakness-Targeted Quiz:</strong> Dynamically selects NASA engineering questions targeting the cadet's lowest-performing STEM domain.</li>
+        <li><strong>Adaptive AI Quiz:</strong> Each round has six distinct questions, adapts to the cadet's lowest-performing STEM domains, and ends with a score summary. Gemini can generate a fresh bilingual NASA-grounded question; repeated or unavailable output falls back to an unused curated question.</li>
         <li><strong>1600×1130 HD Bilingual Certificate:</strong> Instant popup-free gold-and-obsidian PNG &amp; print-ready PDF export in English and Arabic.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
       <h3>🛡️ 8. Responsible AI &amp; Transparency Disclosure</h3>
       <ul>
-        <li><strong>100% On-Device Privacy:</strong> Zero account tracking, zero external storage of cadet photos, and transparent bilingual fairness across EN/AR.</li>
+        <li><strong>Local-First Privacy:</strong> No accounts or ad trackers; progress and visor photos stay in the browser. Optional AI features send only the disclosed context needed for each request.</li>
         <li><strong>In-App Disclosure Modal:</strong> Documents UN SDGs (<strong>4, 9, 13</strong>), educational simulation limits, and every AI model, library, and API used.</li>
       </ul>
     </td>
@@ -221,9 +221,9 @@ flowchart LR
     ENGINE["Simulation & AI Engine — resourceEngine, briefBuilder, aiCommandEngine"]
     SCENE["3D Mars & Orbital Viewports — Three.js + React Three Fiber + Holographic Labels"]
     BOT["AstroBot AI 2.0 — 92x2 EN/AR NASA KB + History Memory + Fuzzy Typo Engine"]
-    API["Vercel Serverless — /api/v1/ask-astro-bot & /api/v1/nasa-live"]
-    EXT["External Live Intelligence — Gemini 3.5 Flash Lite, Wikipedia AR/EN, NASA APOD/DONKI/NeoWs"]
-    AUDIO["Audio Engine — Perseverance Mars Wind + WebAudio Synth + Web Speech"]
+    API["Vercel Serverless — /api/v1/ask-astro-bot, /nasa-live, /space-quiz & /tts"]
+    EXT["External Live Intelligence — Gemini chat/quiz, Gemini Arabic TTS, Google TTS fallback, Wikipedia & NASA"]
+    AUDIO["Audio Engine — Mars Wind, WebAudio Synth, Browser English Speech & Cached TTS"]
 
     UI <--> STORE
     STORE <--> ENGINE
@@ -265,8 +265,8 @@ npm install
 
 ### 2. Optional Environment Variables (`.env.local`)
 ```env
-# Optional: Enables live Google Gemini (gemini-3.5-flash-lite) in /api/v1/ask-astro-bot
-# Without this key, AstroBot seamlessly uses the 92x2 EN/AR NASA KB + Zero-Key Live Wikipedia & NASA Search API!
+# Optional: Enables live Gemini in AstroBot chat, fresh quiz generation, and Gemini Arabic TTS.
+# Without it, AstroBot uses its 92x2 EN/AR KB + live Wikipedia/NASA search; quiz and TTS use fallbacks.
 GEMINI_API_KEY=your_gemini_api_key
 
 # Optional: Higher rate limit for /api/v1/nasa-live (defaults cleanly to NASA DEMO_KEY)
@@ -276,9 +276,9 @@ NASA_API_KEY=your_nasa_api_key
 ### 3. Launch Dev Server & Verify Quality
 ```bash
 npm run dev      # Start Vite dev server
-npm test         # Run all 96 Vitest unit, AI, Adaptive Director, Xploration & 12-mission playthrough audits
+npm test         # Run the Vitest unit, AI, Adaptive Director, Xploration & 12-mission playthrough audits (103 tests)
 npm run lint     # Run ESLint across the full TypeScript codebase (0 warnings/errors)
-npm run build    # Type-check with tsc -b and build code-split dist/ (~397 KB initial entry, 0 warnings)
+npm run build    # Type-check and build the code-split production bundle
 npm run preview  # Preview production build locally
 ```
 
@@ -293,15 +293,17 @@ npm run preview  # Preview production build locally
 aster-odyssey/
 ├── .github/
 │   ├── workflows/
-│   │   ├── ci.yml                      # Automated CI · Lint, Test (96/96) & Code-Split Build on every push/PR
+│   │   ├── ci.yml                      # Automated CI · Lint, Test (103/103) & Code-Split Build on every push/PR
 │   │   └── auto-assign.yml             # Automatic issue assignment & ASSTROSS Mission Control triage
 │   ├── PULL_REQUEST_TEMPLATE.md        # Structured engineering & verification PR checklist
 │   └── ISSUE_TEMPLATE/                 # Bug Report & Feature Request templates
 ├── api/v1/
-│   ├── ask-astro-bot.ts                # Serverless AI endpoint (Gemini 3.5 Flash Lite + Zero-Key Wikipedia AR/EN & NASA Search)
-│   └── nasa-live.ts                    # Serverless live NASA Open-Data proxy (APOD, DONKI, NeoWs + per-source freshness status)
+│   ├── ask-astro-bot.ts                # Gemini chatbot + Wikipedia AR/EN & NASA search fallback
+│   ├── nasa-live.ts                    # Live NASA Open-Data proxy with per-source freshness status
+│   ├── space-quiz.ts                   # Fresh bilingual Gemini quiz generation with curated UI fallback
+│   └── tts.ts                          # Arabic Gemini TTS cascade and chunked Google TTS fallback
 ├── docs/
-│   ├── Aster_Odyssey_Feature_Plan.pdf  # 5-page Executive Feature Plan & 4-Phase Roadmap PDF (100% synced)
+│   ├── Aster_Odyssey_Feature_Plan.pdf  # 5-page v2.1 Feature Plan & 4-Phase Roadmap
 │   ├── *.svg                           # Custom animated SVG banners & telemetry visuals
 │   ├── TECHNICAL_OVERVIEW.md           # Architecture, state flow & data contracts
 │   └── USER_GUIDE.md                   # Cadet gameplay manual & controls
