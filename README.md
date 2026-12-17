@@ -239,7 +239,7 @@ flowchart LR
 
 ## 🧭 Future Roadmap
 
-Our complete 5-page executive product plan is available as a **[GitHub-preview-friendly PDF](https://raw.githubusercontent.com/ASSTROSS/aster-odyssey/main/docs/Aster_Odyssey_Feature_Plan.pdf)**. A [searchable vector edition](https://raw.githubusercontent.com/ASSTROSS/aster-odyssey/main/docs/Aster_Odyssey_Feature_Plan_Searchable.pdf) is also available for text selection and printing.
+Our complete 5-page executive product plan is available as a **[competition-ready PDF](https://raw.githubusercontent.com/ASSTROSS/aster-odyssey/main/docs/Aster_Odyssey_Feature_Plan.pdf)**.
 
 | Phase | Timeline | Flagship Initiatives |
 | :--- | :---: | :--- |
@@ -303,8 +303,7 @@ aster-odyssey/
 │   ├── space-quiz.ts                   # Fresh bilingual Gemini quiz generation with curated UI fallback
 │   └── tts.ts                          # Arabic Gemini TTS cascade and chunked Google TTS fallback
 ├── docs/
-│   ├── Aster_Odyssey_Feature_Plan.pdf  # 5-page v2.1 visual edition for GitHub preview
-│   ├── Aster_Odyssey_Feature_Plan_Searchable.pdf # Searchable vector edition for printing
+│   ├── Aster_Odyssey_Feature_Plan.pdf  # 5-page v2.1 executive feature plan & roadmap
 │   ├── *.svg                           # Custom animated SVG banners & telemetry visuals
 │   ├── TECHNICAL_OVERVIEW.md           # Architecture, state flow & data contracts
 │   └── USER_GUIDE.md                   # Cadet gameplay manual & controls
@@ -334,7 +333,6 @@ aster-odyssey/
 | Document | Description |
 | :--- | :--- |
 | 📄 [Download Executive Feature Plan & Roadmap (PDF)](https://raw.githubusercontent.com/ASSTROSS/aster-odyssey/main/docs/Aster_Odyssey_Feature_Plan.pdf) | 5-page competition-ready feature matrix, AI architecture diagram, and 4-phase roadmap |
-| 📝 [Download searchable vector edition](https://raw.githubusercontent.com/ASSTROSS/aster-odyssey/main/docs/Aster_Odyssey_Feature_Plan_Searchable.pdf) | Selectable text and print-friendly vector artwork |
 | 📖 [Player User Guide](docs/USER_GUIDE.md) | Starting missions, 3D controls, decisions, AstroBot, and reading debriefs |
 | 🛠️ [Technical Overview](docs/TECHNICAL_OVERVIEW.md) | Runtime flow, game-state model, persistence, AstroBot routing, and dev workflow |
 | 🎧 [Audio Attribution](public/audio/ATTRIBUTION.md) | Provenance for NASA's Perseverance Mars wind recording and procedural Web Audio SFX |
